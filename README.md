@@ -15,9 +15,6 @@ A simple Streamlit app that:
 - Download transcription as `.txt`
 
 ## Setup
-unter this code in terminal to get the whisper model
-pip install -U openai-whisper
-
 ```bash
 git clone https://github.com/KritishDhital/whisper-transcription-demo.git
 cd whisper-transcription-demo
@@ -26,7 +23,7 @@ venv\Scripts\activate
 pip install -r requirements.txt
 ````
 
-Ensure FFmpeg is installed and its `/bin` path is added in `app.py`:
+Ensure FFmpeg is installed and its `/bin` path is added in `prototype.py`:
 
 ```python
 os.environ["PATH"] += os.pathsep + r"C:/Path/To/ffmpeg/bin"
