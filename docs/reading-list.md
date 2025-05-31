@@ -78,7 +78,7 @@
 
 ## Completion checklist
 
-* [ ] Posted summaries for all 🔴 items in Slack
+* [ ] Posted summaries for all 🔴 items in Teams
 * [ ] Completed demo notebook from HuggingFace fine‑tune
 * [ ] Ran `gentle_align.py` on 5 sample files
 * [ ] Confirmed MediaRecorder works in Chrome & Firefox
