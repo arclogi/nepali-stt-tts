@@ -130,3 +130,119 @@ Make sure the environment (e.g., Conda or venv) is ready. These packages support
 
 ```bash
 pip install transformers datasets torchaudio soundfile librosa scipy jiwer editdistance sentencepiece
+```
+
+---
+
+```bash
+# Create and activate virtual environment
+python3 -m venv wav2vec-asr-env
+source wav2vec-asr-env/bin/activate
+
+# Upgrade pip and install core dependencies
+pip install -U pip wheel setuptools
+pip install transformers datasets torchaudio soundfile librosa scipy jiwer editdistance sentencepiece
+```
+###load model and procedssor
+```bash
+from transformers import Wav2Vec2Processor, Wav2Vec2ForCTC
+
+# Load XLS-R 300M
+processor = Wav2Vec2Processor.from_pretrained("facebook/wav2vec2-xls-r-300m")
+model = Wav2Vec2ForCTC.from_pretrained("facebook/wav2vec2-xls-r-300m")
+```
+
+---
+
+###Load Nepali Dataset (Common Voice)
+```bash
+import torchaudio
+
+resampler = torchaudio.transforms.Resample(orig_freq=48_000, new_freq=16_000)
+
+def preprocess(batch):
+    speech, _ = torchaudio.load(batch["path"])
+    batch["input_values"] = processor(resampler(speech).squeeze().numpy(), sampling_rate=16000).input_values[0]
+    batch["labels"] = processor.tokenizer(batch["sentence"]).input_ids
+    return batch
+
+dataset = dataset.map(preprocess, remove_columns=dataset.column_names)
+```
+
+---
+
+###Audio Preprocessing
+```bash
+import torchaudio
+
+resampler = torchaudio.transforms.Resample(orig_freq=48_000, new_freq=16_000)
+
+def preprocess(batch):
+    speech, _ = torchaudio.load(batch["path"])
+    batch["input_values"] = processor(resampler(speech).squeeze().numpy(), sampling_rate=16000).input_values[0]
+    batch["labels"] = processor.tokenizer(batch["sentence"]).input_ids
+    return batch
+
+dataset = dataset.map(preprocess, remove_columns=dataset.column_names)
+```
+
+---
+
+###Model Fine-Tuning Setup
+```bash
+from transformers import TrainingArguments, Trainer
+
+training_args = TrainingArguments(
+    output_dir="./wav2vec2-nepali",
+    per_device_train_batch_size=8,
+    evaluation_strategy="epoch",
+    save_strategy="epoch",
+    learning_rate=3e-4,
+    warmup_steps=500,
+    logging_steps=50,
+    num_train_epochs=3,
+    save_total_limit=2,
+    fp16=True,
+)
+
+trainer = Trainer(
+    model=model,
+    args=training_args,
+    train_dataset=dataset,
+    tokenizer=processor.feature_extractor,
+)
+
+trainer.train()
+```
+
+---
+
+###Inference (Transcription)
+```bash
+import torch
+
+def transcribe(audio_path):
+    speech, sr = torchaudio.load(audio_path)
+    if sr != 16000:
+        speech = torchaudio.transforms.Resample(sr, 16000)(speech)
+    inputs = processor(speech.squeeze().numpy(), return_tensors="pt", sampling_rate=16000).input_values
+    with torch.no_grad():
+        logits = model(inputs).logits
+    predicted_ids = torch.argmax(logits, dim=-1)
+    return processor.batch_decode(predicted_ids)[0]
+
+# Example
+print(transcribe("audio_nepali.wav"))
+```
+
+---
+
+###Evaluate with WER
+```bash
+from jiwer import wer
+
+true = ["नेपाल एक सुन्दर देश हो"]
+predicted = [transcribe("audio_nepali.wav")]
+
+print("WER:", wer(true, predicted))
+```
