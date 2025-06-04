@@ -143,7 +143,9 @@ Install with:
 ```bash
 sudo apt install ffmpeg
 ```
-OR
+
+OR 
+
 ```bash
 pip install ffmpeg
 ```
@@ -161,3 +163,109 @@ source vits-env/bin/activate
 pip install -U pip wheel setuptools
 
 pip install torch torchaudio numpy scipy librosa soundfile matplotlib pyyaml tqdm tensorboard unidecode numba
+```
+
+---
+
+###  Dataset Format (metadata.csv → filelists)
+```bash
+# metadata.csv
+0001|मेरो नाम कृष्ण हो|wavs/0001.wav
+0002|नेपाल एक सुन्दर देश हो|wavs/0002.wav
+...
+
+# train.txt and val.txt format (tab-separated)
+wavs/0001.wav	मेरो नाम कृष्ण हो
+wavs/0002.wav	नेपाल एक सुन्दर देश हो
+```
+---
+
+###  Generate filelists:
+```bash
+# save as prepare_filelists.py
+import pandas as pd
+data = pd.read_csv("metadata.csv", sep="|", header=None)
+train = data.sample(frac=0.9, random_state=42)
+val = data.drop(train.index)
+train[[2, 1]].to_csv("filelists/train.txt", sep="\t", index=False, header=False)
+val[[2, 1]].to_csv("filelists/val.txt", sep="\t", index=False, header=False)
+```
+
+---
+
+```bash
+python prepare_filelists.py
+```
+
+---
+###  Config (configs/nepali_vits_config.yaml)
+
+```bash
+train:
+  log_interval: 100
+  epochs: 2000
+  batch_size: 16
+  learning_rate: 2e-4
+  save_interval: 1000
+  eval_interval: 1000
+
+data:
+  training_files: "filelists/train.txt"
+  validation_files: "filelists/val.txt"
+  text_cleaners: ["transliteration_cleaners"]
+  language: "nepali"
+  sampling_rate: 22050
+```
+
+---
+
+###  Training Script (train.py)
+
+```bash
+from train import train
+import yaml
+
+# Load config
+with open("configs/nepali_vits_config.yaml", "r") as f:
+    config = yaml.safe_load(f)
+
+# Start training
+train(config)
+```
+
+---
+
+###  Inference (inference.py)
+
+```bash
+import torch
+import numpy as np
+import soundfile as sf
+from models import SynthesizerTrn
+from text import text_to_sequence
+import yaml
+
+# Load config + model
+with open("configs/nepali_vits_config.yaml", "r") as f:
+    hps = yaml.safe_load(f)
+
+model = SynthesizerTrn(
+    len(hps['symbols']),
+    hps['data']['sampling_rate'],
+    **hps["model"]
+)
+
+model.eval()
+model.load_state_dict(torch.load("checkpoints/latest.pth", map_location="cpu")["model"])
+
+# Nepali sentence
+text = "नेपाल एक सुन्दर देश हो"
+sequence = np.array(text_to_sequence(text, ["transliteration_cleaners"]))[None, :]
+sequence = torch.LongTensor(sequence)
+
+# Inference
+with torch.no_grad():
+    audio = model.infer(sequence)[0][0].cpu().numpy()
+    sf.write("nepali_output.wav", audio, hps['data']['sampling_rate'])
+```
+
