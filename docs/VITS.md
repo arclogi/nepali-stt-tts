@@ -90,7 +90,7 @@ metadata.csv format:
 utt_id|text|path_to_wav
 
 Example:
-0001|मेरो नाम कृष्ण हो|wavs/0001.wav
+0001|मेरो नाम क्रितिश हो|wavs/0001.wav
 ```
 
 ---
