@@ -67,10 +67,10 @@ Wav2Vec 2.0 is a self-supervised speech recognition model developed by **Faceboo
 
 ## 🧩 How Wav2Vec 2.0 Fits Into Nepali ASR Pipeline
 
-[Raw Nepali Audio]
+Raw Nepali Audio
 ↓
-[Pretrained Wav2Vec2.0 (XLSR-53)]
+Pretrained Wav2Vec2.0 (XLSR-53)
 ↓
-[Labeled Dataset (Fine-tune with CTC)]
+Labeled Dataset (Fine-tune with CTC)
 ↓
-[Transcription Output]
+Transcription Output
