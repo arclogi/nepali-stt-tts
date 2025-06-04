@@ -54,19 +54,19 @@ Wav2Vec 2.0 is a self-supervised speech recognition model developed by **Faceboo
 
 ##  Parameter-Based Model Table
 
-| Model Name                                         | Params   | Pretrained On            | Fine-tuned On         | Language(s)           | Link |
-|----------------------------------------------------|----------|---------------------------|------------------------|------------------------|------|
-| **facebook/wav2vec2-base**                         | 95M      | LibriSpeech (100h)        | ❌                      | English                | [🔗](https://huggingface.co/facebook/wav2vec2-base) |
-| **facebook/wav2vec2-base-960h**                    | 95M      | LibriSpeech (100h)        | ✅ 960h                | English                | [🔗](https://huggingface.co/facebook/wav2vec2-base-960h) |
-| **facebook/wav2vec2-large**                        | 317M     | LibriSpeech (960h)        | ❌                      | English                | [🔗](https://huggingface.co/facebook/wav2vec2-large) |
-| **facebook/wav2vec2-large-960h**                   | 317M     | LibriSpeech (960h)        | ✅ 960h                | English                | [🔗](https://huggingface.co/facebook/wav2vec2-large-960h) |
-| **facebook/wav2vec2-large-robust**                 | 317M     | LibriLight + Multisets    | ❌                      | English                | [🔗](https://huggingface.co/facebook/wav2vec2-large-robust) |
-| **facebook/wav2vec2-large-xlsr-53**                | 317M     | Multilingual (53 langs)   | ❌                      | 53 languages (inc. Nepali) | [🔗](https://huggingface.co/facebook/wav2vec2-large-xlsr-53) |
-| **facebook/wav2vec2-large-xlsr-53-cantonese**      | 317M     | XLSR-53                   | ✅ Cantonese           | Cantonese              | [🔗](https://huggingface.co/facebook/wav2vec2-large-xlsr-53-cantonese) |
-| **PyAnkur/wav2vec2-large-xlsr-nepali**             | 317M     | XLSR-53                   | ✅ Common Voice Nepali | Nepali                 | [🔗](https://huggingface.co/PyAnkur/wav2vec2-large-xlsr-nepali) |
-| **LITUO/wav2vec2-large-xlsr-53-nepali**            | 317M     | XLSR-53                   | ✅ Nepali              | Nepali                 | [🔗](https://huggingface.co/LITUO/wav2vec2-large-xlsr-53-nepali) |
-| **jonatasgrosman/wav2vec2-large-xlsr-53-hindi**    | 317M     | XLSR-53                   | ✅ Hindi               | Hindi                  | [🔗](https://huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-hindi) |
-| **jonatasgrosman/wav2vec2-large-xlsr-53-bengali**  | 317M     | XLSR-53                   | ✅ Bengali             | Bengali                | [🔗](https://huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-bengali) |
+| Model Name                                   | Parameters | Pretrained On             | Fine-tuned On         | Languages Supported        |
+|----------------------------------------------|------------|----------------------------|------------------------|----------------------------|
+| facebook/wav2vec2-base                       | 95M        | LibriSpeech (100h)         | No                     | English                    |
+| facebook/wav2vec2-base-960h                  | 95M        | LibriSpeech (100h)         | Yes (960h)             | English                    |
+| facebook/wav2vec2-large                      | 317M       | LibriSpeech (960h)         | No                     | English                    |
+| facebook/wav2vec2-large-960h                 | 317M       | LibriSpeech (960h)         | Yes                    | English                    |
+| facebook/wav2vec2-large-robust               | 317M       | LibriLight + Multisets     | No                     | English                    |
+| facebook/wav2vec2-large-xlsr-53              | 317M       | Multilingual (53 langs)    | No                     | 53 Languages (incl. Nepali)|
+| facebook/wav2vec2-large-xlsr-53-cantonese    | 317M       | XLSR-53                    | Yes (Cantonese)        | Cantonese                  |
+| PyAnkur/wav2vec2-large-xlsr-nepali           | 317M       | XLSR-53                    | Yes (Common Voice NP)  | Nepali                     |
+| LITUO/wav2vec2-large-xlsr-53-nepali          | 317M       | XLSR-53                    | Yes (Nepali)           | Nepali                     |
+| jonatasgrosman/wav2vec2-large-xlsr-53-hindi  | 317M       | XLSR-53                    | Yes (Hindi)            | Hindi                      |
+| jonatasgrosman/wav2vec2-large-xlsr-53-bengali| 317M       | XLSR-53                    | Yes (Bengali)          | Bengali                    |
 
 ---
 
