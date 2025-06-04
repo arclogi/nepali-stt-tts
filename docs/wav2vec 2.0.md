@@ -150,3 +150,63 @@ Wav2Vec 2.0 is ideal for:
 - Low-resource ASR (like Nepali)
 - Transfer learning from similar languages (Hindi, Bengali)
 - Building robust speech systems with minimal data
+
+---
+
+
+Demo code fine tuning using transformers
+
+
+```bash
+from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
+import torch
+import soundfile as sf
+
+# Load model and processor
+model = Wav2Vec2ForCTC.from_pretrained("PyAnkur/wav2vec2-large-xlsr-nepali")
+processor = Wav2Vec2Processor.from_pretrained("PyAnkur/wav2vec2-large-xlsr-nepali")
+
+# Load Nepali audio file
+audio_input, sampling_rate = sf.read("nepali_sample.wav") #Make sure nepali_sample.wav is 16kHz mono WAV file
+
+# Preprocess
+inputs = processor(audio_input, sampling_rate=16000, return_tensors="pt", padding=True)
+
+# Predict
+with torch.no_grad():
+    logits = model(**inputs).logits
+
+# Decode
+predicted_ids = torch.argmax(logits, dim=-1)
+transcription = processor.batch_decode(predicted_ids)[0]
+print("📝 Transcription:", transcription)
+```
+
+---
+Required dependencies for Wav2vec2 2.0
+
+```bash
+python3 -m venv wav2vec-env
+
+source wav2vec-env/bin/activate
+
+pip install -U pip setuptools wheel
+
+pip install transformers datasets
+
+pip install torchaudio librosa soundfile
+
+pip install numpy scipy pandas
+
+pip install tqdm jiwer
+```
+##Summary of Main Packages
+Package	Purpose
+transformers-- Load and fine-tune Wav2Vec2 models
+dataset-- Handle Nepali audio + text dataset
+torch audi0-- Audio reading and processing
+librosa-- Audio augmentation, waveform utils
+soundfile--	Read/write WAV or FLAC audio
+jiwer--	Evaluate WER, CER
+pyctcdecode--	Language model decoding (optional)
+
