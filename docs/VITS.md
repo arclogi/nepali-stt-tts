@@ -143,6 +143,13 @@ Install with:
 ```bash
 sudo apt install ffmpeg
 ```
+OR
+```bash
+pip install ffmpeg
+```
+
+---
+
 #  VITS Environment Setup (for Nepali TTS)
 
 Follow the steps below to set up the Python environment for training or running VITS:
