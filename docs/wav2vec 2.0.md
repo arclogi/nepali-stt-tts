@@ -4,7 +4,7 @@ Wav2Vec 2.0 is a self-supervised speech recognition model developed by **Faceboo
 
 ---
 
-## 🧪 What Wav2Vec Introduced
+##  What Wav2Vec Introduced
 
 ### 🔹 Wav2Vec 1.0 (2019)
 - CNN-based encoder
@@ -18,7 +18,7 @@ Wav2Vec 2.0 is a self-supervised speech recognition model developed by **Faceboo
 
 ---
 
-## ✅ Key Features
+##  Key Features
 
 - **Self-supervised pretraining** on unlabeled audio
 - **Fine-tuning** on small amounts of labeled data
@@ -27,7 +27,7 @@ Wav2Vec 2.0 is a self-supervised speech recognition model developed by **Faceboo
 
 ---
 
-## 🛠️ Why Wav2Vec 2.0 for Nepali ASR?
+## Why Wav2Vec 2.0 for Nepali ASR?
 
 | Challenge in Nepali ASR       | Wav2Vec 2.0 Solution                      |
 |-------------------------------|-------------------------------------------|
@@ -37,14 +37,14 @@ Wav2Vec 2.0 is a self-supervised speech recognition model developed by **Faceboo
 | Dialectal and acoustic variety| Learns **robust representations**         |
 
 ---
-## 🧪 Training Phases
+##  Training Phases
 
-### 🔹 Pretraining (Self-Supervised)
+###  Pretraining (Self-Supervised)
 - Input: Raw, unlabeled Nepali audio
 - Loss: **Contrastive loss** — predict masked units
 - Goal: Learn meaningful speech representations
 
-### 🔹 Fine-tuning (Supervised)
+###  Fine-tuning (Supervised)
 - Input: Labeled Nepali audio + transcription (both audio and text are required)
 - Loss: **CTC (Connectionist Temporal Classification)**
 - Goal: Train model to map audio → text
