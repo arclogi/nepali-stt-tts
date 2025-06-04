@@ -1,9 +1,9 @@
 #  Using XLS-R 300M: Multilingual Successor of Wav2Vec 2.0
 
-we are going to use **XLS-R 300M**, the **multilingual successor** to Wav2Vec 2.0 — ideal for your **Nepali ASR project**.
+We are going to use **XLS-R 300M**, the **multilingual successor** to Wav2Vec 2.0 — ideal for our **Nepali ASR project**.
 
 ---
-##  Why XLS-R 300M Is Ideal for Your Project
+##  Why XLS-R 300M Is Ideal for our Project
 
 -  Pretrained on **Nepali audio** (from Common Voice, BABEL, etc.)
 -  Shares structure with Hindi, Maithili — helps generalization
@@ -14,10 +14,11 @@ we are going to use **XLS-R 300M**, the **multilingual successor** to Wav2Vec 2.
 
 ##  Training Strategy for developement
 
-1. **Start from XLS-R 300M checkpoint**
+1. **Start from XLS-R 300M checkpoint (as mentioned on the reading list)**
 2. Attach a **CTC layer** with character-level vocabulary
-3. Fine-tune on your Nepali dataset (Common Voice or custom)
-4. Decode with **Greedy / Beam Search + KenLM (optional)**
+3. use datasets from, Mozilla Common Voice v18, OpenSLR‑53 Nepali ASR, Nepali Vaani, Radio Nepal clip(if available)
+4. Fine-tune on your Nepali dataset (Common Voice or custom)
+5. Decode with **Greedy / Beam Search + KenLM (optional)**
 
 ---
 
@@ -69,7 +70,7 @@ Text Transcript Output
 
 ---
 
-##  Training Pipeline (Your ASR System)
+##  Training Pipeline (Our ASR System)
 
 ### 1. Pretraining: Already done (XLS-R 300M checkpoint)
 
