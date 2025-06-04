@@ -5,10 +5,10 @@ we are going to use **XLS-R 300M**, the **multilingual successor** to Wav2Vec 2.
 ---
 ##  Why XLS-R 300M Is Ideal for Your Project
 
-- ✅ Pretrained on **Nepali audio** (from Common Voice, BABEL, etc.)
-- ✅ Shares structure with Hindi, Maithili — helps generalization
-- ✅ Lightweight enough for **local training** [might me intesive for low resource machines]
-- ✅ Compatible with Hugging Face ecosystem for fast prototyping
+-  Pretrained on **Nepali audio** (from Common Voice, BABEL, etc.)
+-  Shares structure with Hindi, Maithili — helps generalization
+-  Lightweight enough for **local training** [might me intesive for low resource machines]
+-  Compatible with Hugging Face ecosystem for fast prototyping
 
 ---
 
@@ -69,7 +69,7 @@ Text Transcript Output
 
 ---
 
-## 🧱 Training Pipeline (Your ASR System)
+##  Training Pipeline (Your ASR System)
 
 ### 1. Pretraining: Already done (XLS-R 300M checkpoint)
 
@@ -85,7 +85,7 @@ Text Transcript Output
 
 ---
 
-## 🛠️ Nepali ASR Training Setup
+##  Nepali ASR Training Setup
 
 ```python
 from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
