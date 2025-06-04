@@ -81,13 +81,17 @@ Wav2Vec 2.0 is a self-supervised speech recognition model developed by **Faceboo
 
 ---
 ## Wav2Vec 2.0 consists of three main blocks:
-Raw Audio (16kHz)
+Raw Audio (16kHz
+
 ↓
 [1] Feature Encoder (CNN)
+
 ↓
 [2] Context Network (Transformer)
+
 ↓
 [3] Output: Contextualized Representations
+
 
 ---
 
