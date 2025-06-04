@@ -201,12 +201,22 @@ pip install numpy scipy pandas
 pip install tqdm jiwer
 ```
 ##Summary of Main Packages
+
+```text
+
 Package	Purpose
+
 transformers-- Load and fine-tune Wav2Vec2 models
+
 dataset-- Handle Nepali audio + text dataset
+
 torch audi0-- Audio reading and processing
+
 librosa-- Audio augmentation, waveform utils
+
 soundfile--	Read/write WAV or FLAC audio
+
 jiwer--	Evaluate WER, CER
+
 pyctcdecode--	Language model decoding (optional)
 
