@@ -50,3 +50,6 @@ Wav2Vec 2.0 is a self-supervised speech recognition model developed by **Faceboo
 - Goal: Train model to map audio → text
 
 ---
+
+##Pipeline for Wav2vec 2.0
+
