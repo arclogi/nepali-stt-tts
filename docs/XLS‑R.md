@@ -72,9 +72,19 @@ Text Transcript Output
 
 ##  Training Pipeline (Our ASR System)
 
-### 1. Pretraining: Already done (XLS-R 300M checkpoint)
+### 1. Pretraining: 
 
-### 2. Fine-Tuning
+| Module                  | Purpose                                                   |
+|-------------------------|-----------------------------------------------------------|
+| Raw Audio (16kHz)       | Input format                                              |
+| 7-layer CNN             | Extract latent audio features (speech units)              |
+| Time-Step Masking       | Randomly mask ~49% of audio feature steps                 |
+| Quantizer               | Discretizes speech into a codebook vector                 |
+| Transformer (24 layers) | Learns contextual embeddings from masked input            |
+| Contrastive Loss        | Predicts the **correct vector** among many distractors    |
+
+
+### 2. Fine-Tuning:
 
 | Step                        | Tool/Process                         |
 |-----------------------------|--------------------------------------|
@@ -86,13 +96,37 @@ Text Transcript Output
 
 ---
 
-##  Nepali ASR Training Setup
+# Dependencies for XLS-R Nepali ASR Project
 
-```python
-from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
+Make sure the environment (e.g., Conda or venv) is ready. These packages support **training, audio processing, decoding, evaluation**, and more.
 
-model = Wav2Vec2ForCTC.from_pretrained("facebook/wav2vec2-xls-r-300m")
-processor = Wav2Vec2Processor.from_pretrained("facebook/wav2vec2-xls-r-300m")
+---
 
-# Add tokenizer, load audio, then fine-tune on Nepali transcripts
+##  Core Packages (Required)
 
+| Package            | Version (Recommended) | Purpose                            |
+|--------------------|------------------------|------------------------------------|
+| `transformers`     | `>=4.28.0`             | Hugging Face model interface       |
+| `datasets`         | `>=2.10.0`             | Loading audio + text data          |
+| `torchaudio`       | `>=0.11.0`             | Audio loading & manipulation       |
+| `soundfile`        | `>=0.10.2`             | Audio I/O for .wav, .flac          |
+| `librosa`          | `>=0.9.2`              | Audio preprocessing + visualization|
+| `scipy`            | `>=1.9.3`              | Signal processing helper           |
+| `torch`            | `>=1.12.0`             | Deep learning framework            |
+| `sentencepiece`    | `>=0.1.95`             | Tokenization (if using BPE vocab)  |
+
+---
+
+##  Evaluation
+
+| Package          | Purpose                             |
+|------------------|-------------------------------------|
+| `jiwer`           | Calculate WER (Word Error Rate)     |
+| `editdistance`    | Alternative for CER (Char ER)       |
+
+---
+
+##  Installation Commands
+
+```bash
+pip install transformers datasets torchaudio soundfile librosa scipy jiwer editdistance sentencepiece
