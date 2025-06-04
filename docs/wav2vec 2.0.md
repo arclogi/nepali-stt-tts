@@ -24,19 +24,6 @@ Wav2Vec 2.0 is a self-supervised speech recognition model developed by **Faceboo
 
 ---
 
-##  Training Phases
-
-###  Pretraining (Self-Supervised)
-- Input: Raw, unlabeled Nepali audio
-- Loss: **Contrastive loss** — predict masked units
-- Goal: Learn meaningful speech representations
-
-###  Fine-tuning (Supervised)
-- Input: Labeled Nepali audio + transcription (both audio and text are required)
-- Loss: **CTC (Connectionist Temporal Classification)**
-- Goal: Train model to map audio → text
-
----
 
 ##  Parameter-Based Model Table
 
@@ -65,12 +52,96 @@ Wav2Vec 2.0 is a self-supervised speech recognition model developed by **Faceboo
 
 ---
 
-## 🧩 How Wav2Vec 2.0 Fits Into Nepali ASR Pipeline
+##  Two-Stage Learning Process
 
-Raw Nepali Audio
+### 1. Pretraining (Self-Supervised)
+- **Input**: Raw audio (no labels)
+- **Goal**: Learn good speech representations
+- **Method**: Contrastive loss — predict masked segments from context
+- **Data**: Can be Nepali podcasts, YouTube, Common Voice, etc.
+
+### 2. Fine-tuning (Supervised)
+- **Input**: Small labeled Nepali dataset
+- **Goal**: Train ASR (speech-to-text) head
+- **Method**: CTC Loss (Connectionist Temporal Classification)
+- **Data**: Common Voice Nepali, your recordings, etc.
+
+---
+
+##  Training Recommendations for Nepali ASR
+
+| Component              | Recommendation                             |
+|------------------------|--------------------------------------------|
+| Pretrained model       | wav2vec2-large-xlsr-53                     |
+| Labeled dataset        | Common Voice Nepali                        |
+| Unlabeled data         | YouTube, radio, news podcasts (Nepali)     |
+| Fine-tuning framework  | Hugging Face Transformers + Datasets       |
+| Decoder                | CTC Greedy or KenLM/Flashlight LM decoder  |
+| Evaluation             | Word Error Rate (WER), Character Error Rate|
+
+---
+## Wav2Vec 2.0 consists of three main blocks:
+Raw Audio (16kHz)
 ↓
-Pretrained Wav2Vec2.0 (XLSR-53)
+[1] Feature Encoder (CNN)
 ↓
-Labeled Dataset (Fine-tune with CTC)
+[2] Context Network (Transformer)
 ↓
-Transcription Output
+[3] Output: Contextualized Representations
+
+---
+
+---
+
+##  [1] Feature Encoder
+
+- **7-layer CNN** stack with increasing strides and channels.
+- Converts raw waveform into low-resolution latent features (`z`).
+- Each frame represents ~25ms of audio with ~20ms stride.
+
+> Output: Latent representation `z_t`
+
+---
+
+##  [2] Context Network (Transformer)
+
+- A deep stack of **Transformer blocks** (e.g., 12–24 layers).
+- Captures **global temporal context** of audio.
+- Processes latent `z_t` into `c_t` (contextual representation).
+
+> Output: Contextualized vector `c_t` used for contrastive learning & downstream tasks.
+
+---
+
+##  Pretraining Objective: Contrastive Loss + Masking
+
+Wav2Vec 2.0 learns by solving a **contrastive task**:
+
+### ➤ Step 1: Time-Step Masking
+
+- Randomly **mask ~49%** of `z_t` time steps.
+- Replaced with a **learned vector** (not zero).
+- Forces model to learn to "fill in" missing acoustic information.
+
+### ➤ Step 2: Quantization
+
+- Non-masked `z_t` values are passed through **Gumbel-Softmax** quantization.
+- Discrete codebook representations are used as **positive targets**.
+
+### ➤ Step 3: Contrastive Prediction
+
+- Transformer predicts which **quantized latent** is the **true future representation** from a pool of distractors.
+- - The model minimizes:
+
+```text
+Contrastive Loss = -log ( exp(sim(c_t, q_t)) / Σ exp(sim(c_t, q_n)) )
+
+
+---
+
+## Summary
+
+Wav2Vec 2.0 is ideal for:
+- Low-resource ASR (like Nepali)
+- Transfer learning from similar languages (Hindi, Bengali)
+- Building robust speech systems with minimal data
