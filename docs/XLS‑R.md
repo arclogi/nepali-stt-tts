@@ -143,7 +143,7 @@ source wav2vec-asr-env/bin/activate
 pip install -U pip wheel setuptools
 pip install transformers datasets torchaudio soundfile librosa scipy jiwer editdistance sentencepiece
 ```
-###load model and procedssor
+###  load model and procedssor
 ```bash
 from transformers import Wav2Vec2Processor, Wav2Vec2ForCTC
 
@@ -154,7 +154,7 @@ model = Wav2Vec2ForCTC.from_pretrained("facebook/wav2vec2-xls-r-300m")
 
 ---
 
-###Load Nepali Dataset (Common Voice)
+###  Load Nepali Dataset (Common Voice)
 ```bash
 import torchaudio
 
@@ -171,7 +171,7 @@ dataset = dataset.map(preprocess, remove_columns=dataset.column_names)
 
 ---
 
-###Audio Preprocessing
+###  Audio Preprocessing
 ```bash
 import torchaudio
 
@@ -188,7 +188,7 @@ dataset = dataset.map(preprocess, remove_columns=dataset.column_names)
 
 ---
 
-###Model Fine-Tuning Setup
+###  Model Fine-Tuning Setup
 ```bash
 from transformers import TrainingArguments, Trainer
 
@@ -217,7 +217,7 @@ trainer.train()
 
 ---
 
-###Inference (Transcription)
+###  Inference (Transcription)
 ```bash
 import torch
 
@@ -237,7 +237,7 @@ print(transcribe("audio_nepali.wav"))
 
 ---
 
-###Evaluate with WER
+###  Evaluate with WER
 ```bash
 from jiwer import wer
 
