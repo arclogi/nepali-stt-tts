@@ -139,6 +139,7 @@ Wav2Vec 2.0 learns by solving a **contrastive task**:
 
 ```text
 Contrastive Loss = -log ( exp(sim(c_t, q_t)) / Σ exp(sim(c_t, q_n)) )
+```
 
 
 ---
