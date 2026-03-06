@@ -29,6 +29,9 @@ A high-performance, self-supervised Nepali Automatic Speech Recognition (ASR) an
 4. **Hardware**: Apple Silicon (M1/M2/M3) or NVIDIA GPU for optimal inference.
 5. **Redis**: Required for task queue and caching.
 
+ASR Dataset for Nepali: https://www.openslr.org/54/￼
+TTS Dataset for Nepali: https://www.openslr.org/43/
+
 ### **Environment Setup**
 
 #### 1. Clone and Configure environment
@@ -166,7 +169,6 @@ curl -X POST "http://localhost:8000/api/v1/asr/transcribe" \
 curl "http://localhost:8000/api/v1/asr/status/JOB_ID" \
   -H "Authorization: Bearer $TOKEN"
 
-ASR Dataset for Nepali: https://www.openslr.org/54/￼
 
 ⸻
 
@@ -186,7 +188,6 @@ curl -X POST "http://localhost:8000/api/v1/tts/synthesize" \
   }' \
   --output audio.wav
 
-TTS Dataset for Nepali: https://www.openslr.org/43/
 
 ⸻
 
