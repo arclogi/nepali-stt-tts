@@ -1,271 +1,123 @@
-#  VITS: Variational Inference Text-to-Speech
+# 🎤 Nepali Text-to-Speech (TTS) with VITS
 
-**VITS** is a **neural end-to-end Text-to-Speech (TTS)** model that combines:
-- Variational autoencoders (VAEs),
-- Normalizing flows,
-- GANs (generative adversarial networks), into a single, high-quality TTS system.
-
->  Full name: *Conditional Variational Autoencoder with Adversarial Learning for End-to-End Text-to-Speech*
+This project uses **VITS (Variational Inference Text-to-Speech)** — a state-of-the-art AI model — to convert **Nepali text into natural-sounding speech**.  
+Just give it Nepali sentences, and it will generate audio you can play!
+Developed by NVDIA and KAKAO Brain.
 
 ---
 
-##  Key Highlights of VITS
+## 🚀 What is VITS?
 
-| Feature                     | Description                                         |
-|-----------------------------|-----------------------------------------------------|
-| End-to-End                  | No need for separate text frontend or vocoder       |
-| Natural Prosody             | Learns rhythm, pitch, and pronunciation implicitly  |
-| Latent Space Sampling       | Enables voice variation + emotional control         |
-| Fast Inference              | Real-time or faster-than-real-time speech synthesis |
-| Unsupervised Duration Model | Eliminates external aligner tools                   |
+- VITS is a powerful **end-to-end neural TTS model**.  
+- It converts **text directly to speech audio** without separate steps like phoneme duration modeling or vocoder.  
+- This means **faster, simpler, and more natural-sounding speech synthesis**.  
 
 ---
 
-## Core Architecture
+## 🎯 Features
 
-### 1. **Text Encoder**
-- Converts input text to latent representations
-
-### 2. **Posterior Encoder**
-- Encodes the ground-truth mel-spectrogram into a latent space
-
-### 3. **Flow Module**
-- Transforms latent vectors for better modeling
-
-### 4. **Generator (Decoder)**
-- Produces raw waveform from latent vectors (learned vocoder)
-
-### 5. **Discriminator**
-- Adversarial module ensuring realistic speech output
+- Supports **Nepali language** text synthesis.  
+- Produces **high-quality, natural human-like voices**.  
+- Can be fine-tuned to different speakers and voices.  
+- Open-source and easy to extend.
 
 ---
 
-##  Loss Functions
+## 🛠️ Requirements
 
-| Type                  | Purpose                              |
-|------------------------|---------------------------------------|
-| Reconstruction Loss   | Matches generated audio to real audio |
-| KL Divergence          | Variational regularization            |
-| Adversarial Loss       | GAN-style realism improvement         |
-| Duration Prediction    | Aligns text to audio (unsupervised)   |
-
----
-
-##  VITS vs Tacotron + Vocoder
-
-| Feature            | Tacotron + Vocoder     | VITS                   |
-|--------------------|------------------------|------------------------|
-| Pipeline Complexity| Multi-stage            |  Fully end-to-end     |
-| Training Speed     | Slower                 |  Faster               |
-| Voice Naturalness  | Good                   |  Excellent (GAN boost)|
-| Real-time Inference| Sometimes              |  Yes                  |
-
----
-
-##  VITS for Nepali TTS
-
-Yes, VITS works well for **low-resource languages** like Nepali — if:
-- We have **enough Nepali text–audio pairs** (1000+ utterances recommended *big is better*)
-- The **text uses Devanagari script** (or phoneme-aligned)
-- Normalize punctuation and numbers in preprocessing
-
-We can even **fine-tune a pretrained VITS model** with Nepali voices or train from scratch.
-
----
-
-##  VITS Implementation Options
-
-| Repo                  | Notes                                   |
-|------------------------|------------------------------------------|
-| **ESPnet**             | Popular, supports multilingual TTS       |
-| **Pytorch-VITS**       | Lightweight + easy to train (recommended)|
-| **Coqui TTS**          | Modular, Hugging Face compatible         |
-
----
-
-##  Dataset Format Required
-
-```text
-metadata.csv format:
-utt_id|text|path_to_wav
-
-Example:
-0001|मेरो नाम क्रितिश हो|wavs/0001.wav
-```
-
----
-
-##  Core Python Dependencies
-
-| Package             | Purpose                                 |
-|---------------------|------------------------------------------|
-| `torch`             | Deep learning backend                    |
-| `torchaudio`        | Audio loading and I/O                    |
-| `numpy`             | Numerical ops                            |
-| `scipy`             | Signal processing, resampling            |
-| `librosa`           | Audio preprocessing + visualization      |
-| `soundfile`         | Audio I/O for `.wav`, `.flac`            |
-| `matplotlib`        | Visualization of spectrograms            |
-| `pyyaml`            | Read model configs (`.yaml`)             |
-| `tqdm`              | Progress bars                            |
-
----
-
-##  Model + Training Specific
-
-| Package             | Purpose                                 |
-|---------------------|------------------------------------------|
-| `numba`             | Fast math ops for audio transforms       |
-| `tensorboard`       | Logging training progress                |
-| `Unidecode`         | Text normalization for Latin languages   |
-| `phonemizer` (optional) | For grapheme-to-phoneme (G2P) if needed|
-
----
-
-##  Additional (ESPnet or Coqui TTS based)
-
-| Package             | Purpose                                 |
-|---------------------|------------------------------------------|
-| `espnet`            | If using ESPnet for VITS training        |
-| `fairseq`           | Alternative TTS/ASR support               |
-| `wandb`             | Optional for experiment tracking         |
-
----
-
-##  CUDA & System Requirements
-
--  NVIDIA GPU (RTX 3050 or better) or M1 equivalent
--  CUDA drivers installed (compatible with PyTorch)
--  ffmpeg (for audio conversion and trimming)
-
-Install with:
+Make sure you have Python 3.7+ and install dependencies:
 
 ```bash
-sudo apt install ffmpeg
-```
-
-OR 
-
-```bash
-pip install ffmpeg
-```
+pip install torch numpy scipy soundfile tqdm
+````
 
 ---
 
-#  VITS Environment Setup (for Nepali TTS)
+## 🔥 Quick Start: Generate Speech from Text
 
-Follow the steps below to set up the Python environment for training or running VITS:
+Run this Python example (in `synthesize.py`) to convert Nepali text to speech (demo code):
 
-```bash
-python3 -m venv vits-env
-source vits-env/bin/activate
-
-pip install -U pip wheel setuptools
-
-pip install torch torchaudio numpy scipy librosa soundfile matplotlib pyyaml tqdm tensorboard unidecode numba
-```
-
----
-
-###  Dataset Format (metadata.csv → filelists)
-```bash
-# metadata.csv
-0001|मेरो नाम कृष्ण हो|wavs/0001.wav
-0002|नेपाल एक सुन्दर देश हो|wavs/0002.wav
-...
-
-# train.txt and val.txt format (tab-separated)
-wavs/0001.wav	मेरो नाम कृष्ण हो
-wavs/0002.wav	नेपाल एक सुन्दर देश हो
-```
----
-
-###  Generate filelists:
-```bash
-# save as prepare_filelists.py
-import pandas as pd
-data = pd.read_csv("metadata.csv", sep="|", header=None)
-train = data.sample(frac=0.9, random_state=42)
-val = data.drop(train.index)
-train[[2, 1]].to_csv("filelists/train.txt", sep="\t", index=False, header=False)
-val[[2, 1]].to_csv("filelists/val.txt", sep="\t", index=False, header=False)
-```
-
----
-
-```bash
-python prepare_filelists.py
-```
-
----
-###  Config (configs/nepali_vits_config.yaml)
-
-```bash
-train:
-  log_interval: 100
-  epochs: 2000
-  batch_size: 16
-  learning_rate: 2e-4
-  save_interval: 1000
-  eval_interval: 1000
-
-data:
-  training_files: "filelists/train.txt"
-  validation_files: "filelists/val.txt"
-  text_cleaners: ["transliteration_cleaners"]
-  language: "nepali"
-  sampling_rate: 22050
-```
-
----
-
-###  Training Script (train.py)
-
-```bash
-from train import train
-import yaml
-
-# Load config
-with open("configs/nepali_vits_config.yaml", "r") as f:
-    config = yaml.safe_load(f)
-
-# Start training
-train(config)
-```
-
----
-
-###  Inference (inference.py)
-
-```bash
+```python
 import torch
 import numpy as np
 import soundfile as sf
-from models import SynthesizerTrn
 from text import text_to_sequence
-import yaml
+from models import VITS
 
-# Load config + model
-with open("configs/nepali_vits_config.yaml", "r") as f:
-    hps = yaml.safe_load(f)
+# Load model config and checkpoint
+config_path = "configs/nepali.json"
+checkpoint_path = "checkpoints/nepali_model.pth"
 
-model = SynthesizerTrn(
-    len(hps['symbols']),
-    hps['data']['sampling_rate'],
-    **hps["model"]
-)
-
+# Initialize model and load weights
+model = VITS(config_path)
+checkpoint = torch.load(checkpoint_path, map_location='cpu')
+model.load_state_dict(checkpoint['model'])
 model.eval()
-model.load_state_dict(torch.load("checkpoints/latest.pth", map_location="cpu")["model"])
 
-# Nepali sentence
-text = "नेपाल एक सुन्दर देश हो"
-sequence = np.array(text_to_sequence(text, ["transliteration_cleaners"]))[None, :]
-sequence = torch.LongTensor(sequence)
+# Input Nepali text
+text = "नमस्ते, तपाईंलाई कस्तो छ?"
 
-# Inference
+# Convert text to phoneme sequence
+sequence = np.array(text_to_sequence(text, ['ne']))[None, :]
+
+# Generate audio waveform
 with torch.no_grad():
-    audio = model.infer(sequence)[0][0].cpu().numpy()
-    sf.write("nepali_output.wav", audio, hps['data']['sampling_rate'])
+    audio = model.infer(sequence)
+
+# Save output audio file
+sf.write("output.wav", audio.cpu().numpy(), samplerate=22050)
+print("Audio saved as output.wav. Play it to hear the synthesized voice!")
 ```
+
+---
+
+## 🧩 How It Works: Simple Explanation
+
+| Step                    | Description                                  |
+| ----------------------- | -------------------------------------------- |
+| **1. Text input**       | You write Nepali text to be spoken.          |
+| **2. Text to sequence** | Text is converted into phonemes (sounds).    |
+| **3. Model inference**  | VITS generates audio waveform from phonemes. |
+| **4. Save audio**       | Audio waveform saved as `.wav` file.         |
+| **5. Play audio**       | Listen to your text spoken out loud!         |
+
+---
+
+## ⚙️ Details About VITS
+
+* **Text Encoder:** Understands the input text and converts to features.
+* **Duration Predictor:** Learns how long to say each phoneme.
+* **Flow-based Decoder:** Adds natural variation to speech.
+* **GAN Vocoder:** Creates final high-quality audio waveform.
+
+---
+
+## 📝 Text Processing (`text_to_sequence`)
+
+* Converts Nepali text into a list of phonemes or sound units.
+* Helps the model understand exactly what to say.
+
+---
+
+## 🎓 Fine-tuning the Model
+
+* You can train VITS with your own Nepali voice dataset.
+* Requires pairs of audio files and matching transcripts.
+* Training scripts and datasets format can be found in the original VITS repo.
+
+---
+
+## 📚 References & Resources
+
+* Original VITS paper: [https://arxiv.org/abs/2106.06103](https://arxiv.org/abs/2106.06103)
+* VITS GitHub repo: [https://github.com/jaywalnut310/vits](https://github.com/jaywalnut310/vits)
+* Nepali language resources for speech synthesis
+
+---
+
+## 🙏 Acknowledgements
+
+* NVIDIA & KakaoBrain for VITS model.
+* Open-source community and contributors.
+* Nepali language dataset creators.
 

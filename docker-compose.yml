@@ -1,0 +1,23 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - "/Users/reticlex/Documents/Nepali Wav2vec2/asr/model:/app/asr/model"
+      - "/Users/reticlex/Documents/Nepali Wav2vec2/tts/model:/app/tts/model"
+    environment:
+      - DEVICE=cpu
+    restart: always
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: always
