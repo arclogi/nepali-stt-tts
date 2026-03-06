@@ -7,6 +7,7 @@ from api.services.telemetry_service import telemetry_service
 import asyncio
 import contextlib
 import logging
+import os
 
 # Configure Logging
 logging.basicConfig(level=logging.INFO)
@@ -52,7 +53,7 @@ async def websocket_endpoint(websocket: WebSocket):
         await telemetry_service.disconnect(websocket) # FIXED: This must be awaited
 
 # CORS Configuration
-origins = ["*"] # Production should be specific, allowing all for local dev stability
+origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
 
 app.add_middleware(
     CORSMiddleware,
