@@ -81,13 +81,15 @@ def find_latest_checkpoint(output_path, run_name):
     runs.sort(key=os.path.getmtime, reverse=True)
     for run_dir in runs:
         checkpoints = glob.glob(os.path.join(run_dir, "checkpoint_*.pth"))
-        if checkpoints:
-            try:
-                checkpoints.sort(key=lambda x: int(x.split('_')[-1].split('.')[0]), reverse=True)
-                return run_dir, checkpoints[0]
-            except:
-                continue
-    return None, None
+        if not ckpts: # <- Guard, skip if no checkpoint exixts!
+            continue
+        try:
+            ckpts.sort(key=lambda x: int(os.path.basename(x).split('_')[-1].split('.')[0]), reverse=True)
+            return run_dir, ckpts[0]
+        except Exception as e:
+            print(f"Skipping invalid chekpoints in {run_dir}: {e}")
+            continue
+        return None, None
 
 def train():
     output_path = "output"
