@@ -107,7 +107,7 @@ const Contact = () => {
                     <div>
                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Policy</p>
                         <p className="text-lg font-bold text-arclogi-secondary italic leading-snug">
-                            "This is a prototype enviroment only used for testing before deployment"
+                            "This is a prototype enviromnent only used for testing in deployment"
                         </p>
                     </div>
                 </div>
