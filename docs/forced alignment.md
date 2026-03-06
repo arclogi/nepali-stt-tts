@@ -1,180 +1,73 @@
-# 🗣️ Nepali ASR Forced Alignment for VITS
+# 🗣️ Neural Alignment: Powering Nepali VITS with MFA
 
-This project uses **Montreal Forced Aligner (MFA)** to align **Nepali audio speech** with its **text transcripts**. The resulting time-aligned data is essential for training high-quality **ASR (Automatic Speech Recognition)** and **VITS (Voice Cloning / TTS)** models.
-
----
-
-## 🌟 Why Forced Alignment is Important
-
-Forced alignment helps us figure out **when exactly** each word or sound (phoneme) is spoken in a recording.
-
-### ✅ For Nepali ASR:
-- Provides clean, timestamped training labels
-- Helps improve accuracy in under-resourced languages
-
-### ✅ For VITS & TTS:
-- Needed to generate **duration files** for phoneme alignment
-- Improves prosody, pronunciation, and naturalness in synthesis
-- Prevents mismatch between text and audio
+In the ArclogiLab ecosystem, **Forced Alignment** is the "connective tissue" that transforms raw audio recordings into high-precision training data. By using the **Montreal Forced Aligner (MFA)**, we calculate the exact timestamps of every phoneme in a Nepali sentence, allowing our VITS model to learn exactly how long to say each sound.
 
 ---
 
+## 🚀 Why Forced Alignment is Non-Negotiable
 
-## 📥 Installation
+While a standard ASR model (like our XLS-R) learns to map audio to text, a VITS (TTS) model needs the **inverse**: it needs to know the **duration of every sound**.
 
-Install Montreal Forced Aligner (via Conda):
-
-```bash
-conda create -n align_env python=3.10
-conda activate align_env
-conda install -c conda-forge montreal-forced-aligner
-````
+- **For VITS/TTS:** Alignment generates the `.duration` files required for the "Duration Predictor" module. Without this, synthesized speech would sound robotic and stuttery.  
+- **For ASR Precision:** It provides "Gold Standard" timestamped labels that can fine-tune XLS-R for word-level timestamps in the future.
 
 ---
 
-## 🔠 Nepali Pronunciation Dictionary
+## 🛠️ The MFA Advantage (Why we use it over Gentle)
 
-Create a file: `dicts/nepali.dict`
+We have standardized on **Montreal Forced Aligner (MFA)** because it is the only professional-grade tool that handles the **phonetic complexity of Nepali**:
 
-Example:
-
-```
-नेपाल    n e p a l
-छ        tsʰ a
-सन्चै    s a n t͡s ʰ e i
-```
-
-You can also generate this using [Epitran](https://github.com/dmort27/epitran) or other G2P tools.
+| Feature           | Arclogi Standard (MFA)            | Other Tools (e.g., Gentle)      |
+|------------------|-----------------------------------|---------------------------------|
+| Language Support  | Multilingual (Nepali Native)      | Primarily English-only          |
+| Precision         | Phoneme-level (Sub-millisecond)   | Word-level (Approximate)        |
+| Backend           | Kaldi-powered (Industry Standard) | Basic VAD                       |
+| Dictionary        | Custom `.dict` support            | Fixed Lexicon                   |
 
 ---
 
-## 🧪 Example: Python Script to Run MFA (`align.py`)
+## 🧩 The Arclogi Alignment Workflow
 
-```python
-import os
-import subprocess
+Our pipeline integrates MFA into the `datasets/uploads/` workflow:
 
-# === 🧾 Set up folders ===
-audio_dir = "audio"                 # Folder with .wav files
-transcript_dir = "transcripts"     # Folder with .txt transcripts
-dict_path = "dicts/nepali.dict"    # Path to your pronunciation dictionary
-output_dir = "aligned_output"      # Where output TextGrids will go
-model_name = "nepali"              # Placeholder model name (if custom)
+1. **Phonetic Conversion (G2P):** Use Epitran to convert Nepali text from `line_index.tsv` into IPA.  
+2. **Dictionary Mapping:** Map words to sounds in `dicts/nepali.dict` (e.g., नेपाल → n e p a l).  
+3. **MFA Execution:** The aligner processes 16kHz audio + transcript, outputting a Praat TextGrid file.  
+4. **VITS Extraction:** Post-processing script converts the TextGrid into the VITS duration format:
 
-# === ⚙️ MFA align command ===
-command = [
-    "mfa", "align",
-    audio_dir,
-    transcript_dir,
-    dict_path,
-    output_dir,
-    "--clean",         # Wipe old results before running
-    "--verbose"        # Show detailed logs
-]
-
-# === 🧨 Run the alignment ===
-try:
-    subprocess.run(command, check=True)
-    print("✅ Alignment complete! Check 'aligned_output/'.")
-except subprocess.CalledProcessError as e:
-    print("❌ Error during alignment:", e)
-```
-
----
-
-## 📈 Using Aligned Data for VITS Training
-
-Once you align your data:
-
-* Convert `.TextGrid` files to **VITS duration format**
-* Use phoneme-level timestamps to improve synthesis quality
-
-### Example VITS format:
-
-```
+```text
 utt001|n e p a l|0 12 23 40|utt001.wav
-```
+# (Phonemes | Duration Weights | Audio Path)
 
-You can write a helper script to extract this from `TextGrid`.
 
----
+⸻
 
-## 🤔 Why Use Montreal Forced Aligner (MFA) Instead of Gentle?
+🎙️ Sample: The “Dictionary” in Action
 
-While both are free aligners, **MFA is preferred** for serious ASR/TTS work:
+In dicts/nepali.dict, phonetic building blocks are defined:
+	•	छ (cha) → tsʰ a
+	•	सन्चै (sanchai) → s a n t͡s ʰ e i
+	•	नमस्कार (namaskar) → n a m a s k a r
 
-| Feature                | Gentle               | MFA (Montreal Forced Aligner)     |
-| ---------------------- | -------------------- | --------------------------------- |
-| 🗣️ Language Support   | English-only         | Multilingual (incl. Nepali-ready) |
-| 🧠 Accuracy            | Basic VAD + GMM      | Kaldi-powered, phoneme-level      |
-| ⚒️ Acoustic Models     | Static English model | Customizable, trainable           |
-| 🗂️ Dictionary Support | No custom dict       | Fully customizable dictionaries   |
-| 📁 Output Format       | JSON (non-standard)  | Standard `.TextGrid` format       |
-| 👂 Speaker Adaptation  | No                   | Yes (for more accurate results)   |
+Feeding this into MFA ensures the VITS model learns correct mouth movements for each Nepali syllable.
 
-### ✅ Why MFA is Better for Nepali + VITS
+⸻
 
-* Can train or use a **Nepali acoustic model**
-* Aligns phonemes **precisely**, not just words
-* Supports **longer files** and **speaker adaptation**
-* Outputs Praat-compatible **TextGrid**, ideal for phoneme duration extraction
-* Essential for TTS models like **VITS**, **Tacotron2**, etc.
+🔥 Strategic Integration
 
-> ❗ We use MFA instead of Gentle because it supports Nepali, gives better phoneme-level alignment, and works with custom dictionaries — making it ideal for training VITS and ASR models.
+This alignment technology is the precursor to Voice Cloning. Once a user uploads 10–20 minutes of their voice via DatasetManagement.tsx:
+	1.	Celery Worker triggers the MFA align task.
+	2.	Training Manager uses resulting alignments to fine-tune a pre-trained VITS checkpoint.
+	3.	Registry hot-swaps the new weights, letting the user hear their own voice in Nepali instantly.
 
----
+⸻
 
-## 🧠 Tips for Working with Nepali Audio
+📣 Summary for Developers
 
-* Use clean audio (< 15 sec clips recommended)
-* Text must **exactly match** what is spoken
-* Normalize: remove numbers, punctuation, English words
-* Verify the dictionary covers all spoken words
+When working with tts/:
 
----
+Audio + Text = ASR
+Audio + Text + MFA Timestamps = High-Fidelity TTS
 
-## 🔧 Tools Used
+This “Temporal Intelligence” is what makes ArclogiLab Nepali TTS sound human, not machine.
 
-| Tool      | Purpose                                      |
-| --------- | -------------------------------------------- |
-| `MFA`     | Forced alignment engine                      |
-| `Kaldi`   | Backend speech modeling inside MFA           |
-| `Epitran` | Generate phoneme dictionaries from Nepali    |
-| `Praat`   | View TextGrid files visually                 |
-| `VITS`    | Voice synthesis model needing aligned inputs |
-
----
-
-## 📣 Resources
-
-* 📘 [MFA Docs](https://montreal-forced-aligner.readthedocs.io/)
-* 🗃️ [Common Voice Nepali](https://commonvoice.mozilla.org/en/datasets)
-* 📂 [OpenSLR Nepali](http://openslr.org/)
-* 🧠 [VITS GitHub](https://github.com/jaywalnut310/vits)
-* 🧾 [Epitran for Nepali](https://github.com/dmort27/epitran)
-
----
-
-## 🚀 Future Work
-
-* Train a **Nepali-specific MFA acoustic model**
-* Build an **end-to-end VITS pipeline**
-* Automate `.TextGrid` → VITS preprocessing
-* Contribute to Nepali lexicon / G2P tools
-
----
-
-## Example:
-
-Imagine someone is reading a story in Nepali.
-You want the computer to know:
-🕒 “When did they say *नेपाल*?”
-💬 “Where did they say *सन्चै छ*?”
-
-This tool listens to the voice, looks at the words, and says:
-
-> “This word starts at 1.2 seconds and ends at 2.4!”
-
-That’s how we help computers **learn to talk like us**!
-
-```
