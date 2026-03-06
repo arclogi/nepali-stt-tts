@@ -11,7 +11,7 @@ echo "Starting Arclogi ASR-TTS System..."
 
 # --- Start Backend ---
 echo "Starting Backend..."
-/opt/anaconda3/envs/ASR/bin/python -m uvicorn api.main:app --reload --port 8000 &
+python -m uvicorn api.main:app --reload --port 8000 &
 BACKEND_PID=$!
 
 # Give backend time to start
