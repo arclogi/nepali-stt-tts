@@ -1,124 +1,100 @@
-# Audio Augmentation Notebook Documentation
+# 🎧 Audio Augmentation & Dataset Engineering
 
-## Overview
-This Jupyter Notebook provides a set of tools for audio data augmentation, processing, and analysis. It includes functionality to:
-- Generate requirements.txt files for Python packages
-- Load and resample audio files
-- Process audio datasets and metadata files
-- Perform audio visualization and augmentation
-- Filter and prepare datasets for further processing
+In the ArclogiLab ecosystem, high-quality data is the foundation of our neural models. This workflow focuses on Audio
+Augmentation, Resampling, and Metadata Alignment to prepare raw recordings for training our Nepali ASR (XLS-R) and TTS
+(VITS) engines.
 
-## Requirements
-The notebook requires the following Python packages:
+---
+
+## 🚀 Overview
+
+Before a voice recording can be used for training, it must undergo a rigorous cleaning and transformation process.
+This documentation covers the utilities used to:
+
+- **Standardize:** Convert various formats (`.flac`, `.mp3`, `.wav`) to the model-native 16kHz mono format.  
+- **Augment:** Use `nlpaug` and `librosa` to create synthetic variations (noise, pitch shifts, speed changes) to make models more robust.  
+- **Validate:** Ensure every audio file has a matching ground-truth transcription in our `line_index.tsv` system.  
+
+---
+
+## 🛠️ Technical Requirements
+
+The pipeline utilizes a specialized stack for audio manipulation:
+
 ```python
-packages = [
-    'pandas',
-    'nlpaug',
-    'numpy',
-    'librosa',
-    'matplotlib',
-    'soundfile',
-    'scipy',
-    'torch',
-    'torchaudio',
-]
-```
+# Core dependencies for the Arclogi Audio Lab
+import librosa      # High-fidelity audio analysis
+import torch        # Tensor operations
+import torchaudio   # Hardware-accelerated resampling
+import nlpaug       # Audio augmentation (Noise/Shift)
+import soundfile    # Professional-grade I/O
 
-## Notebook Structure
 
-### 1. Package Requirements Generation
-The notebook includes a function to generate a `requirements.txt` file from the listed packages:
-```python
-def generate_requirements(filename='requirements.txt'):
-    with open(filename, 'w') as f:
-        for pkg in packages:
-            version = get_version(pkg)
-            if version:
-                f.write(f"{pkg}=={version}\n")
-            else:
-                f.write(f"{pkg}\n")
-    print(f"Generated {filename}")
-```
+⸻
 
-### 2. Audio Processing
-The notebook provides functionality to:
-- Load audio files using `librosa`
-- Resample audio to 16kHz using `torchaudio`
-- Save processed audio using `soundfile`
+🎙️ The Arclogi Audio Pipeline
 
-Example audio loading and resampling:
-```python
-waveform, sr = librosa.load(r'../audio/audio.wav', sr=None)
-if sr != 16000:
-    waveform_tensor = torch.from_numpy(waveform).unsqueeze(0)
-    resampler = torchaudio.transforms.Resample(orig_freq=sr, new_freq=16000)
-    waveform_resampled = resampler(waveform_tensor)
-    waveform = waveform_resampled.squeeze(0).numpy()
-    sr = 16000
-```
+1. High-Precision Resampling
 
-### 3. Dataset Processing
-The notebook includes functions to:
-- Gather all .flac files from a directory
-- Filter metadata TSV files based on available audio files
-- Create filtered datasets
+Our ASR models (XLS-R) strictly require 16,000Hz. We use torchaudio with a high-quality sinc interpolation to prevent aliasing:
 
-Example dataset processing:
-```python
-# Gather all .flac file names
-flac_files = set()
-for root, _, files in os.walk(data_dir):
-    for file in files:
-        if file.lower().endswith(".flac"):
-            flac_files.add(os.path.splitext(file)[0])
+def standardize_audio(file_path):
+    waveform, sr = librosa.load(file_path, sr=None)
+    if sr != 16000:
+        # Resample using torchaudio for scientific precision
+        resampler = torchaudio.transforms.Resample(orig_freq=sr, new_freq=16000)
+        waveform = resampler(torch.from_numpy(waveform)).numpy()
+    return waveform
 
-# Filter TSV file based on available audio files
-df = pd.read_csv(tsv_path, sep="\t", header=None, names=["utt", "spk", "text"])
-filtered_df = df[df["utt"].isin(flac_files)]
-filtered_df.to_csv("filtered.tsv", sep='\t', index=False, header=False)
-```
+2. Dataset Alignment (line_index.tsv)
 
-### 4. Audio Visualization
-The notebook includes functionality to visualize audio data using `librosa.display` and `matplotlib`:
-```python
-import librosa.display
-import matplotlib.pyplot as plt
-```
+A common failure in ML training is “missing samples.” Our scripts automatically synchronize the filesystem with the metadata:
+	•	Scan: Recursively discovers all .flac and .wav files in datasets/uploads/.
+	•	Filter: Matches file IDs against the line_index.tsv (Common Voice/LJS format).
+	•	Prune: Generates a filtered.tsv containing only valid, verified audio-text pairs.
 
-## Usage
-1. Install the required packages using the generated `requirements.txt`
-2. Place your audio files in the appropriate directory structure
-3. Update the paths in the notebook to point to your audio and metadata files
-4. Run the notebook cells sequentially to perform the desired operations
+3. Neural Augmentation
 
-## File Structure
-The notebook expects the following directory structure:
-```
-project_root/
-├── audio/
-│   └── audio.wav
-├── data/
-│   └── (contains .flac files)
-└── utt_spk_text.tsv (metadata file)
-```
+To improve model accuracy in “noisy” real-world Nepali environments, we apply several transformations:
 
-## Outputs
-The notebook generates:
-- `requirements.txt` - Python package requirements
-- `filtered.tsv` - Filtered metadata file
-- Processed audio files
-- Visualizations of audio data
+Technique	Purpose
+Time Stretching	Helps TTS models handle different speaking speeds.
+Pitch Shifting	Increases speaker diversity for ASR training.
+Background Noise	Simulates real-world conditions (cafes, streets).
+VAD Gating	Removes long silences to keep training data “dense.”
 
-## Dependencies
-The notebook uses several audio processing and machine learning libraries:
-- `librosa` for audio loading and analysis
-- `torchaudio` for audio resampling
-- `nlpaug` for audio augmentation
-- `pandas` for data manipulation
-- `matplotlib` for visualization
 
-## Notes
-- The notebook assumes audio files are in FLAC format by default
-- Audio is resampled to 16kHz for consistency
-- Metadata filtering ensures only files with corresponding audio are kept
-- The notebook can be extended with additional augmentation techniques from `nlpaug`
+⸻
+
+📂 Project Directory Structure
+
+The notebook and scripts expect the standard ArclogiLab layout:
+
+/Users/reticlex/Documents/ArclogiLab/
+├── datasets/
+│   └── uploads/
+│       └── <dataset_uuid>/
+│           ├── line_index.tsv   # Transcriptions
+│           └── wavs/            # Raw Audio Files
+├── asr/
+│   └── scripts/
+│       └── audio_processor.py   # Tokenization & Prep
+└── scripts/
+    └── stress_test.py           # Load testing audio
+
+
+⸻
+
+🔥 Usage Workflow
+	1.	Ingestion: Upload raw Nepali voice data to the datasets/ directory.
+	2.	Preprocessing: Run the standardization script to convert all files to 16kHz Mono PCM.
+	3.	Filtering: Use the TSV filter to verify that every audio file has a valid Nepali transcription.
+	4.	Augmentation: (Optional) Generate a “Shadow Dataset” with added noise to harden the ASR model against background interference.
+	5.	Export: The final cleaned dataset is fed into the train_model_task in Celery.
+
+⸻
+
+🧠 Why This Matters
+
+For Nepali ASR, accents vary significantly between regions. By using Audio Augmentation, we can synthetically “stretch” a small dataset from one speaker to sound like multiple speakers, significantly improving the Generalization Score of our XLS-R models.
+
