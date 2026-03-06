@@ -7,10 +7,10 @@ A high-performance, self-supervised Nepali Automatic Speech Recognition (ASR) an
 ## 🏗 System Architecture
 
 ### **Backend (FastAPI & PyTorch)**
-- **Neural Engine**: Powered by `Wav2Vec2-XLSR-53` fine-tuned for Nepali CTC.
+- **Neural Engine**: Powered by `Wav2Vec2-XLSR-53` and `VITS` fine-tuned for Nepali linguistic nuances.
 - **Telemetry Layer**: A WebSocket-driven broadcast system (`/ws/telemetry`) providing real-time hardware metrics (GPU/CPU/VRAM).
 - **Service Governance**: Centralized settings management with persistent audit logging.
-- **Inference Pipeline**: Hardware-accelerated using Apple Silicon MPS (Metal Performance Shaders).
+- **Inference Pipeline**: Hardware-accelerated using Apple Silicon MPS (Metal Performance Shaders) or NVIDIA CUDA.
 
 ### **Frontend (React & Tailwind v4)**
 - **High-Fidelity UI**: Cinematic light-themed interface with hardware-accelerated grid and noise textures.
@@ -27,74 +27,179 @@ A high-performance, self-supervised Nepali Automatic Speech Recognition (ASR) an
 2. **Node.js 18+** (For the Vite frontend).
 3. **FFmpeg**: Required for robust audio decoding (WebM, OGG, etc.).
 4. **Hardware**: Apple Silicon (M1/M2/M3) or NVIDIA GPU for optimal inference.
+5. **Redis**: Required for task queue and caching.
 
-### **Quick Start (One-Click Boot)**
-The system includes a unified bootstrapper that synchronizes both services:
+### **Environment Setup**
 
+#### 1. Clone and Configure environment
 ```bash
-# 1. Grant execution permissions
+cp .env.example .env
+# Edit .env with your production credentials
+# CRITICAL: Change SECRET_KEY and ADMIN_PASSWORD!
+
+2. Install Dependencies
+
+# Python dependencies (use conda for best compatibility)
+conda create -n ASR python=3.10 -y
+conda activate ASR
+pip install -r requirements.txt
+
+# Frontend dependencies
+cd web && npm install && cd ..
+
+3. Initialize Database
+
+python scripts/migrate_db.py
+python scripts/migrate_training.py
+python scripts/migrate_mlops.py
+
+Quick Start (One-Click Boot)
+
 chmod +x run.sh
-
-# 2. Start the integrated platform
 ./run.sh
-```
 
-> **Note**: The frontend is optimized to record in `audio/wav` to ensure maximum compatibility with the backend engine even in environments without full FFmpeg support.
+The frontend records in audio/wav to ensure compatibility with backend engine.
 
-### **Manual Start (Professional/Debug Mode)**
+⸻
 
-**Terminal 1: Neural Backend**
-```bash
-# Active environment and run
-uvicorn api.main:app --reload --port 8000
-```
+🔐 Authentication & User Management
 
-**Terminal 2: Pro Workspace (Frontend)**
-```bash
-cd web
-npm run dev
-```
+First Admin Login
+	•	Navigate: http://localhost:5173/login
+	•	Email: admin@arclogi.com
+	•	Password: Value from .env (default: ChangeMeInProduction123!)
+	•	Complete 2FA setup using Google/Microsoft Authenticator.
 
----
+Roles
 
-## 📂 Codebase Breakdown
+Role	Permissions
+super_admin	Full access, user management
+model_trainer	Training jobs, model promotion
+researcher	Analytics, logs
+staff	Basic ASR/TTS usage
+user	Limited access
 
-### **1. Management & API Layer (`/api`)**
-- `main.py`: The entry point. Handles CORS, WebSocket handshakes, and router registration.
-- `routers/`: Controller layer for `ASR`, `TTS`, and `Admin` domains.
-- `services/asr_service.py`: Loads the 300M parameter model and manages phonetic decoding.
-- `services/telemetry_service.py`: The "heartbeat" of the system. Mock-broadcasts hardware stats and captures administrative actions.
 
-### **2. Client Layer (`/web`)**
-- `src/components/VisualElements.tsx`: Contains the high-performance background layers and magnetic physics components.
-- `src/pages/Admin.tsx`: The Command Deck. Consumes the WebSocket stream and renders live AreaCharts.
-- `src/utils/logUtils.ts`: Implements a standard deduplication strategy to keep system logs clean.
+⸻
 
-### **3. Model Artifacts (`/asr/model`)**
-- `wav2vec2-xlsr-nepali/final`: The production-ready weights and vocabulary files.
+🎯 Using ASR (Speech-to-Text)
 
----
+Web Interface
+	1.	Navigate to http://localhost:5173/dashboard
+	2.	Select ASR Engine tab
+	3.	Upload audio or record
+	4.	Click Transcribe Audio
 
-## 🤝 Sharing the Workspace (For Developers)
+API Example
 
-If you want to share this project with other developers to run on their machines:
+TOKEN=$(curl -X POST "http://localhost:8000/api/v1/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@arclogi.com","password":"YourPassword123!"}' \
+  | jq -r '.access_token')
 
-1.  **Compress the Project**: Send the project folder, but ensure you **exclude** the `node_modules` folders to keep the size manageable.
-2.  **Model Assets**: Ensure the recipient has the `asr/model` and `tts/model` files. These are the core neural weights and are too large for standard git repositories.
-3.  **Deployment**: Instruct the developer to run the following command from the root directory:
-    ```bash
-    docker-compose up --build
-    ```
+curl -X POST "http://localhost:8000/api/v1/asr/transcribe" \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "file=@audio.wav"
 
----
+ASR Dataset for Nepali: OpenSLR 54￼
 
-## 🛡 Security & Governance
-- **RBAC**: Restricted `/admin` paths for infrastructure management.
-- **Audit Trail**: Every toggle (ASR Enable/Disable) is logged with an Admin ID and IP signature.
-- **Encrypted Tunnels**: WebSocket communication is designed for TLS wrap in production.
+⸻
 
-## The folder/file size is too large copy from onedrive all the empty folders content are too large please use onedrive to copy files
+🔊 Using TTS (Text-to-Speech)
 
----
+Web Interface
+	1.	Navigate to http://localhost:5173/dashboard
+	2.	Select TTS Engine tab
+	3.	Enter Nepali text
+	4.	Select voice profile
+	5.	Click Synthesize Speech
 
-© 2026 Arclogi Neural Infrastructure. *Bold Innovation. Rigorous Engineering.*
+API Example
+
+curl -X POST "http://localhost:8000/api/v1/tts/synthesize" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "text": "नमस्ते, म नेपाली बोल्न सक्छु",
+    "voice": "Kriti-Neural-v1"
+  }' \
+  --output audio.wav
+
+TTS Dataset for Nepali: OpenSLR 43￼
+
+⸻
+
+📂 Codebase Overview
+
+API Layer (/api)
+	•	main.py: Entry point, CORS, WebSocket, router registration.
+	•	routers/: ASR, TTS, Admin, MLOps.
+	•	services/asr_service.py: 300M parameter ASR loader.
+	•	services/telemetry_service.py: Real-time hardware telemetry.
+
+Client Layer (/web)
+	•	src/components/VisualElements.tsx: High-performance backgrounds.
+	•	src/pages/Admin.tsx: Admin Command Deck.
+	•	src/utils/logUtils.ts: Deduplication and log normalization.
+
+Model Artifacts
+	•	ASR: asr/model/wav2vec2-xlsr-nepali/final
+	•	TTS: tts/model/vits_nepali_female_chars
+
+⸻
+
+🛡 Security & Governance
+	•	Two-stage authentication (Password + TOTP)
+	•	RBAC for fine-grained permissions
+	•	Strict CORS, Rate-limiting, and Swagger authentication
+	•	TLS-ready WebSocket communication
+	•	Immutable audit trail for admin actions
+	•	File validation for uploads (magic byte verification)
+
+⸻
+
+🧪 Testing
+
+pip install pytest pytest-asyncio pytest-cov httpx
+pytest --cov=api --cov-report=html
+pytest -m security
+pytest -m unit
+pytest -m slow
+
+
+⸻
+
+🔧 Troubleshooting
+	•	Login/2FA Reset: Python scripts with SQLite + pyotp
+	•	Redis Issues: redis-cli ping and redis-server --daemonize yes
+	•	Celery Worker: Restart with celery -A api.celery_worker.celery worker --loglevel=info
+	•	Model Paths: Check asr/model/ and tts/model/
+
+⸻
+
+📊 API Endpoints
+
+Auth
+	•	/api/v1/auth/signup, /login, /verify-2fa, /logout, /heartbeat
+
+ASR
+	•	/api/v1/asr/transcribe
+	•	/api/v1/asr/status/{job_id}
+
+TTS
+	•	/api/v1/tts/synthesize
+	•	/api/v1/tts/status/{job_id}
+
+Admin
+	•	/api/v1/admin/users, /toggle, /role, /settings, /analytics, /audit-logs, /blocked-ips
+
+MLOps
+	•	/api/v1/training/start, /jobs, /job/{id}, /mlops/datasets, /versions/{type}, /versions/{id}/action, /logs/{job_id}
+
+Health
+	•	/health, /ready, /ws/telemetry
+
+⸻
+
+© 2026 Arclogi Neural Infrastructure. Bold Innovation. Rigorous Engineering.
+
