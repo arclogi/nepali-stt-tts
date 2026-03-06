@@ -94,8 +94,12 @@ class ASRService:
                     logits = self.model(input_values.to(self.device)).logits
             except Exception as e:
                 print(f"ASR: Hardware inference failed ({self.device}), falling back to CPU: {e}")
+                #move model temporarily to cpu fror fallback
+                self.model.to("cpu")
                 with torch.no_grad():
                     logits = self.model(input_values.to("cpu")).logits
+                #move back to original devices
+                self.model.to(self.device)
 
             # Decode
             predicted_ids = torch.argmax(logits, dim=-1)
