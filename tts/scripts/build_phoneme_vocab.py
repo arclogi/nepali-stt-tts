@@ -3,9 +3,17 @@ from TTS.tts.utils.text.phonemizers import ESpeak
 from tqdm import tqdm
 import os
 import sys
+import shutil
 
-# Ensure eSpeak path is in environment
-os.environ["PATH"] += r";C:\Program Files\eSpeak NG"
+# Ensure espeak-ng is available
+if shutil.which("espeak-ng") is None:
+    espeak_path = os.getenv("ESPEAK_PATH")
+    if espeak_path:
+        os.environ["PATH"] += os.pathsep + espeak_path
+    else:
+        raise RuntimeError(
+            "eSpeak NG not found. Please install it or set the ESPEAK_PATH environment variable."
+        )
 
 def build_vocab(metadata_path):
     print(f"Loading metadata from {metadata_path}...")
