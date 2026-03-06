@@ -24,9 +24,11 @@ async def export_srt(data: dict = Body(...)):
 
 @router.post("/transcribe", summary="Transcribe Audio File")
 async def transcribe_audio(file: UploadFile = File(...)):
-    if not file.content_type.startswith("audio/") and not file.filename.endswith(('.wav', '.mp3', '.flac')):
-        # Relaxing check for some browsers/os that might not report audio/ content type correctly for all formats
-        pass
+    if (not file.content_type or not file.content_type.startswith("audio/")) and not file.filename.endswith((".wav", ".mp3", ".flac")):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid file type. Only audio files (.wav, .mp3, .flac) are allowed."
+        )
 
     try:
         contents = await file.read()
