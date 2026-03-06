@@ -58,25 +58,90 @@ Quick Start (One-Click Boot)
 chmod +x run.sh
 ./run.sh
 
-The frontend records in audio/wav to ensure compatibility with backend engine.
+Manual Start (Professional/Debug Mode)
+
+Terminal 1: Neural Backend
+
+conda activate ASR
+export REDIS_URL="redis://localhost:6379/0"
+uvicorn api.main:app --reload --port 8000
+
+Terminal 2: Celery Worker
+
+conda activate ASR
+export REDIS_URL="redis://localhost:6379/0"
+celery -A api.celery_worker.celery worker --loglevel=info --concurrency=1
+
+Terminal 3: Pro Workspace (Frontend)
+
+cd web
+npm run dev
+
+Docker Deployment
+
+docker-compose up --build
+
+Access Points
+
+Service	URL	Description
+Frontend	http://localhost:5173	Main web interface
+Backend API	http://localhost:8000	REST API
+API Documentation	http://localhost:8000/api/docs	Swagger UI (requires auth)
+Health Check	http://localhost:8000/health	System health status
+Readiness Probe	http://localhost:8000/ready	Model readiness check
+
 
 ⸻
 
-🔐 Authentication & User Management
+📂 Codebase Breakdown
 
-First Admin Login
+1. Management & API Layer (/api)
+	•	main.py: Entry point, handles CORS, WebSocket handshakes, and router registration.
+	•	routers/: Controller layer for ASR, TTS, and Admin domains.
+	•	services/asr_service.py: Loads the 300M parameter model and manages phonetic decoding.
+	•	services/telemetry_service.py: Broadcasts hardware stats and captures administrative actions.
+
+2. Client Layer (/web)
+	•	src/components/VisualElements.tsx: High-performance background layers and magnetic physics components.
+	•	src/pages/Admin.tsx: Command Deck. Consumes the WebSocket stream and renders live AreaCharts.
+	•	src/utils/logUtils.ts: Deduplication strategy for clean system logs.
+
+3. Model Artifacts (/asr/model & /tts/model)
+	•	wav2vec2-xlsr-nepali/final: Production-ready ASR weights and vocabulary files.
+	•	vits_nepali_female_chars: Production-ready TTS voice weights.
+
+⸻
+
+🤝 Sharing the Workspace (For Developers)
+	1.	Compress the Project: Exclude node_modules and __pycache__ for size.
+	2.	Model Assets: Ensure asr/model and tts/model are included.
+	3.	Deployment:
+
+docker-compose up --build
+
+
+⸻
+
+🔐 Authentication
+
+First Login (Admin)
 	•	Navigate: http://localhost:5173/login
 	•	Email: admin@arclogi.com
-	•	Password: Value from .env (default: ChangeMeInProduction123!)
-	•	Complete 2FA setup using Google/Microsoft Authenticator.
+	•	Password: From .env (default: ChangeMeInProduction123!)
+	•	Complete 2FA setup.
 
-Roles
+Password Requirements
+	•	Minimum 8 characters
+	•	At least one uppercase, one lowercase, one number, one special character
+Example: SecurePass123!
+
+User Roles
 
 Role	Permissions
-super_admin	Full access, user management
+super_admin	Full system access
 model_trainer	Training jobs, model promotion
-researcher	Analytics, logs
-staff	Basic ASR/TTS usage
+researcher	View models, analytics, logs
+staff	Basic access, ASR/TTS usage
 user	Limited access
 
 
@@ -85,10 +150,7 @@ user	Limited access
 🎯 Using ASR (Speech-to-Text)
 
 Web Interface
-	1.	Navigate to http://localhost:5173/dashboard
-	2.	Select ASR Engine tab
-	3.	Upload audio or record
-	4.	Click Transcribe Audio
+	•	Navigate to dashboard → ASR Engine → Upload/Record → Transcribe Audio
 
 API Example
 
@@ -101,18 +163,17 @@ curl -X POST "http://localhost:8000/api/v1/asr/transcribe" \
   -H "Authorization: Bearer $TOKEN" \
   -F "file=@audio.wav"
 
-ASR Dataset for Nepali: OpenSLR 54￼
+curl "http://localhost:8000/api/v1/asr/status/JOB_ID" \
+  -H "Authorization: Bearer $TOKEN"
+
+ASR Dataset for Nepali: https://www.openslr.org/54/￼
 
 ⸻
 
 🔊 Using TTS (Text-to-Speech)
 
 Web Interface
-	1.	Navigate to http://localhost:5173/dashboard
-	2.	Select TTS Engine tab
-	3.	Enter Nepali text
-	4.	Select voice profile
-	5.	Click Synthesize Speech
+	•	Dashboard → TTS Engine → Enter Nepali text → Select voice → Synthesize
 
 API Example
 
@@ -125,81 +186,87 @@ curl -X POST "http://localhost:8000/api/v1/tts/synthesize" \
   }' \
   --output audio.wav
 
-TTS Dataset for Nepali: OpenSLR 43￼
-
-⸻
-
-📂 Codebase Overview
-
-API Layer (/api)
-	•	main.py: Entry point, CORS, WebSocket, router registration.
-	•	routers/: ASR, TTS, Admin, MLOps.
-	•	services/asr_service.py: 300M parameter ASR loader.
-	•	services/telemetry_service.py: Real-time hardware telemetry.
-
-Client Layer (/web)
-	•	src/components/VisualElements.tsx: High-performance backgrounds.
-	•	src/pages/Admin.tsx: Admin Command Deck.
-	•	src/utils/logUtils.ts: Deduplication and log normalization.
-
-Model Artifacts
-	•	ASR: asr/model/wav2vec2-xlsr-nepali/final
-	•	TTS: tts/model/vits_nepali_female_chars
+TTS Dataset for Nepali: https://www.openslr.org/43/
 
 ⸻
 
 🛡 Security & Governance
-	•	Two-stage authentication (Password + TOTP)
-	•	RBAC for fine-grained permissions
-	•	Strict CORS, Rate-limiting, and Swagger authentication
-	•	TLS-ready WebSocket communication
-	•	Immutable audit trail for admin actions
-	•	File validation for uploads (magic byte verification)
+	•	2FA and password protection
+	•	RBAC: Role-based access control
+	•	Strict CORS and Rate Limiting
+	•	Encrypted WebSocket tunnels
+	•	Immutable audit logs
+	•	Magic byte validation for uploads
 
 ⸻
 
 🧪 Testing
 
 pip install pytest pytest-asyncio pytest-cov httpx
+pytest
 pytest --cov=api --cov-report=html
-pytest -m security
-pytest -m unit
-pytest -m slow
+pytest -m security  # Security tests
+pytest -m unit      # Unit tests
+pytest -m slow      # Slow integration tests
 
 
 ⸻
 
-🔧 Troubleshooting
-	•	Login/2FA Reset: Python scripts with SQLite + pyotp
-	•	Redis Issues: redis-cli ping and redis-server --daemonize yes
-	•	Celery Worker: Restart with celery -A api.celery_worker.celery worker --loglevel=info
-	•	Model Paths: Check asr/model/ and tts/model/
+🔧 Environment Variables
+
+Variable	Description	Default
+SECRET_KEY	JWT signing key	arclogi-lab-neural-secret-key-2026-production
+ADMIN_PASSWORD	Initial admin password	ChangeMeInProduction123!
+ALLOWED_ORIGINS	CORS origins	localhost + *.arclogi.com
+REDIS_URL	Redis connection string	redis://localhost:6379/0
+DEVICE	ML device (auto/cpu/cuda/mps)	auto
+DATABASE_PATH	SQLite path	database/arclogi.db
+
+Feature Flags
+	•	asr_enabled, tts_enabled, maintenance_mode, rate_limiting_enabled, ip_blocking_enabled, file_validation_enabled
 
 ⸻
 
-📊 API Endpoints
+📊 API Reference
 
-Auth
-	•	/api/v1/auth/signup, /login, /verify-2fa, /logout, /heartbeat
+Authentication
+
+Endpoint	Method	Description
+/api/v1/auth/signup	POST	Create user
+/api/v1/auth/login	POST	Login + 2FA challenge
+/api/v1/auth/verify-2fa	POST	Verify 2FA token
+/api/v1/auth/logout	POST	Logout
 
 ASR
-	•	/api/v1/asr/transcribe
-	•	/api/v1/asr/status/{job_id}
+
+Endpoint	Method	Description
+/api/v1/asr/transcribe	POST	Transcribe audio
+/api/v1/asr/status/{job_id}	GET	Get transcription result
 
 TTS
-	•	/api/v1/tts/synthesize
-	•	/api/v1/tts/status/{job_id}
 
-Admin
-	•	/api/v1/admin/users, /toggle, /role, /settings, /analytics, /audit-logs, /blocked-ips
+Endpoint	Method	Description
+/api/v1/tts/synthesize	POST	Generate speech
+/api/v1/tts/status/{job_id}	GET	Check synthesis
 
-MLOps
-	•	/api/v1/training/start, /jobs, /job/{id}, /mlops/datasets, /versions/{type}, /versions/{id}/action, /logs/{job_id}
+Admin & MLOps
 
-Health
-	•	/health, /ready, /ws/telemetry
+Endpoint	Method	Description
+/api/v1/admin/users	GET	List users
+/api/v1/admin/users/{id}/toggle	POST	Toggle active status
+/api/v1/admin/users/{id}/role	POST	Change role
+/api/v1/training/start	POST	Start training job
+/api/v1/mlops/datasets	GET	List datasets
+/api/v1/mlops/versions/{id}/action	POST	Promote/discard model
+
+Health & Telemetry
+
+Endpoint	Method	Description
+/health	GET	Full health check
+/ready	GET	Readiness probe
+/ws/telemetry	WS	Real-time system metrics
+
 
 ⸻
 
 © 2026 Arclogi Neural Infrastructure. Bold Innovation. Rigorous Engineering.
-
