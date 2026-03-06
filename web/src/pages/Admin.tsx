@@ -6,9 +6,8 @@ import { AreaChart, Area, CartesianGrid, ResponsiveContainer } from 'recharts';
 import { NeuralGrid, FloatingOrbs, PageTransition } from '../components/VisualElements';
 import { normalizeLogs, type StandardizedLog } from '../utils/logUtils';
 
-const API_HOST = window.location.hostname;
-const API_URL = `http://${API_HOST}:8000/api`;
-const WS_URL = `ws://${API_HOST}:8000/ws/telemetry`;
+const API_URL = "/api";
+const WS_URL = "/ws/telemetry";
 
 const Admin = () => {
   const [telemetry, setTelemetry] = useState<any[]>([]);
