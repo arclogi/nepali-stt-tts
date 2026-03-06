@@ -6,8 +6,8 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - "/Users/reticlex/Documents/Nepali Wav2vec2/asr/model:/app/asr/model"
-      - "/Users/reticlex/Documents/Nepali Wav2vec2/tts/model:/app/tts/model"
+      - ./asr/model:/app/asr/model
+      - ./tts/model:/app/tts/model
     environment:
       - DEVICE=cpu
     restart: always
