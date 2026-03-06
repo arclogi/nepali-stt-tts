@@ -212,7 +212,7 @@ def train():
         eval_samples=eval_samples,
     )
     
-    print("Starting training loop with IPA Phonemes...")
+    print("Starting training loop....")
     trainer.fit()
 
 if __name__ == "__main__":
