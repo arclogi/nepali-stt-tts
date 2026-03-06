@@ -16,27 +16,27 @@ RUN apt-get update && apt-get install -y \
 
 WORKDIR /app
 
-# Upgrade pip and setuptools
+# Upgrade pip, setuptools, and wheel
 RUN pip install --no-cache-dir --upgrade pip setuptools wheel
 
-# Install dependencies
+# Copy requirements
 COPY requirements.txt .
 
-# Use the legacy-resolver to handle complex ML dependency trees
-# Setting environment variable to skip specific heavy sub-deps if possible, 
-# but here we just ensure the build environment is ready for them.
-RUN pip install --no-cache-dir --use-deprecated=legacy-resolver -r requirements.txt
+# Install Python dependencies
+# Removed --use-deprecated=legacy-resolver; pin versions in requirements.txt instead
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application code
 COPY api/ ./api/
 COPY asr/ ./asr/
 COPY tts/ ./tts/
 
-# Expose port
+# Expose backend port
 EXPOSE 8000
 
-# Metadata and Optimization
+# Metadata and optimization
 ENV PYTHONUNBUFFERED=1
 ENV DEVICE=cpu
 
+# Run FastAPI
 CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
