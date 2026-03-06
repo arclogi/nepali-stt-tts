@@ -193,7 +193,7 @@ export const MagneticButton = ({ children, className, onClick, disabled, as = "b
       onMouseLeave={() => { motionX.set(0); motionY.set(0); }}
       style={{ x: mouseX, y: mouseY }}
       onClick={onClick}
-      disabled={disabled}
+      {...(as === "button" ? { disabled } : {})} // ✅ only pass disabled for button
       className={`relative group cursor-pointer transform-gpu ${className}`}
     >
       <div className="relative z-10">{children}</div>
