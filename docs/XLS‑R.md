@@ -1,149 +1,88 @@
-# 📢 Nepali Speech-to-Text using XLS-R (ASR) Model
+# 🎙️ Nepali Speech-to-Text (ASR) with XLS-R
 
-This project uses the powerful XLS-R model (a multilingual variant of Wav2Vec2.0) to convert **spoken Nepali** audio into **written text** using Python.
-
-It uses a pretrained model fine-tuned on Nepali, so you can get started without any training.
-
----
-
-## ✅ Features
-
-- 🔤 Transcribes spoken Nepali `.wav` audio to text
-- 🌐 Uses a multilingual pretrained transformer (XLS-R)
-- 🧠 Works offline once dependencies are installed
-- 📦 Easily extendable for fine-tuning with your own data
+This project implements a high-performance Nepali Speech-to-Text (ASR) system using the XLS-R (Wav2Vec2) transformer
+architecture. Integrated into the ArclogiLab ecosystem, it provides robust transcription capabilities with advanced
+signal processing and language model decoding.
 
 ---
 
-## 🔧 Requirements
+## 🚀 System Architecture
 
-Install the necessary Python libraries:
+Our ASR implementation goes beyond simple inference, incorporating a production-ready pipeline:
+
+- **FastAPI Backend:** Secure endpoints for audio transcription and job management.  
+- **Asynchronous Processing:** Uses Celery to handle long audio files without blocking the main thread.  
+- **ML Registry & Hot-swapping:** Allows switching between different model versions (e.g., v1 to v2) without downtime.  
+- **Shadow Deployment:** Enables "dark launches" where a new model processes requests in the background to compare performance before a full rollout.  
+
+---
+
+## 🎯 Key Features
+
+- **Voice Activity Detection (VAD):** Uses Silero VAD to automatically detect and extract speech segments, ignoring silence and background noise to improve accuracy and speed.  
+- **Language Model Integration (KenLM):** Uses a 3-gram language model (`poem.arpa`) with CTC Decoding (`pyctcdecode`) to correct spelling errors and improve linguistic coherence.  
+- **Custom Audio Chain:**  
+  - **Bandpass Filter:** Keeps frequencies between 300Hz and 7500Hz, removing low-end rumble and high-end hiss.  
+  - **Auto-Resampling:** Automatically converts any input format to 16kHz mono using `soxr_vhq`.  
+- **Scientific Fine-tuning:** A built-in training loop that supports resuming from checkpoints and optimizing specifically for Nepali phonetics.  
+
+---
+
+## 🛠️ Technical Stack
+
+- **Model:** XLS-R (Wav2Vec2-Large-XLSR-53 fine-tuned for Nepali).  
+- **Core Library:** Transformers, PyTorch.  
+- **VAD:** Silero VAD.  
+- **Decoder:** `pyctcdecode` with KenLM.  
+- **Signal Processing:** `librosa`, `scipy`.  
+
+---
+
+## 🔥 How to Use (API Example)
+
+Transcribe audio by sending a base64-encoded string or a file to the ASR endpoint:
 
 ```bash
-pip install torch torchaudio transformers datasets librosa numpy pandas soundfile
-````
+curl -X POST "https://api.arclogi.lab/api/asr/transcribe" \
+     -H "Content-Type: application/json" \
+     -d '{
+           "audio": "<base64_encoded_wav_data>"
+         }'
 
----
+The system returns the transcription along with a confidence score and latency metrics:
 
-## 🗃️ Project Structure
+{
+  "transcription": "नमस्ते मेरो नाम कृष हो",
+  "confidence": 0.9421,
+  "latency_ms": 1240
+}
 
-```
-.
-├── nepali.wav       # Sample audio in Nepali (mono, 16kHz)
-├── main.py          # Inference script
-└── README.md        # This file
-```
 
----
+⸻
 
-## 📦 Library Overview
+🧩 The “Arclogi” Secret Sauce: Signal Pipeline
 
-| Library        | Purpose                                                    |
-| -------------- | ---------------------------------------------------------- |
-| `torch`        | Runs the model and handles tensors (data in model format)  |
-| `torchaudio`   | Loads `.wav` audio files                                   |
-| `transformers` | Loads pretrained XLS-R model and processor                 |
-| `datasets`     | Prepares datasets for fine-tuning or evaluation (optional) |
-| `librosa`      | Resamples or trims audio if needed                         |
-| `numpy`        | General numerical operations                               |
-| `pandas`       | Handles tabular data (e.g., file paths and labels)         |
-| `os`           | For accessing files and directories                        |
+Our Wav2Vec2Provider (in api/ml/providers/wav2vec2.py) follows this sequence:
+	1.	Ingestion: Raw bytes are saved to a secure temporary buffer and loaded via librosa.
+	2.	Bandpass Filtering: A 4th-order Butterworth filter isolates the “speech band” (300Hz–7.5kHz).
+	3.	VAD Gating: Silero VAD identifies speech timestamps. Non-speech sections are surgically removed.
+	4.	Logit Generation: The XLS-R transformer produces “log-probabilities” for each frame.
+	5.	Beam Search Decoding: If a Language Model (.arpa) is available, a beam search is performed to find the most likely sentence structure.
 
----
+⸻
 
-## 🎙️ Step-by-Step Example
+🎓 Model Training & Fine-tuning
 
-This example demonstrates how to transcribe a Nepali `.wav` audio file using XLS-R.
+The project includes a production-ready train() method in the provider:
+	•	Ground Truth: Requires a line_index.tsv mapping audio filenames to text.
+	•	Optimization: Uses AdamW with a standard learning rate of 1e-4.
+	•	Hardware Acceleration: Automatically detects and uses cuda (NVIDIA) or mps (Apple Silicon) for fast training.
+	•	Artifacts: Saves model weights, tokenizer configs, and vocab files to models/asr/job_<id>/.
 
-### 1. Load the Model and Processor
+⸻
 
-```python
-from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
+📚 Resources & Credits
+	•	Base Model: XLS-R 300M/1B by Meta AI.
+	•	Nepali Fine-tuning: Custom trained on Nepali speech datasets.
+	•	Infrastructure: ArclogiLab ML Platform.
 
-model = Wav2Vec2ForCTC.from_pretrained("nandanrao/wav2vec2-large-xlsr-nepali")
-processor = Wav2Vec2Processor.from_pretrained("nandanrao/wav2vec2-large-xlsr-nepali")
-```
-
----
-
-### 2. Load and Preprocess Audio
-
-```python
-import torchaudio
-
-# Load audio file
-speech_array, sampling_rate = torchaudio.load("nepali.wav")
-
-# Resample to 16kHz if needed
-if sampling_rate != 16000:
-    resampler = torchaudio.transforms.Resample(orig_freq=sampling_rate, new_freq=16000)
-    speech_array = resampler(speech_array)
-```
-
----
-
-### 3. Prepare Inputs for the Model
-
-```python
-# Extract input features from raw audio
-inputs = processor(speech_array[0], sampling_rate=16000, return_tensors="pt", padding=True)
-```
-
----
-
-### 4. Run Inference and Decode Output
-
-```python
-import torch
-
-# Forward pass through the model
-with torch.no_grad():
-    logits = model(**inputs).logits
-
-# Convert model output to predicted tokens
-predicted_ids = torch.argmax(logits, dim=-1)
-
-# Decode tokens to text
-transcription = processor.batch_decode(predicted_ids)
-print("Transcription:", transcription[0])
-```
-
----
-
-## 📂 Sample Output
-
-If your audio says:
-
-> "नमस्ते, मेरो नाम कृष हो।"
-
-The model will output:
-
-> **"नमस्ते मेरो नाम कृष हो"**
-
-Note: Punctuation is often not included in raw model output.
-
----
-
-## 🛠️  Fine-tuning
-
-You can train XLS-R on your own Nepali dataset using the Hugging Face `Trainer`. You'll need:
-
-* `.wav` audio files or any other format and can be converted into '.wav' later.
-* Transcriptions in plain text
-* Metadata in a table (CSV, TSV or Pandas DataFrame)
-
-Refer to the Hugging Face documentation for a complete fine-tuning guide.
-
----
-
-## 📜 License
-
-This project is licensed under the [MIT License](LICENSE).
-
----
-
-## 🙌 Acknowledgments
-
-* Meta AI for XLS-R
-* Hugging Face for open-source transformers and tools
-* Community contributors for Nepali ASR datasets
