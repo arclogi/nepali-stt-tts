@@ -1,123 +1,103 @@
-# 🎤 Nepali Text-to-Speech (TTS) with VITS
+# ✦ 🎤 Nepali Text-to-Speech (TTS) with VITS
 
-This project uses **VITS (Variational Inference Text-to-Speech)** — a state-of-the-art AI model — to convert **Nepali text into natural-sounding speech**.  
-Just give it Nepali sentences, and it will generate audio you can play!
-Developed by NVDIA and KAKAO Brain.
-
----
-
-## 🚀 What is VITS?
-
-- VITS is a powerful **end-to-end neural TTS model**.  
-- It converts **text directly to speech audio** without separate steps like phoneme duration modeling or vocoder.  
-- This means **faster, simpler, and more natural-sounding speech synthesis**.  
+This project implements a production-grade Nepali Text-to-Speech (TTS) system using VITS (Variational Inference
+Text-to-Speech). It is integrated into the ArclogiLab ecosystem, providing high-quality, natural-sounding Nepali
+speech synthesis through a scalable asynchronous architecture.
 
 ---
 
-## 🎯 Features
+## 🚀 System Architecture
 
-- Supports **Nepali language** text synthesis.  
-- Produces **high-quality, natural human-like voices**.  
-- Can be fine-tuned to different speakers and voices.  
-- Open-source and easy to extend.
+Unlike simple standalone scripts, our implementation is built for high availability and performance:
+
+- **FastAPI Layer:** Provides a secure REST API (`/api/tts/synthesize`) with built-in rate limiting and identity verification.  
+- **Asynchronous Processing:** Uses Celery with Redis to handle synthesis tasks in the background, preventing API timeouts for long texts.  
+- **Neural Registry:** Supports Hot-swapping of model weights and Shadow Deployment, allowing testing of new model versions in parallel without impacting users.  
+- **ML Provider Pattern:** Uses a specialized `VITSProvider` that abstracts the complexity of torch and TTS libraries.
 
 ---
 
-## 🛠️ Requirements
+## 🎯 Key Features
 
-Make sure you have Python 3.7+ and install dependencies:
+- **Native Nepali Support:** Deeply optimized for the Devanagari script and Nepali linguistic nuances.  
+- **Advanced Normalization:**  
+  - Converts numbers to words (e.g., `१२३ → एक सय तेइस`).  
+  - Translates common technical acronyms (e.g., `API → एपिआई`, `AI → एआई`).  
+  - Automatically handles punctuation, ensuring sentences end with the correct "।" (Purna Biram).  
+- **Pro Audio Post-Processing:**  
+  - **High-Pass Filtering:** Removes low-end mud below 80Hz.  
+  - **Exciter/Saturation:** Adds high-frequency harmonics for crisp, "expensive" sounding voices.  
+  - **Dynamic Range Control:** Uses soft-clipping (tanh) to prevent digital distortion.  
+- **Voice Customization:** Supports real-time adjustment of Pitch and Tempo (Speed) using `librosa`.  
+
+---
+
+## 🛠️ Technical Stack
+
+- **Model:** VITS (Variational Inference Text-to-Speech).  
+- **Inference:** Coqui TTS Synthesizer core.  
+- **Audio Processing:** `librosa`, `scipy`, and `soundfile`.  
+- **Backend:** Python 3.10+, FastAPI, Celery, Redis, SQLite (for model metadata).  
+
+---
+
+## 🔥 How to Use (API Example)
+
+You can synthesize Nepali speech by sending a POST request to the API:
 
 ```bash
-pip install torch numpy scipy soundfile tqdm
-````
+curl -X POST "https://api.arclogi.lab/api/tts/synthesize" \
+     -H "Content-Type: application/json" \
+     -d '{
+           "text": "नमस्ते, अर्कोलोजी ल्याबमा तपाईंलाई स्वागत छ।",
+           "voice": "Kriti-Neural-v1",
+           "tempo": 1.0,
+           "pitch": 0.0
+         }'
 
----
+The system returns a job_id. You can then poll the status to get the final .wav audio:
 
-## 🔥 Quick Start: Generate Speech from Text
+curl "https://api.arclogi.lab/api/tts/status/<job_id>"
 
-Run this Python example (in `synthesize.py`) to convert Nepali text to speech (demo code):
 
-```python
-import torch
-import numpy as np
-import soundfile as sf
-from text import text_to_sequence
-from models import VITS
+⸻
 
-# Load model config and checkpoint
-config_path = "configs/nepali.json"
-checkpoint_path = "checkpoints/nepali_model.pth"
+🧩 The “Arclogi” Secret Sauce: Normalization
 
-# Initialize model and load weights
-model = VITS(config_path)
-checkpoint = torch.load(checkpoint_path, map_location='cpu')
-model.load_state_dict(checkpoint['model'])
-model.eval()
+Our VITSProvider includes a sophisticated normalization pipeline in api/ml/providers/vits.py:
 
-# Input Nepali text
-text = "नमस्ते, तपाईंलाई कस्तो छ?"
+Component	Function
+Acronym Map	Handles “IT” talk (e.g., SMS → एसएमएस).
+Digit Map	Converts Devanagari and Latin digits into spoken words.
+Nukta Fixer	Normalizes characters like ड़ to ड for better phoneme matching.
+Sanitizer	Strips unsupported characters to prevent model crashes.
 
-# Convert text to phoneme sequence
-sequence = np.array(text_to_sequence(text, ['ne']))[None, :]
 
-# Generate audio waveform
-with torch.no_grad():
-    audio = model.infer(sequence)
+⸻
 
-# Save output audio file
-sf.write("output.wav", audio.cpu().numpy(), samplerate=22050)
-print("Audio saved as output.wav. Play it to hear the synthesized voice!")
-```
+⚙️ Post-Processing Pipeline
 
----
+To ensure the synthesized voice sounds human and professional, we apply a multi-stage audio chain:
+	1.	Normalization: Leveling the raw model output.
+	2.	High-Pass Filter: 5th-order Butterworth filter to remove sub-bass rumble.
+	3.	High-Frequency Exciter: 2nd-order high-pass + tanh saturation to add “air” to the voice.
+	4.	Soft Limiter: Final 10% gain boost with tanh clipping for a warm, analog feel.
 
-## 🧩 How It Works: Simple Explanation
+⸻
 
-| Step                    | Description                                  |
-| ----------------------- | -------------------------------------------- |
-| **1. Text input**       | You write Nepali text to be spoken.          |
-| **2. Text to sequence** | Text is converted into phonemes (sounds).    |
-| **3. Model inference**  | VITS generates audio waveform from phonemes. |
-| **4. Save audio**       | Audio waveform saved as `.wav` file.         |
-| **5. Play audio**       | Listen to your text spoken out loud!         |
+🎓 Model Versions
 
----
+The project currently utilizes a fine-tuned Nepali female voice:
+	•	Identifier: vits_nepali_female_chars
+	•	Trained On: High-quality studio recordings of Nepali female speech.
+	•	Location: tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/
 
-## ⚙️ Details About VITS
+⸻
 
-* **Text Encoder:** Understands the input text and converts to features.
-* **Duration Predictor:** Learns how long to say each phoneme.
-* **Flow-based Decoder:** Adds natural variation to speech.
-* **GAN Vocoder:** Creates final high-quality audio waveform.
+📚 Development & Training
 
----
-
-## 📝 Text Processing (`text_to_sequence`)
-
-* Converts Nepali text into a list of phonemes or sound units.
-* Helps the model understand exactly what to say.
-
----
-
-## 🎓 Fine-tuning the Model
-
-* You can train VITS with your own Nepali voice dataset.
-* Requires pairs of audio files and matching transcripts.
-* Training scripts and datasets format can be found in the original VITS repo.
-
----
-
-## 📚 References & Resources
-
-* Original VITS paper: [https://arxiv.org/abs/2106.06103](https://arxiv.org/abs/2106.06103)
-* VITS GitHub repo: [https://github.com/jaywalnut310/vits](https://github.com/jaywalnut310/vits)
-* Nepali language resources for speech synthesis
-
----
-
-## 🙏 Acknowledgements
-
-* NVIDIA & KakaoBrain for VITS model.
-* Open-source community and contributors.
-* Nepali language dataset creators.
+If you wish to fine-tune the model further:
+	1.	Dataset: Upload Nepali audio/transcript pairs via the DatasetManagement.tsx component.
+	2.	Training: Use api/ml/training_manager.py which triggers a Celery training task.
+	3.	Deployment: Once trained, activate the new version via the Admin Dashboard to trigger a hot-swap.
 
