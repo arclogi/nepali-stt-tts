@@ -4,6 +4,7 @@ from api.routers import asr, tts, admin
 from api.services.asr_service import asr_service
 from api.services.tts_service import tts_service
 from api.services.telemetry_service import telemetry_service
+from fastapi.responses import RedirectResponse
 import asyncio
 import contextlib
 import logging
@@ -69,7 +70,13 @@ app.include_router(admin.router, prefix="/api/admin", tags=["Admin"])
 
 from fastapi.responses import RedirectResponse
 
+FRONTEND_URL = os.getenv("FRONTEND_URL", "/")  # Default to relative path
+
 @app.get("/", include_in_schema=False)
 async def root():
-    # Primary redirect to the React Frontend
-    return RedirectResponse(url="http://localhost:5173")
+    """
+    Redirect to the React frontend.
+    Uses FRONTEND_URL environment variable if set,
+    otherwise redirects to a relative root path.
+    """
+    return RedirectResponse(url=FRONTEND_URL)
