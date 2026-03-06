@@ -1,71 +1,72 @@
-```markdown
-# Wav2Vec2 Model Training Documentation
+# 🧠 ArclogiLab Unified Training Pipeline: ASR & TTS
 
-This document provides an overview of the Jupyter notebook used for fine-tuning a Wav2Vec2 model for Nepali speech recognition. The notebook includes data preprocessing, model training, and evaluation steps.
+In the ArclogiLab ecosystem, both **ASR (Speech-to-Text)** and **TTS (Text-to-Speech)** are trained using a **unified, asynchronous pipeline**. While their architectures differ, they share a common infrastructure for **data ingestion**, **hardware acceleration**, and **model versioning**.
 
-## Overview
-The notebook fine-tunes the `facebook/wav2vec2-base-960h` model on a Nepali speech dataset. The goal is to adapt the pre-trained model to transcribe Nepali audio into text.
+---
 
-## Prerequisites
-- Python 3.10.18
-- Libraries:
-  - `torch`
-  - `pandas`
-  - `torchaudio`
-  - `datasets` (HuggingFace)
-  - `transformers` (HuggingFace)
-  - `jiwer` (for WER calculation)
-- A dataset with Nepali audio files (`.wav` or `.flac`) and corresponding transcriptions in a TSV file.
+## 🎙️ 1. ASR Training: XLS-R (Wav2Vec2)
 
-## Dataset Preparation
-1. **File Mapping**: The script recursively searches for audio files in the `../data` directory and maps them to their corresponding utterance IDs.
-2. **Data Loading**: The transcriptions are loaded from `./filtered.tsv`, which should contain columns: `utt_id`, `spk_id`, and `text`.
-3. **Text Cleaning**: The text is cleaned by converting it to lowercase and removing punctuation.
-4. **Train-Test Split**: The dataset is split into training (90%) and testing (10%) sets.
+The ASR model maps audio signals to **Nepali text** using **CTC (Connectionist Temporal Classification)** loss.
 
-## Model Setup
-1. **Processor and Model**: The `Wav2Vec2Processor` and `Wav2Vec2ForCTC` are loaded from the `facebook/wav2vec2-base-960h` checkpoint.
-2. **Data Collator**: A custom `DataCollatorCTCWithPadding` is used to pad input audio and labels dynamically during training.
-3. **Training Arguments**: Configured with parameters like batch size, learning rate, and evaluation strategy. Key settings:
-   - `per_device_train_batch_size`: 2
-   - `learning_rate`: 3e-4
-   - `num_train_epochs`: 15
-   - `eval_steps`: 500
-   - `save_steps`: 500
+### A. Architecture
+- **Feature Extractor:** Multi-layer CNN for raw 16kHz audio → latent representations.  
+- **Transformer Encoder:** Deep stack of Transformer blocks capturing Nepali phonetic context.  
+- **CTC Head:** Linear layer predicting probabilities of each Nepali character (Devanagari) per timestep.
 
-## Training
-1. **Preprocessing**: The audio files are loaded and converted into input features using the processor.
-2. **Metrics**: Word Error Rate (WER) is computed using the `jiwer` library.
-3. **Training Loop**: The model is trained using the `Trainer` class with early stopping (`EarlyStoppingCallback` with patience=3).
+### B. Arclogi Training Flow
+Implemented in `api/ml/providers/wav2vec2.py`:
+1. **Data Mapping:** Scans `datasets/uploads/` for `.wav`/`.flac` files and matches them with `line_index.tsv` transcriptions.  
+2. **Normalization:** Cleans Nepali text (removing punctuation, normalizing digits).  
+3. **Optimization:** AdamW optimizer with learning rate `1e-4`; minimize WER (Word Error Rate).  
+4. **Hardware:** Automatic detection of **NVIDIA CUDA** or **Apple Silicon MPS** for acceleration.
 
-## Evaluation
-- The model is evaluated on the test set every 500 steps.
-- Metrics logged include `eval_loss` and `eval_wer`.
+---
 
-## Saving the Model
-After training, the model and processor are saved to `./wav2vec2-finetuned-nepali`.
+## 🗣️ 2. TTS Training: VITS
 
-## Key Observations
-- The training loss decreases over time, indicating the model is learning.
-- The WER remains high (1.0), suggesting further tuning or data augmentation may be needed.
+The TTS model maps **Nepali text** to **raw audio** using an end-to-end **Variational Inference** approach.
 
-## Usage
-To use the trained model:
-```python
-from transformers import Wav2Vec2Processor, Wav2Vec2ForCTC
+### A. Architecture
+- **Text Encoder:** Converts Nepali phonemes into hidden features.  
+- **Posterior Encoder:** Learns "style" and "prosody" from original audio.  
+- **Duration Predictor:** Learns phoneme durations (e.g., "न" in "नमस्ते").  
+- **Flow-based Decoder:** Introduces natural variation to make speech sound human.  
+- **HiFi-GAN Vocoder:** Converts abstract features into high-fidelity audio.
 
-processor = Wav2Vec2Processor.from_pretrained("./wav2vec2-finetuned-nepali")
-model = Wav2Vec2ForCTC.from_pretrained("./wav2vec2-finetuned-nepali")
+### B. Arclogi Training Flow
+Located in `tts/` and managed via `api/ml/providers/vits.py`:
+1. **Phoneme Alignment:** Uses **MFA (Montreal Forced Aligner)** to generate timestamps for each word.  
+2. **G2P (Grapheme-to-Phoneme):** Converts Nepali text to IPA for phonetic learning.  
+3. **Adversarial Training:** Discriminator forces the generator to produce human-like speech.
 
-# Example inference code (adapt as needed):
-input_values = processor(audio_array, sampling_rate=16000, return_tensors="pt").input_values
-logits = model(input_values).logits
-predicted_ids = torch.argmax(logits, dim=-1)
-transcription = processor.batch_decode(predicted_ids)
-```
+---
 
-## Notes
-- Ensure GPU is available for training (FP16 is enabled).
-- Adjust batch sizes and gradient accumulation steps based on available hardware.
-- Monitor training logs for loss and WER to assess model performance.
-```
+## 🏗️ 3. Unified Arclogi ML Pipeline
+
+Both ASR and TTS follow the same lifecycle:
+
+1. **Triggering:** Admin initiates a training job via the Dashboard.  
+2. **Celery Worker:** Task is enqueued to `training_queue`. Worker picks up job.  
+3. **Training Manager:** `api/ml/training_manager.py` initializes the correct Provider.  
+4. **Execution:** Model trains for $N$ epochs; metrics logged:
+   - Loss, WER (ASR)
+   - MOS (TTS)  
+5. **Artifact Storage:** Saves final weights (`.pth` / `.safetensors`) and configs to `models/`.  
+6. **Registry Activation:** Hot-swap old weights with the new version in ASRService or TTSService.
+
+---
+
+## 📊 Comparison at a Glance
+
+| Feature         | ASR (XLS-R)           | TTS (VITS)               |
+|-----------------|----------------------|--------------------------|
+| Input           | Audio (.wav)         | Nepali Text              |
+| Output          | Nepali Text          | Audio (.wav)             |
+| Core Goal       | Accuracy (Low WER)   | Naturalness & Clarity    |
+| Key Metric      | Word Error Rate (WER) | Mean Opinion Score (MOS) |
+| Arclogi Tool    | Wav2Vec2Provider     | VITSProvider             |
+| Essential Step  | Text Normalization   | MFA Forced Alignment     |
+
+---
+
+This dual-engine approach allows **ArclogiLab** to both "listen" and "speak" Nepali with **high precision** and **natural prosody**.
