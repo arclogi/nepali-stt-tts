@@ -1,0 +1,6 @@
+.venv
+venv/
+.mplconfig
+__pycache__/
+.cache/
+.DS_Store
