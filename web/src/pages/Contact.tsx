@@ -1,9 +1,12 @@
 
-import { motion } from 'framer-motion';
-import { Mail, Phone, MapPin, Clock, Github, Twitter, MessageSquare } from 'lucide-react';
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Mail, Phone, MapPin, Clock, Github, Twitter, MessageSquare, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
 import { NeuralGrid, FloatingOrbs, PageTransition } from '../components/VisualElements';
 
 const Contact = () => {
+  const [showMap, setShowMap] = useState(false);
+
   const contactMethods = [
     {
       icon: <MapPin className="h-6 w-6 text-arclogi-primary" />,
@@ -54,7 +57,7 @@ const Contact = () => {
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-24">
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-24 items-start">
             {contactMethods.map((method, i) => (
               <motion.div 
                 key={i}
@@ -62,15 +65,59 @@ const Contact = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1 }}
-                className="p-8 rounded-[2.5rem] bg-white border border-slate-100 shadow-sm hover:shadow-xl transition-all group"
+                className="p-8 rounded-[2.5rem] bg-white border border-slate-100 shadow-sm hover:shadow-xl transition-all group overflow-hidden flex flex-col h-auto"
               >
                 <div className="p-4 rounded-2xl bg-slate-50 w-fit mb-8 group-hover:bg-arclogi-primary/5 transition-colors">
                   {method.icon}
                 </div>
                 <h3 className="text-xl font-bold mb-3 text-gray-900">{method.title}</h3>
                 <p className="text-slate-500 text-sm leading-relaxed mb-6 font-medium">{method.details}</p>
-                <div className="pt-4 border-t border-slate-50">
-                  <span className="text-[10px] font-bold text-arclogi-primary uppercase tracking-widest">{method.action}</span>
+                
+                {method.title === "Office Address" && (
+                  <AnimatePresence>
+                    {showMap && (
+                      <motion.div 
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        className="overflow-hidden"
+                      >
+                        <div className="mb-6 rounded-2xl overflow-hidden h-32 border border-slate-100">
+                          <iframe 
+                              src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d1326.4893345068394!2d85.34621171830668!3d27.691298817063!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2snp!4v1771220173472!5m2!1sen!2snp" 
+                              width="100%" 
+                              height="100%" 
+                              style={{ border: 0 }} 
+                              allowFullScreen={true} 
+                              loading="lazy" 
+                          ></iframe>
+                        </div>
+                        <a 
+                          href="https://maps.app.goo.gl/D2gTm8eNQvzDuMZh9" 
+                          target="_blank" 
+                          rel="noopener noreferrer" 
+                          className="flex items-center space-x-2 mb-6 text-[10px] font-bold text-arclogi-primary uppercase tracking-widest hover:underline"
+                        >
+                          <span>Open in Google Maps</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                )}
+
+                <div className="mt-auto pt-4 border-t border-slate-50">
+                  {method.title === "Office Address" ? (
+                      <button 
+                        onClick={() => setShowMap(!showMap)}
+                        className="flex items-center space-x-2 text-[10px] font-bold text-arclogi-primary uppercase tracking-widest hover:text-arclogi-secondary transition-colors"
+                      >
+                        <span>{showMap ? "Hide Map" : "View on Maps"}</span>
+                        {showMap ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                      </button>
+                  ) : (
+                      <span className="text-[10px] font-bold text-arclogi-primary uppercase tracking-widest">{method.action}</span>
+                  )}
                 </div>
               </motion.div>
             ))}
@@ -105,9 +152,15 @@ const Contact = () => {
                         <p className="text-lg font-bold text-gray-700">Bagmati, Nepal</p>
                     </div>
                     <div>
+<<<<<<< Updated upstream
                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Policy</p>
                         <p className="text-lg font-bold text-arclogi-secondary italic leading-snug">
-                            "This is a prototype enviromnent only used for testing in deployment"
+                            "This is a prototype enviroment only used for testing before deployment"
+=======
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Verification</p>
+                        <p className="text-sm font-bold text-arclogi-primary italic leading-snug">
+                            Official Development & Research Lab
+>>>>>>> Stashed changes
                         </p>
                     </div>
                 </div>
