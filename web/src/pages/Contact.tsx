@@ -152,15 +152,9 @@ const Contact = () => {
                         <p className="text-lg font-bold text-gray-700">Bagmati, Nepal</p>
                     </div>
                     <div>
-<<<<<<< Updated upstream
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Policy</p>
-                        <p className="text-lg font-bold text-arclogi-secondary italic leading-snug">
-                            "This is a prototype enviroment only used for testing before deployment"
-=======
                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Verification</p>
                         <p className="text-sm font-bold text-arclogi-primary italic leading-snug">
                             Official Development & Research Lab
->>>>>>> Stashed changes
                         </p>
                     </div>
                 </div>
