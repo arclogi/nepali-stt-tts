@@ -1,0 +1,166 @@
+import torch
+import numpy as np
+import io
+import soundfile as sf
+import re
+import logging
+from typing import Dict, Any
+from api.ml.base import TTSProvider
+
+logger = logging.getLogger(__name__)
+
+
+class VITSProvider(TTSProvider):
+    def __init__(self):
+        self.synthesizer = None
+        self.device = None
+
+    def load(self, config: Dict[str, Any]) -> None:
+        model_path = config["model_path"]
+        config_path = config["config_path"]
+        self.device = config.get("device", torch.device("cpu"))
+
+        from TTS.utils.synthesizer import Synthesizer
+        import warnings
+
+        logger.info(f"VITSProvider: Loading model from {model_path} onto {self.device}")
+
+        _original_torch_load = torch.load
+
+        def _patched_torch_load(*args, **kwargs):
+            if 'weights_only' not in kwargs:
+                kwargs['weights_only'] = False
+            return _original_torch_load(*args, **kwargs)
+
+        try:
+            torch.load = _patched_torch_load
+            with warnings.catch_warnings():
+                warnings.filterwarnings("ignore", category=UserWarning, message=".*weights_only.*")
+                warnings.filterwarnings("ignore", category=FutureWarning)
+                self.synthesizer = Synthesizer(
+                    tts_checkpoint=model_path,
+                    tts_config_path=config_path,
+                    use_cuda=(self.device.type == "cuda"),
+                )
+        finally:
+            torch.load = _original_torch_load
+
+    def normalize_nepali_text(self, text: str) -> str:
+        acronym_map = {
+            r'\bAPI\b': 'एपिआई', r'\bSMS\b': 'एसएमएस', r'\bAI\b': 'एआई',
+            r'\bASR\b': 'एएसआर', r'\bTTS\b': 'टीटीएस', r'\bLab\b': 'ल्याब',
+            r'\bApp\b': 'एप', r'\bWeb\b': 'वेब'
+        }
+        for pattern, replacement in acronym_map.items():
+            text = re.sub(pattern, replacement, text, flags=re.IGNORECASE)
+
+        lines = text.splitlines()
+        processed_lines = []
+        for line in lines:
+            line = line.strip()
+            if not line:
+                continue
+            if line[-1] not in "।,.?!()":
+                line += " ।"
+            processed_lines.append(line)
+
+        text = " ".join(processed_lines)
+
+        digit_map = {
+            '०': 'शून्य', '१': 'एक', '२': 'दुई', '३': 'तीन', '४': 'चार',
+            '५': 'पाँच', '६': 'छ', '७': 'सात', '८': 'आठ', '९': 'नौ',
+            '0': 'शून्य', '1': 'एक', '2': 'दुई', '3': 'तीन', '4': 'चार',
+            '5': 'पाँच', '6': 'छ', '7': 'सात', '8': 'आठ', '9': 'नौ'
+        }
+        for d, word in digit_map.items():
+            text = text.replace(d, word)
+
+        nukta_map = {'ड़': 'ड', 'ढ़': 'ढ', 'फ़': 'फ', 'ज़': 'ज', 'ख़': 'ख', 'ग़': 'ग'}
+        for k, v in nukta_map.items():
+            text = text.replace(k, v)
+        text = text.replace('\u093c', '')
+
+        allowed_chars = (
+            " \u0901\u0902\u0903\u0905\u0906\u0907\u0908\u0909\u090a\u090b\u090f\u0910\u0913\u0914"
+            "\u0915\u0916\u0917\u0918\u0919\u091a\u091b\u091c\u091d\u091e\u091f\u0920\u0921\u0922"
+            "\u0923\u0924\u0925\u0926\u0927\u0928\u092a\u092b\u092c\u092d\u092e\u092f\u0930\u0932"
+            "\u0935\u0936\u0937\u0938\u0939\u093e\u093f\u0940\u0941\u0942\u0943\u0947\u0948\u094b"
+            "\u094c\u094d\u0964,.?!()"
+        )
+        
+        sanitized = "".join([c for c in text if c in allowed_chars])
+        return re.sub(r'\s+', ' ', sanitized).strip()
+
+    def infer(self, text: str, **kwargs) -> Dict[str, Any]:
+        import time
+        import librosa
+        from scipy.signal import butter, lfilter
+        
+        start_time = time.time()
+        voice = kwargs.get("voice", "Kriti-Neural-v1")
+        tempo = kwargs.get("tempo", 1.0)
+        pitch = kwargs.get("pitch", 0.0)
+
+        sanitized_text = self.normalize_nepali_text(text)
+        
+        if not sanitized_text or not self.synthesizer:
+            return {"audio_content": None, "latency_ms": 0, "error": "Invalid text or model unloaded."}
+
+        try:
+            wav = self.synthesizer.tts(sanitized_text)
+            wav = np.array(wav).astype(np.float32)
+            sr = self.synthesizer.output_sample_rate
+
+            if abs(tempo - 1.0) > 0.01:
+                wav = librosa.effects.time_stretch(y=wav, rate=tempo)
+            
+            if abs(pitch) > 0.01:
+                wav = librosa.effects.pitch_shift(y=wav, sr=sr, n_steps=pitch, res_type='soxr_vhq')
+
+            padding_len = int(0.15 * sr)
+            padding = np.zeros(padding_len, dtype=np.float32)
+            wav = np.concatenate([padding, wav, padding])
+
+            if len(wav) > 0:
+                nyq = 0.5 * sr
+                normal_cutoff = 80 / nyq
+                b, a = butter(5, normal_cutoff, btype='high', analog=False)
+                wav = lfilter(b, a, wav)
+
+                exciter_cutoff = 5000 / nyq
+                be, ae = butter(2, exciter_cutoff, btype='high')
+                high_freq = lfilter(be, ae, wav)
+                wav = wav + (0.15 * np.tanh(high_freq * 2.0))
+
+                max_val = np.max(np.abs(wav))
+                if max_val > 0:
+                    wav = wav / max_val
+                
+                wav = np.tanh(wav * 1.1) 
+
+                if voice == "Deep-Voice-v2":
+                    wav = librosa.effects.pitch_shift(y=wav, sr=sr, n_steps=-4.0, res_type='soxr_vhq')
+                
+                wav = wav * 0.9 
+            
+            buffer = io.BytesIO()
+            sf.write(buffer, wav, sr, format='WAV')
+            buffer.seek(0)
+            
+            latency_ms = int((time.time() - start_time) * 1000)
+
+            return {
+                "audio_content": buffer.read(),
+                "latency_ms": latency_ms,
+                "sample_rate": sr,
+                "error": None
+            }
+        except Exception as e:
+            logger.error(f"VITS synthesis error: {e}")
+            return {"audio_content": None, "latency_ms": 0, "sample_rate": 0, "error": str(e)}
+
+    def train(self, config: Dict[str, Any]) -> None:
+        pass
+
+    def unload(self) -> None:
+        self.synthesizer = None
