@@ -86,13 +86,6 @@ def find_latest_checkpoint(output_path, run_name):
     for run_dir in runs:
         # Look for both regular checkpoints and best models
         checkpoints = glob.glob(os.path.join(run_dir, "checkpoint_*.pth"))
-<<<<<<< Updated upstream:tts/scripts/train_vits.py
-        if checkpoints:
-            try:
-                checkpoints.sort(key=lambda x: int(x.split('_')[-1].split('.')[0]), reverse=True)
-                return run_dir, checkpoints[0]
-            except:
-=======
         best_models = glob.glob(os.path.join(run_dir, "best_model_*.pth"))
         
         all_ckpts = checkpoints + best_models
@@ -104,7 +97,6 @@ def find_latest_checkpoint(output_path, run_name):
                 return run_dir, all_ckpts[0]
             except Exception as e:
                 print(f"Error parsing checkpoint number in {run_dir}: {e}")
->>>>>>> Stashed changes:tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/train_vits.py
                 continue
     return None, None
 
