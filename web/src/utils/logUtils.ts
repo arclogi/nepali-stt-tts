@@ -3,7 +3,7 @@ export interface RawLog {
   admin_id: string;
   action: string;
   ip: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface StandardizedLog {
@@ -11,14 +11,14 @@ export interface StandardizedLog {
   time: string;
   message: string;
   type: 'action' | 'system' | 'error';
-  metadata: any;
+  metadata: Record<string, unknown>;
   source: string;
 }
 
 /**
  * Normalizes log timestamps by finding the most frequent date to handle drift
  */
-export const normalizeLogs = (logs: RawLog[] | any): StandardizedLog[] => {
+export const normalizeLogs = (logs: RawLog[]): StandardizedLog[] => {
   if (!logs || !Array.isArray(logs) || logs.length === 0) return [];
 
   // 1. Identify the most frequent date to handle time drifts
@@ -39,12 +39,17 @@ export const normalizeLogs = (logs: RawLog[] | any): StandardizedLog[] => {
   const uniqueLogsMap = new Map<string, StandardizedLog>();
 
   logs.forEach((log, index) => {
+    const metadata: Record<string, unknown> = { ip: log.ip };
+    if (log.metadata && typeof log.metadata === 'object') {
+        Object.assign(metadata, log.metadata);
+    }
+
     const standardized: StandardizedLog = {
       id: `${log.admin_id}-${log.timestamp}-${index}`,
       time: log.timestamp?.includes(mostFrequentDate) ? log.timestamp : `${mostFrequentDate} ${log.timestamp?.split(' ')[1] || ''}`,
       message: log.action,
       type: 'action',
-      metadata: { ip: log.ip, ...log.metadata },
+      metadata: metadata,
       source: 'Neural Gateway'
     };
 
