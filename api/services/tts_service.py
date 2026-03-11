@@ -1,78 +1,76 @@
+import logging
+import time
 
-import os
-import torch
-import numpy as np
-import io
-import soundfile as sf
-import sys
-from TTS.utils.synthesizer import Synthesizer
-
-# Ensure the root directory is in sys.path
-sys.path.append(os.getcwd())
+logger = logging.getLogger(__name__)
 
 class TTSService:
     def __init__(self):
-        self.synthesizer = None
-        self.device = "mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu"
-        print(f"TTS Service initialized on {self.device}")
+        logger.info("TTS Service facade initialized.")
 
-    def load_model(self, 
-                   checkpoint_path: str = "/app/tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/best_model.pth", 
-                   config_path: str = "/app/tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/config.json"):
-        print(f"Loading TTS model from {checkpoint_path}...")
+    @property
+    def synthesizer(self):
+        from api.ml.registry import registry
+        provider = registry.get_active("tts")
+        return provider.synthesizer if provider else None
+
+    def load_model(self, checkpoint_path: str = None, config_path: str = None):
+        """Delegates to registry. If model_path/vocab_path are provided, we should ideally
+        load a specific model, but registry handles the active DB model."""
+        from api.ml.registry import registry
+        logger.info("TTSService.load_model called. Delegating to ModelRegistry...")
+        # Since we don't have an ID, we rely on registry.get_active which auto-activates the active model
+        registry.get_active("tts")
+
+    def reload_from_registry(self):
+        """Fetches the currently active TTS model from the registry and reloads it."""
+        from api.ml.registry import registry
+        from api.utils.db import get_db_connection
         try:
-            if not os.path.exists(checkpoint_path):
-                print(f"Warning: TTS Checkpoint {checkpoint_path} not found.")
-                return
-            if not os.path.exists(config_path):
-                print(f"Warning: TTS Config {config_path} not found.")
-                return
-
-            self.synthesizer = Synthesizer(
-                tts_checkpoint=checkpoint_path,
-                tts_config_path=config_path,
-                use_cuda=(self.device == "cuda")
-            )
-            print("TTS Model loaded successfully.")
+            with get_db_connection() as conn:
+                active = conn.execute("SELECT id FROM model_versions WHERE model_type = 'tts' AND is_active = 1").fetchone()
+            if active:
+                logger.info(f"MLOPS: Hot-swapping TTS weights to {active['id']} via registry...")
+                registry.activate(active['id'])
         except Exception as e:
-            print(f"Failed to load TTS model: {e}")
-            self.synthesizer = None
+            logger.error(f"MLOPS_HOT_SWAP_FAILURE: {e}")
 
-    def synthesize(self, text: str, voice: str = "Kriti-Neural-v1") -> dict:
-        import time
-        import librosa
-        start_time = time.time()
+    def synthesize(self, text: str, voice: str = "Kriti-Neural-v1", tempo: float = 1.0, pitch: float = 0.0) -> dict:
+        from api.ml.registry import registry
+        from api.utils.db import get_db_connection
         
-        if self.synthesizer is None:
+        provider = registry.get_active("tts")
+        if not provider:
+            logger.error("TTS Provider not loaded via Registry.")
             return {"audio_content": None, "latency_ms": 0, "error": "TTS Model not loaded."}
 
         try:
-            # Generate wav
-            wav = self.synthesizer.tts(text)
-            wav = np.array(wav).astype(np.float32) # Cast to float32 for librosa
-            sr = self.synthesizer.output_sample_rate
+            # Phase 9: Shadow Deployment logic
+            shadow_provider, shadow_percent = registry.get_shadow("tts")
+            if shadow_provider and shadow_percent > 0:
+                import random
+                if random.randint(1, 100) <= shadow_percent:
+                    logger.info(f"Shadow Routing: Executing parallel TTS inference on shadow model.")
+                    import threading
+                    def shadow_task():
+                        try:
+                            shadow_start = time.time()
+                            res = shadow_provider.infer(text, voice=voice, tempo=tempo, pitch=pitch)
+                            shadow_latency = (time.time() - shadow_start) * 1000
+                            # Log shadow metrics to DB
+                            with get_db_connection() as conn:
+                                conn.execute(
+                                    "INSERT INTO model_metrics (model_id, metric_name, metric_value, dataset) VALUES (?, ?, ?, ?)",
+                                    (shadow_provider.model_id, 'latency_ms', shadow_latency, 'live_shadow')
+                                )
+                                conn.commit()
+                        except Exception as e:
+                            logger.error(f"Shadow TTS Inference Failed: {e}")
+                    threading.Thread(target=shadow_task, daemon=True).start()
 
-            # Apply Deep Voice effect if requested
-            if voice == "Deep-Voice-v2":
-                # Shift pitch down by 4 semitones for a deeper, masculine tone
-                # Ensure we use float32
-                wav = librosa.effects.pitch_shift(y=wav, sr=sr, n_steps=-4.0)
-            
-            # Convert to bytes
-            buffer = io.BytesIO()
-            sf.write(buffer, wav, sr, format='WAV')
-            buffer.seek(0)
-            
-            latency_ms = int((time.time() - start_time) * 1000)
-            return {
-                "audio_content": buffer.read(),
-                "latency_ms": latency_ms,
-                "sample_rate": sr,
-                "error": None
-            }
-            
+            # Execute main inference
+            return provider.infer(text, voice=voice, tempo=tempo, pitch=pitch)
         except Exception as e:
-            print(f"Error during synthesis: {e}")
+            logger.exception(f"TTS EXCEPTION: {str(e)}")
             return {"audio_content": None, "latency_ms": 0, "sample_rate": 0, "error": str(e)}
 
 # Global instance
