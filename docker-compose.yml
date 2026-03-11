@@ -12,16 +12,11 @@ services:
     ports:
       - "8000:8000"
     volumes:
-<<<<<<< Updated upstream
-      - "/Users/reticlex/Documents/Nepali Wav2vec2/asr/model:/app/asr/model"
-      - "/Users/reticlex/Documents/Nepali Wav2vec2/tts/model:/app/tts/model"
-=======
       - "./asr/model:/app/asr/model"
       - "./tts/model:/app/tts/model"
       - "./api:/app/api"
       - "./database:/app/database"
       - "./datasets:/app/datasets"
->>>>>>> Stashed changes
     environment:
       - DEVICE=auto
       - REDIS_URL=redis://redis:6379/0
