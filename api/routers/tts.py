@@ -1,25 +1,15 @@
-<<<<<<< Updated upstream
-from fastapi import APIRouter, HTTPException, Response
-from api.services.tts_service import tts_service
-=======
 from fastapi import APIRouter, HTTPException, Response, Request, status
 from pydantic import BaseModel
 from typing import Optional
 from api.routers.admin import load_system_settings, get_current_user, get_real_ip
 from api.services.telemetry_service import redis_client
 from api.celery_worker import tts_synthesize_task
->>>>>>> Stashed changes
 import logging
 import base64
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
-<<<<<<< Updated upstream
-@router.post("/synthesize", summary="Synthesize Text to Speech")
-async def synthesize_text(text: str, voice: str = "Kriti-Neural-v1"):
-    if not text:
-=======
 class SynthesizeRequest(BaseModel):
     text: str
     voice: Optional[str] = "Kriti-Neural-v1"
@@ -61,30 +51,11 @@ async def synthesize_text(request: Request, data: SynthesizeRequest):
         redis_client.expire(usage_key, 7200)
 
     if not data.text:
->>>>>>> Stashed changes
         raise HTTPException(status_code=400, detail="Text is required.")
     
     if len(data.text) > 2000:
         raise HTTPException(status_code=400, detail="Text exceeds safety limit (2000 chars).")
 
-<<<<<<< Updated upstream
-    logger.info(f"Synthesizing: {text} with voice: {voice}")
-    
-    result = tts_service.synthesize(text, voice=voice)
-    
-    if result.get("error"):
-        raise HTTPException(status_code=500, detail=result["error"])
-
-    # Return audio content as WAV
-    return Response(
-        content=result["audio_content"],
-        media_type="audio/wav",
-        headers={
-            "X-Latency-MS": str(result["latency_ms"]),
-            "X-Sample-Rate": str(result["sample_rate"])
-        }
-    )
-=======
     try:
         task = tts_synthesize_task.delay(data.text, data.voice, data.tempo, data.pitch)
         return {"status": "enqueued", "job_id": task.id}
@@ -116,4 +87,3 @@ async def get_tts_status(job_id: str):
         )
     
     return {"job_id": job_id, "status": task_result.status}
->>>>>>> Stashed changes
