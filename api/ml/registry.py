@@ -1,0 +1,265 @@
+import threading
+import logging
+from typing import Dict, Any, Optional
+from api.utils.db import get_db_connection
+from api.ml.base import ASRProvider, TTSProvider, get_optimal_device, clear_device_cache
+from api.ml.storage import ArtifactStorage
+# We will lazily import providers to avoid circular dependencies during initialization
+
+logger = logging.getLogger(__name__)
+
+class ModelRegistry:
+    """Central Orchestrator for Dynamic Model Activation and Shadow Deployments."""
+    _instance = None
+    _lock = threading.Lock()
+
+    def __new__(cls):
+        with cls._lock:
+            if cls._instance is None:
+                cls._instance = super(ModelRegistry, cls).__new__(cls)
+                cls._instance._initialized = False
+        return cls._instance
+
+    def __init__(self):
+        if self._initialized: return
+        self.active_models: Dict[str, Any] = {"asr": None, "tts": None}
+        self.shadow_models: Dict[str, Any] = {"asr": None, "tts": None}
+        self.shadow_percentages: Dict[str, int] = {"asr": 0, "tts": 0}
+        self.device = get_optimal_device()
+        self._initialized = True
+        logger.info(f"ModelRegistry initialized with primary compute: {self.device}")
+
+    def _get_provider_class(self, provider_name: str, model_type: str):
+        if model_type == "asr":
+            from api.ml.providers.wav2vec2 import Wav2Vec2Provider
+            return Wav2Vec2Provider  # Only Wav2Vec2 is currently supported, expand later
+        elif model_type == "tts":
+            from api.ml.providers.vits import VITSProvider
+            return VITSProvider
+        raise ValueError(f"Unsupported model type or provider: {model_type}/{provider_name}")
+
+    def activate(self, model_id: str) -> bool:
+        """Loads and activates a model, making it the primary production instance."""
+        with self._lock:
+            with get_db_connection() as conn:
+                target = conn.execute("SELECT * FROM model_versions WHERE id = ?", (model_id,)).fetchone()
+            
+            if not target:
+                logger.error(f"Registry Activation Failure: Model {model_id} not found in database.")
+                return False
+
+            target_dict = dict(target)
+
+            model_type = target_dict["model_type"]
+            provider_name = target_dict.get("provider", "default")
+            artifact_uri = target_dict["file_path"] # Assuming file_path stores URI for now
+
+            logger.info(f"Registry: Attempting hot-swap for {model_type.upper()} -> {target_dict['version_tag']} ({artifact_uri})")
+
+            resolved_path = ArtifactStorage.resolve_path(artifact_uri)
+            resolved_config_path = ArtifactStorage.resolve_path(target_dict.get("config_path")) if target_dict.get("config_path") else None
+            
+            if not resolved_path:
+                logger.error(f"Registry: Artifact resolution failed for {artifact_uri}")
+                return False
+
+            config = {
+                "model_id": model_id,
+                "model_path": resolved_path,
+                "config_path": resolved_config_path, # TTS needs config, ASR might need vocab
+                "vocab_path": resolved_config_path if model_type == "asr" else None, # For backwards compatibility
+                "device": self.device,
+                "version_tag": target_dict["version_tag"]
+            }
+
+            try:
+                ProviderClass = self._get_provider_class(provider_name, model_type)
+                new_provider = ProviderClass()
+                new_provider.model_id = model_id
+                new_provider.load(config)
+
+                # Warmup inference
+                if model_type == "asr":
+                    # Create a dummy 1s 16kHz sine wave audio bytes for warmup as a valid WAV
+                    import struct
+                    import math
+                    import io
+                    import wave
+                    dummy_audio = bytearray()
+                    for i in range(16000):
+                        sample = int(32767.0 * math.sin(2.0 * math.pi * 440.0 * i / 16000.0))
+                        dummy_audio.extend(struct.pack('<h', sample))
+                    
+                    wav_io = io.BytesIO()
+                    with wave.open(wav_io, 'wb') as wav_file:
+                        wav_file.setnchannels(1)
+                        wav_file.setsampwidth(2)
+                        wav_file.setframerate(16000)
+                        wav_file.writeframes(dummy_audio)
+                    
+                    new_provider.infer(wav_io.getvalue())
+                else:
+                    new_provider.infer("वार्मअप परीक्षण")
+
+                logger.info(f"Registry: Warmup successful for {model_type.upper()} {target['version_tag']}")
+
+                # Swap out old model
+                old_provider = self.active_models.get(model_type)
+                if old_provider:
+                    old_provider.unload()
+                    clear_device_cache()
+
+                self.active_models[model_type] = new_provider
+                
+                # Update DB state
+                with get_db_connection() as conn:
+                    # Deactivate current active model
+                    conn.execute("UPDATE model_versions SET is_active = 0, status = 'archived' WHERE model_type = ? AND is_active = 1", (model_type,))
+                    # Activate new target
+                    conn.execute("UPDATE model_versions SET is_active = 1, status = 'production', device = ? WHERE id = ?", (str(self.device), model_id))
+                    conn.commit()
+
+                logger.info(f"Registry: Hot-swap complete. {model_type.upper()} is now running {target['version_tag']} on {self.device}")
+                return True
+
+            except Exception as e:
+                logger.error(f"Registry Hot-Swap FAILED for {model_type.upper()}: {str(e)}")
+                logger.exception("Hot-Swap Stack Trace:")
+                if 'new_provider' in locals():
+                    new_provider.unload()
+                    clear_device_cache()
+                return False
+
+    def rollback(self, model_type: str) -> bool:
+        """Rolls back to the most recently archived 'production' model."""
+        with self._lock:
+            with get_db_connection() as conn:
+                previous = conn.execute(
+                    "SELECT id FROM model_versions WHERE model_type = ? AND status = 'archived' ORDER BY created_at DESC LIMIT 1",
+                    (model_type,)
+                ).fetchone()
+
+            if previous:
+                logger.warning(f"Registry: Initiating ROLLBACK for {model_type.upper()} to {previous['id']}")
+                return self.activate(previous['id'])
+            
+            logger.error(f"Registry: Rollback failed. No archived models found for {model_type.upper()}")
+            return False
+
+    def set_shadow(self, model_id: str, percentage: int) -> bool:
+        """Loads a model into shadow mode to receive a percentage of live traffic for silent validation."""
+        if not (0 <= percentage <= 100):
+            logger.error("Registry: Shadow percentage must be between 0 and 100.")
+            return False
+
+        with self._lock:
+            with get_db_connection() as conn:
+                target = conn.execute("SELECT * FROM model_versions WHERE id = ?", (model_id,)).fetchone()
+            
+            if not target:
+                logger.error(f"Registry Shadow Failure: Model {model_id} not found in database.")
+                return False
+
+            target_dict = dict(target)
+
+            model_type = target_dict["model_type"]
+            provider_name = target_dict.get("provider", "default")
+            artifact_uri = target_dict["file_path"]
+
+            # Unload existing shadow if setting to 0 or changing model
+            if percentage == 0:
+                if self.shadow_models.get(model_type):
+                    self.shadow_models[model_type].unload()
+                    self.shadow_models[model_type] = None
+                    self.shadow_percentages[model_type] = 0
+                    clear_device_cache()
+                    logger.info(f"Registry: Shadow deployment deactivated for {model_type.upper()}")
+                
+                with get_db_connection() as conn:
+                     conn.execute("UPDATE model_versions SET shadow_percentage = 0 WHERE id = ?", (model_id,))
+                     conn.commit()
+                return True
+
+            resolved_path = ArtifactStorage.resolve_path(artifact_uri)
+            resolved_config_path = ArtifactStorage.resolve_path(target_dict.get("config_path")) if target_dict.get("config_path") else None
+            
+            config = {
+                "model_id": model_id,
+                "model_path": resolved_path,
+                "config_path": resolved_config_path,
+                "vocab_path": resolved_config_path if model_type == "asr" else None,
+                "device": self.device,
+                "version_tag": target_dict["version_tag"]
+            }
+
+            try:
+                ProviderClass = self._get_provider_class(provider_name, model_type)
+                shadow_provider = ProviderClass()
+                shadow_provider.model_id = model_id
+                shadow_provider.load(config)
+
+                # Replace current shadow
+                if self.shadow_models.get(model_type):
+                    self.shadow_models[model_type].unload()
+                    clear_device_cache()
+
+                self.shadow_models[model_type] = shadow_provider
+                self.shadow_percentages[model_type] = percentage
+
+                with get_db_connection() as conn:
+                    # Reset all shadow percentages for this type
+                    conn.execute("UPDATE model_versions SET shadow_percentage = 0 WHERE model_type = ?", (model_type,))
+                    conn.execute("UPDATE model_versions SET shadow_percentage = ? WHERE id = ?", (percentage, model_id))
+                    conn.commit()
+
+                logger.info(f"Registry: SHADOW mode activated for {model_type.upper()} {target['version_tag']} receiving {percentage}% traffic.")
+                return True
+
+            except Exception as e:
+                logger.error(f"Registry Shadow Initialization FAILED for {model_type.upper()}: {str(e)}")
+                if 'shadow_provider' in locals():
+                    shadow_provider.unload()
+                    clear_device_cache()
+                return False
+
+    def get_active(self, model_type: str) -> Optional[Any]:
+        """Returns the active provider for inference, checking for updates in DB."""
+        # Check current active ID in DB
+        with get_db_connection() as conn:
+            active_db = conn.execute(
+                "SELECT id FROM model_versions WHERE model_type = ? AND is_active = 1", 
+                (model_type,)
+            ).fetchone()
+        
+        if not active_db:
+            if self.active_models.get(model_type):
+                self.active_models[model_type].unload()
+                self.active_models[model_type] = None
+            return None
+
+        # Hot-swap if ID changed or not loaded
+        current_loaded = self.active_models.get(model_type)
+        if not current_loaded or getattr(current_loaded, 'model_id', None) != active_db["id"]:
+            logger.info(f"Registry: Detected active model change for {model_type}. Loading {active_db['id']}...")
+            self.activate(active_db["id"])
+        
+        return self.active_models.get(model_type)
+
+    def get_shadow(self, model_type: str) -> tuple[Optional[Any], int]:
+        """Returns the shadow provider and its percentage routing target."""
+        m_type = model_type.lower()
+        if not self.shadow_models.get(m_type):
+            # Check DB for any model with shadow_percentage > 0
+            with get_db_connection() as conn:
+                shadow_db = conn.execute(
+                    "SELECT id, shadow_percentage FROM model_versions WHERE model_type = ? AND shadow_percentage > 0",
+                    (m_type,)
+                ).fetchone()
+            
+            if shadow_db:
+                # Load the shadow model into memory
+                self.set_shadow(shadow_db["id"], shadow_db["shadow_percentage"])
+        
+        return self.shadow_models.get(m_type), self.shadow_percentages.get(m_type, 0)
+
+registry = ModelRegistry()

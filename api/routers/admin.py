@@ -1,63 +1,466 @@
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Depends, status
 from pydantic import BaseModel
-from api.services.telemetry_service import telemetry_service
-import random
+from api.utils.config import settings
+from api.utils.security import LaboratorySecurity
+from jose import jwt, JWTError
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+from typing import List, Optional
 
 router = APIRouter()
 
-# Mock settings storage
-system_settings = {
-    "asr_enabled": True,
-    "tts_enabled": False,
-    "model_version": "wav2vec2-nepali-v1.0",
-    "maintenance_mode": False,
-    "max_upload_size": "10MB"
-}
+from api.utils.db import get_db_connection
+
+def governance_key_func(request: Request):
+    # Only return an IP if rate limiting is enabled in governance
+    try:
+        settings = load_system_settings()
+        if not settings.get("rate_limiting_enabled", True):
+            return None  # Bypasses limiter
+    except Exception:
+        pass  # If settings load fails, still allow request
+    return get_remote_address(request)
+
+limiter = Limiter(key_func=governance_key_func)
+
+def load_system_settings():
+    # Architectural Defaults
+    defaults = {
+        "asr_enabled": True,
+        "tts_enabled": True,
+        "maintenance_mode": False,
+        "rate_limiting_enabled": True,
+        "ip_blocking_enabled": True,
+        "file_validation_enabled": True
+    }
+
+    try:
+        with get_db_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT key, value FROM system_settings")
+            rows = cursor.fetchall()
+            db_settings = {row["key"]: row["value"] for row in rows}
+
+        # Merge DB values into defaults with type conversion
+        for k, v in db_settings.items():
+            if k in defaults:
+                if isinstance(v, str):
+                    if v.lower() == "true": defaults[k] = True
+                    elif v.lower() == "false": defaults[k] = False
+                else:
+                    defaults[k] = bool(v)
+        return defaults
+    except Exception as e:
+        print(f"Settings Load Error: {e}")
+        return defaults
+
+def update_setting_in_db(key: str, value: any):
+    with get_db_connection() as conn:
+        cursor = conn.cursor()
+        val_str = str(value).lower() if isinstance(value, bool) else str(value)
+        cursor.execute(
+            "INSERT OR REPLACE INTO system_settings (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)",
+            (key, val_str)
+        )
+        conn.commit()
+
+def save_audit_log_to_db(admin_id, action, old_val, new_val, ip):
+    with get_db_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "INSERT INTO audit_logs (admin_id, action, old_value, new_value, ip_address) VALUES (?, ?, ?, ?, ?)",
+            (admin_id, action, str(old_val), str(new_val), ip)
+        )
+        conn.commit()
+
+def get_real_ip(request: Request):
+    forwarded = request.headers.get("X-Forwarded-For")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host
+
+# --- Auth Dependencies ---
+async def get_current_user(request: Request):
+    auth_header = request.headers.get("Authorization")
+    if not auth_header or not auth_header.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    token = auth_header.split(" ")[1]
+    
+    # Check if token is blacklisted
+    if LaboratorySecurity.is_token_blacklisted(token):
+        raise HTTPException(status_code=401, detail="Session revoked. Please login again.")
+    
+    try:
+        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        email: str = payload.get("sub")
+        if email is None:
+            raise HTTPException(status_code=401, detail="Invalid token")
+
+        with get_db_connection() as conn:
+            user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+
+        if user is None or not user["is_active"]:
+            raise HTTPException(status_code=401, detail="User inactive or not found")
+
+        return dict(user)
+    except JWTError:
+        raise HTTPException(status_code=401, detail="Session expired")
+
+def check_role(required_roles: List[str]):
+    async def role_checker(user: dict = Depends(get_current_user)):
+        # super_admin always has access to everything
+        if user["role"] == "super_admin":
+            return user
+            
+        if user["role"] not in required_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, 
+                detail="Insufficient laboratory clearance. This operation requires higher authorization."
+            )
+        return user
+    return role_checker
+
+# --- Models ---
+class LoginRequest(BaseModel):
+    email: str
+    password: str
 
 class SettingsUpdate(BaseModel):
     key: str
     value: str | bool
 
-@router.get("/settings")
-async def get_settings():
-    return system_settings
+class UserCreate(BaseModel):
+    email: str
+    password: str
+    role: str = "staff"
 
-@router.get("/stats")
-async def get_system_stats():
+class BlockIPRequest(BaseModel):
+    ip: str
+    reason: Optional[str] = "Manual restriction"
+
+# --- Routes ---
+@router.get("/blocked-ips", dependencies=[Depends(check_role(["super_admin", "staff", "researcher"]))])
+async def list_blocked_ips():
+    with get_db_connection() as conn:
+        ips = conn.execute("SELECT * FROM blocked_ips ORDER BY blocked_at DESC").fetchall()
+    return [dict(i) for i in ips]
+
+@router.post("/blocked-ips", dependencies=[Depends(check_role(["super_admin", "staff", "researcher"]))])
+async def block_ip(data: BlockIPRequest, request: Request, user: dict = Depends(get_current_user)):
+    with get_db_connection() as conn:
+        conn.execute("INSERT OR REPLACE INTO blocked_ips (ip, reason) VALUES (?, ?)", (data.ip, data.reason))
+        conn.commit()
+    save_audit_log_to_db(user["email"], "BLOCK_IP", "None", data.ip, get_real_ip(request))
+    return {"status": "restricted", "ip": data.ip}
+
+@router.delete("/blocked-ips/{ip}", dependencies=[Depends(check_role(["super_admin", "staff", "researcher"]))])
+async def unblock_ip(ip: str, request: Request, user: dict = Depends(get_current_user)):
+    with get_db_connection() as conn:
+        conn.execute("DELETE FROM blocked_ips WHERE ip = ?", (ip,))
+        conn.commit()
+    save_audit_log_to_db(user["email"], "UNBLOCK_IP", ip, "None", get_real_ip(request))
+    return {"status": "restored", "ip": ip}
+
+@router.post("/login")
+@limiter.limit("5/minute")
+async def login(request: Request, data: LoginRequest):
+    with get_db_connection() as conn:
+        user = conn.execute("SELECT * FROM users WHERE email = ?", (data.email,)).fetchone()
+
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid laboratory credentials")
+
+    if LaboratorySecurity.verify_password(data.password, user["password_hash"]):
+        # Always require 2FA for this router's identities
+        return {
+            "status": "pending_2fa",
+            "message": "Step 1 verified. Provide 2FA token."
+        }
+
+    raise HTTPException(status_code=401, detail="Invalid laboratory credentials")
+
+@router.get("/settings", dependencies=[Depends(check_role(["super_admin", "staff", "researcher"]))])
+async def get_settings():
+    return load_system_settings()
+
+@router.get("/settings/public")
+async def get_public_settings():
+    settings = load_system_settings()
     return {
-        "uptime": "1d 2h 30m",
-        "requests": random.randint(100, 1000),
-        "cpu_usage": f"{random.randint(10, 80)}%",
-        "memory_usage": f"{random.randint(20, 60)}%"
+        "asr_enabled": settings.get("asr_enabled", True),
+        "tts_enabled": settings.get("tts_enabled", True),
+        "maintenance_mode": settings.get("maintenance_mode", False)
     }
 
-@router.get("/users")
-async def get_users():
-    return [
-        {"id": 1, "username": "admin", "role": "admin", "status": "active"},
-        {"id": 2, "username": "user1", "role": "user", "status": "active"},
-        {"id": 3, "username": "user2", "role": "user", "status": "inactive"}
+@router.post("/settings/update", dependencies=[Depends(check_role(["super_admin", "staff", "researcher"]))])
+async def update_settings(update: SettingsUpdate, request: Request, user: dict = Depends(get_current_user)):
+    current_settings = load_system_settings()
+    
+    # Whitelist of valid governance keys
+    allowed_keys = [
+        "asr_enabled", "tts_enabled", "maintenance_mode",
+        "rate_limiting_enabled", "ip_blocking_enabled", "file_validation_enabled"
     ]
-
-@router.get("/audit-logs")
-async def get_audit_logs():
-    return telemetry_service.audit_logs
-
-@router.post("/settings/update")
-async def update_settings(update: SettingsUpdate, request: Request):
-    if update.key not in system_settings:
-        raise HTTPException(status_code=404, detail="Setting not found")
     
-    old_val = system_settings[update.key]
-    system_settings[update.key] = update.value
+    if update.key not in allowed_keys:
+        raise HTTPException(status_code=404, detail="Governance key not recognized")
     
-    # Log the action
-    telemetry_service.log_action(
-        admin_id="admin_01", 
+    old_val = current_settings.get(update.key, "N/A")
+    update_setting_in_db(update.key, update.value)
+    
+    save_audit_log_to_db(
+        admin_id=user["email"], 
         action=f"Update {update.key}", 
         old_val=old_val, 
         new_val=update.value, 
-        ip=request.client.host
+        ip=get_real_ip(request)
     )
+    return {"message": "Setting synchronized"}
+
+@router.get("/users", dependencies=[Depends(check_role(["super_admin", "researcher"]))])
+async def get_all_users():
+    with get_db_connection() as conn:
+        users = conn.execute("SELECT id, email, role, is_active, created_at FROM users").fetchall()
+    return [dict(u) for u in users]
+
+@router.post("/users/{user_id}/toggle", dependencies=[Depends(check_role(["super_admin", "researcher"]))])
+async def toggle_user_status(user_id: int, request: Request, user: dict = Depends(get_current_user)):
+    with get_db_connection() as conn:
+        target = conn.execute("SELECT is_active, email FROM users WHERE id = ?", (user_id,)).fetchone()
+        if not target:
+            raise HTTPException(status_code=404, detail="Identity not found")
+
+        new_state = 0 if target["is_active"] else 1
+        conn.execute("UPDATE users SET is_active = ? WHERE id = ?", (new_state, user_id))
+        conn.commit()
+
+    save_audit_log_to_db(user["email"], "TOGGLE_USER", target["email"], str(bool(new_state)), get_real_ip(request))
+    return {"status": "success", "is_active": bool(new_state)}
+
+@router.post("/users/{user_id}/role", dependencies=[Depends(check_role(["super_admin", "researcher"]))])
+async def change_user_role(user_id: int, role: str, request: Request, user: dict = Depends(get_current_user)):
+    if role not in ["super_admin", "model_trainer", "researcher", "staff", "user"]:
+        raise HTTPException(status_code=400, detail="Invalid laboratory role")
+
+    with get_db_connection() as conn:
+        target = conn.execute("SELECT role, email FROM users WHERE id = ?", (user_id,)).fetchone()
+        if not target:
+            raise HTTPException(status_code=404, detail="Identity not found")
+
+        conn.execute("UPDATE users SET role = ? WHERE id = ?", (role, user_id))
+        conn.commit()
+
+    save_audit_log_to_db(user["email"], "CHANGE_ROLE", target["email"], role, get_real_ip(request))
+    return {"status": "success", "role": role}
+
+@router.post("/users", dependencies=[Depends(check_role(["super_admin", "researcher"]))])
+async def create_user(data: UserCreate, request: Request, user: dict = Depends(get_current_user)):
+    from api.utils.security import LaboratorySecurity
+    import pyotp
+    import qrcode
+    import io
+    import base64
     
-    return {"message": f"Setting {update.key} updated successfully", "new_value": update.value}
+    with get_db_connection() as conn:
+        existing = conn.execute("SELECT id FROM users WHERE email = ?", (data.email,)).fetchone()
+        if existing:
+            raise HTTPException(status_code=400, detail="Identity already exists in registry.")
+            
+        hashed_pw = LaboratorySecurity.hash_password(data.password)
+        totp_secret = pyotp.random_base32()
+        
+        conn.execute(
+            "INSERT INTO users (email, password_hash, role, totp_secret, is_active) VALUES (?, ?, ?, ?, 1)",
+            (data.email, hashed_pw, data.role, totp_secret)
+        )
+        conn.commit()
+        
+    # Generate QR Code for 2FA
+    totp_uri = pyotp.totp.TOTP(totp_secret).provisioning_uri(name=data.email, issuer_name="ArcLogi Lab")
+    img = qrcode.make(totp_uri)
+    buffered = io.BytesIO()
+    img.save(buffered, format="PNG")
+    qr_b64 = base64.b64encode(buffered.getvalue()).decode()
+
+    save_audit_log_to_db(user["email"], "CREATE_USER", "None", data.email, get_real_ip(request))
+    
+    return {
+        "status": "success", 
+        "message": f"Identity {data.email} established.",
+        "qr_code": f"data:image/png;base64,{qr_b64}",
+        "manual_secret": totp_secret
+    }
+
+@router.delete("/users/{user_id}", dependencies=[Depends(check_role(["super_admin", "researcher"]))])
+async def delete_user(user_id: int, request: Request, user: dict = Depends(get_current_user)):
+    with get_db_connection() as conn:
+        target = conn.execute("SELECT email FROM users WHERE id = ?", (user_id,)).fetchone()
+        if not target:
+            raise HTTPException(status_code=404, detail="Identity not found")
+            
+        conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+        conn.commit()
+        
+    save_audit_log_to_db(user["email"], "DELETE_USER", target["email"], "None", get_real_ip(request))
+    return {"status": "success", "message": "Identity purged from registry."}
+
+@router.get("/audit-logs", dependencies=[Depends(check_role(["super_admin", "staff", "researcher"]))])
+async def get_logs():
+    with get_db_connection() as conn:
+        logs = conn.execute("SELECT * FROM audit_logs ORDER BY timestamp DESC LIMIT 100").fetchall()
+    return [dict(l) for l in logs]
+
+@router.get("/system-logs", dependencies=[Depends(check_role(["super_admin", "staff", "researcher"]))])
+async def get_system_logs():
+    with get_db_connection() as conn:
+        logs = conn.execute("SELECT * FROM system_logs ORDER BY timestamp DESC LIMIT 100").fetchall()
+    return [dict(l) for l in logs]
+
+@router.get("/analytics", dependencies=[Depends(check_role(["super_admin", "staff", "researcher", "model_trainer"]))])
+async def get_analytics():
+    with get_db_connection() as conn:
+        # 1. Requests Today
+        requests_today = conn.execute(
+            "SELECT COUNT(*) FROM api_requests WHERE timestamp > date('now')"
+        ).fetchone()[0]
+
+        # 2. Avg Latency (Real) - ASR and TTS requests only
+        latency_result = conn.execute(
+            "SELECT AVG(latency_ms) FROM api_requests WHERE path LIKE '/api/asr%' OR path LIKE '/api/tts%'"
+        ).fetchone()[0]
+        avg_latency = round(latency_result or 0, 2)
+
+        # 3. Real WER from model metrics (via model_versions)
+        wer_result = conn.execute(
+            "SELECT metrics_json FROM model_versions WHERE model_type = 'asr' AND is_active = 1"
+        ).fetchone()
+        
+        avg_wer = 0.0
+        if wer_result and wer_result[0]:
+            try:
+                import json
+                metrics = json.loads(wer_result[0])
+                avg_wer = round(metrics.get("wer", 0.0), 4)
+            except Exception:
+                pass
+
+        # 4. Success Rate (2xx status codes / total requests)
+        total_requests = conn.execute("SELECT COUNT(*) FROM api_requests").fetchone()[0]
+        successful_requests = conn.execute(
+            "SELECT COUNT(*) FROM api_requests WHERE status_code >= 200 AND status_code < 300"
+        ).fetchone()[0]
+        success_rate = round((successful_requests / total_requests * 100) if total_requests > 0 else 100.0, 2)
+
+        # 5. Traffic Data (Last 24 hours bucketed by hour)
+        traffic_rows = conn.execute('''
+            SELECT strftime('%H', timestamp) as hr, COUNT(*)
+            FROM api_requests
+            WHERE timestamp > datetime('now', '-1 day')
+            GROUP BY hr ORDER BY hr ASC
+        ''').fetchall()
+
+        traffic_map = {row["hr"]: row[1] for row in traffic_rows}
+        traffic_data = [traffic_map.get(f"{i:02d}", 0) for i in range(24)]
+
+        # 6. Active User Sessions (Heartbeat within last 5 minutes)
+        active_users = conn.execute(
+            "SELECT COUNT(DISTINCT user_email) FROM user_sessions WHERE last_heartbeat > datetime('now', '-5 minutes')"
+        ).fetchone()[0]
+
+        # 7. Model Statistics from modern registry
+        asr_model_count = conn.execute("SELECT COUNT(*) FROM model_versions WHERE model_type = 'asr' AND is_active = 1").fetchone()[0]
+        tts_model_count = conn.execute("SELECT COUNT(*) FROM model_versions WHERE model_type = 'tts' AND is_active = 1").fetchone()[0]
+
+        return {
+            "requests_today": requests_today,
+            "avg_wer": avg_wer,
+            "avg_latency": avg_latency,
+            "success_rate": success_rate,
+            "active_users": active_users,
+            "traffic_data": traffic_data,
+            "model_stats": {
+                "asr_active": asr_model_count,
+                "tts_active": tts_model_count
+            }
+        }
+
+@router.get("/models/asr", dependencies=[Depends(check_role(["model_trainer", "super_admin", "researcher"]))])
+async def get_asr_models():
+    with get_db_connection() as conn:
+        models = conn.execute("SELECT * FROM asr_models").fetchall()
+    return [{**dict(m), "is_active": bool(m["is_active"])} for m in models]
+
+@router.get("/models/tts", dependencies=[Depends(check_role(["model_trainer", "super_admin", "researcher"]))])
+async def get_tts_models():
+    with get_db_connection() as conn:
+        models = conn.execute("SELECT * FROM tts_models").fetchall()
+    return [{**dict(m), "is_active": bool(m["is_active"])} for m in models]
+
+class ModelRegisterRequest(BaseModel):
+    model_type: str
+    version_tag: str
+    file_path: str
+    config_path: Optional[str] = None
+    provider: str = "default"
+
+class ShadowRequest(BaseModel):
+    percentage: int
+
+class RollbackRequest(BaseModel):
+    model_type: str
+
+@router.post("/models/register", dependencies=[Depends(check_role(["super_admin", "model_trainer", "researcher"]))])
+async def register_model(data: ModelRegisterRequest, request: Request, user: dict = Depends(get_current_user)):
+    import uuid
+    import json
+    model_id = str(uuid.uuid4())
+    with get_db_connection() as conn:
+        conn.execute(
+            """INSERT INTO model_versions 
+            (id, model_type, version_tag, file_path, config_path, provider, status) 
+            VALUES (?, ?, ?, ?, ?, ?, 'staged')""",
+            (model_id, data.model_type, data.version_tag, data.file_path, data.config_path, data.provider)
+        )
+        conn.commit()
+    save_audit_log_to_db(user["email"], "REGISTER_MODEL", "None", model_id, get_real_ip(request))
+    return {"status": "success", "model_id": model_id}
+
+@router.post("/models/{model_id}/activate", dependencies=[Depends(check_role(["super_admin", "model_trainer", "researcher"]))])
+async def activate_model(model_id: str, request: Request, user: dict = Depends(get_current_user)):
+    from api.ml.registry import registry
+    success = registry.activate(model_id)
+    if not success:
+        raise HTTPException(status_code=500, detail="Failed to activate model.")
+    save_audit_log_to_db(user["email"], "ACTIVATE_MODEL", "None", model_id, get_real_ip(request))
+    return {"status": "success"}
+
+@router.post("/models/{model_id}/shadow", dependencies=[Depends(check_role(["super_admin", "model_trainer", "researcher"]))])
+async def shadow_model(model_id: str, data: ShadowRequest, request: Request, user: dict = Depends(get_current_user)):
+    from api.ml.registry import registry
+    success = registry.set_shadow(model_id, data.percentage)
+    if not success:
+        raise HTTPException(status_code=500, detail="Failed to configure shadow routing.")
+    save_audit_log_to_db(user["email"], f"SHADOW_MODEL_{data.percentage}%", "None", model_id, get_real_ip(request))
+    return {"status": "success"}
+
+@router.post("/models/rollback", dependencies=[Depends(check_role(["super_admin", "model_trainer", "researcher"]))])
+async def rollback_model(data: RollbackRequest, request: Request, user: dict = Depends(get_current_user)):
+    from api.ml.registry import registry
+    success = registry.rollback(data.model_type)
+    if not success:
+        raise HTTPException(status_code=500, detail=f"Failed to rollback {data.model_type} model.")
+    save_audit_log_to_db(user["email"], "ROLLBACK_MODEL", "None", data.model_type, get_real_ip(request))
+    return {"status": "success"}
+
+@router.get("/models/registry", dependencies=[Depends(check_role(["super_admin", "model_trainer", "researcher"]))])
+async def get_model_registry():
+    with get_db_connection() as conn:
+        versions = conn.execute("SELECT * FROM model_versions ORDER BY created_at DESC").fetchall()
+    return [dict(v) for v in versions]
+
+@router.get("/models/{model_id}/metrics", dependencies=[Depends(check_role(["super_admin", "model_trainer", "researcher"]))])
+async def get_model_metrics(model_id: str):
+    with get_db_connection() as conn:
+        metrics = conn.execute("SELECT * FROM model_metrics WHERE model_id = ? ORDER BY created_at DESC", (model_id,)).fetchall()
+    return [dict(m) for m in metrics]
