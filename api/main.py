@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from api.routers import asr, tts, admin
@@ -7,68 +8,363 @@ from api.services.telemetry_service import telemetry_service
 import asyncio
 import contextlib
 import logging
+=======
+import asyncio
+import contextlib
+import logging
+import json
+import time
+import os
+import redis
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
+from fastapi.openapi.utils import get_openapi
+from jose import jwt, JWTError
+
+from api.routers import asr, tts, admin, auth, training, mlops, google_auth
+from api.routers.admin import get_real_ip, limiter
+from api.services import asr_service, tts_service, telemetry_service
+from api.utils.config import settings
+from api.utils.logger import access_logger
+from api.utils.db import get_db_connection
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+>>>>>>> Stashed changes
 
 # Configure Logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+
 @contextlib.asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Load model on startup using absolute container paths
-    logger.info("Loading models...")
-    asr_service.load_model(
-        model_path="/app/asr/model/wav2vec2-xlsr-nepali/final", 
-        vocab_path="/app/asr/model/wav2vec2-xlsr-nepali/final/vocab.json"
-    )
-    tts_service.load_model(
-        checkpoint_path="/app/tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/best_model.pth",
-        config_path="/app/tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/config.json"
-    )
+    logger.info("Initializing API Gateway...")
     # Start telemetry broadcast
     broadcast_task = asyncio.create_task(telemetry_service.broadcast_stats())
     yield
     # Clean up on shutdown
-    logger.info("Shutting down...")
+    logger.info("Shutting down API Gateway...")
     broadcast_task.cancel()
 
+
 app = FastAPI(
-    title="Arclogi ASR-TTS API",
+    title=settings.API_TITLE,
     description="API for Nepali ASR and TTS",
-    version="1.0.0",
-    lifespan=lifespan
+    version=settings.API_VERSION,
+    lifespan=lifespan,
+    swagger_ui_parameters={"persistAuthorization": True},
+    # Define Security Schemes for 'Locked' icons in Swagger
+    swagger_ui_oauth2_redirect_url="/api/auth/login",
+    docs_url="/api/docs",  # Versioned docs path
+    redoc_url="/api/redoc",
 )
 
-@app.websocket("/ws/telemetry")
-async def websocket_endpoint(websocket: WebSocket):
-    await telemetry_service.connect(websocket)
-    try:
-        while True:
-            # Keep connection alive and wait for client-side close
-            data = await websocket.receive_text()
-    except WebSocketDisconnect:
-        await telemetry_service.disconnect(websocket)
-    except Exception as e:
-        logger.error(f"WebSocket error: {e}")
-        await telemetry_service.disconnect(websocket) # FIXED: This must be awaited
 
+<<<<<<< Updated upstream
 # CORS Configuration
 origins = ["*"] # Production should be specific, allowing all for local dev stability
+=======
+# Global Security Scheme (Locks)
+def custom_openapi():
+    if app.openapi_schema:
+        return app.openapi_schema
+    openapi_schema = get_openapi(
+        title=app.title,
+        version=app.version,
+        description=app.description,
+        routes=app.routes,
+    )
+    openapi_schema["components"]["securitySchemes"] = {
+        "BearerAuth": {
+            "type": "http",
+            "scheme": "bearer",
+            "bearerFormat": "JWT",
+        }
+    }
+    # Apply lock to all endpoints except public auth ones
+    public_routes = ["/api/auth/login", "/api/auth/signup", "/api/admin/login"]
+    for path in openapi_schema["paths"]:
+        if path in public_routes:
+            continue
+        for method in openapi_schema["paths"][path]:
+            openapi_schema["paths"][path][method]["security"] = [{"BearerAuth": []}]
+
+    app.openapi_schema = openapi_schema
+    return app.openapi_schema
+
+
+app.openapi = custom_openapi
+
+# Attach limiter to app state and register error handler
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# --- Global Middleware ---
+
+# --- Middleware Helpers ---
+
+
+def check_ip_blocking(client_ip: str) -> bool:
+    try:
+        settings_data = admin.load_system_settings()
+        if settings_data.get("ip_blocking_enabled"):
+            with get_db_connection() as conn:
+                blocked = conn.execute(
+                    "SELECT ip FROM blocked_ips WHERE LOWER(ip) = LOWER(?)",
+                    (client_ip,)
+                ).fetchone()
+            return bool(blocked)
+    except Exception as e:
+        logger.error(f"Governance Check Failure: {e}")
+    return False
+
+
+def log_request_to_db(
+    user_email: str, method: str, path: str, status_code: int, duration: float, ip: str
+):
+    try:
+        with get_db_connection() as conn:
+            conn.execute(
+                "INSERT INTO api_requests (user_email, method, path, status_code, latency_ms, ip_address) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (user_email, method, path, status_code, duration, ip)
+            )
+            conn.commit()
+    except Exception as e:
+        logger.error(f"DB Logging Error: {e}")
+
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    start_time = time.time()
+
+    # 0. Check IP Blocking (Security Protocol) - Offloaded to thread pool
+    client_ip = get_real_ip(request)
+    loop = asyncio.get_event_loop()
+    is_blocked = await loop.run_in_executor(None, check_ip_blocking, client_ip)
+
+    if is_blocked:
+        access_logger.warning(f"RESTRICTED_ACCESS_ATTEMPT IP:{client_ip} PATH:{request.url.path}")
+        return Response(content="Forbidden: Identity restricted by laboratory governance.", status_code=403)
+
+    # Extract user from JWT if present
+    user_email = "anonymous"
+    auth_header = request.headers.get("Authorization")
+    if auth_header and auth_header.startswith("Bearer "):
+        try:
+            token = auth_header.split(" ")[1]
+            payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+            user_email = payload.get("sub", "anonymous")
+        except Exception:
+            pass
+
+    response = await call_next(request)
+
+    duration = (time.time() - start_time) * 1000
+
+    # Update real-time telemetry
+    telemetry_service.record_request(duration)
+
+    # 1. Physical File Log (Synchronous is fine for file-buffered I/O)
+    access_logger.info(
+        f"USER:{user_email} METHOD:{request.method} PATH:{request.url.path} "
+        f"STATUS:{response.status_code} LATENCY:{duration:.2f}ms"
+    )
+
+    # 2. Database Log (Offloaded to prevent thread-blocking)
+    if not request.url.path.startswith("/ws") and request.method != "OPTIONS":
+        loop = asyncio.get_event_loop()
+        loop.run_in_executor(
+            None,
+            log_request_to_db,
+            user_email,
+            request.method,
+            request.url.path,
+            response.status_code,
+            duration,
+            client_ip
+        )
+
+    return response
+
+
+# CORS Configuration - Configurable via environment variable
+# Default to localhost for development, override with ALLOWED_ORIGINS env var
+allowed_origins_env = os.getenv("ALLOWED_ORIGINS", "")
+origins = []
+
+if allowed_origins_env:
+    # Parse comma-separated origins from environment
+    origins = [origin.strip() for origin in allowed_origins_env.split(",")]
+else:
+    # Default development origins
+    origins = [
+        "http://localhost",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:80",
+        "http://localhost:3000",
+    ]
+
+# Add common production patterns
+production_patterns = [
+    "https://*.arclogi.com",
+    "https://arclogi.com",
+]
+
+# Merge if not explicitly set
+if not allowed_origins_env:
+    origins.extend(production_patterns)
+>>>>>>> Stashed changes
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "DELETE", "PUT", "OPTIONS"],
     allow_headers=["*"],
+    expose_headers=["X-Latency-MS", "X-Request-ID"],
 )
 
-app.include_router(asr.router, prefix="/api/asr", tags=["ASR"])
-app.include_router(tts.router, prefix="/api/tts", tags=["TTS"])
-app.include_router(admin.router, prefix="/api/admin", tags=["Admin"])
 
-from fastapi.responses import RedirectResponse
+# --- WebSocket Endpoints ---
 
+
+@app.websocket("/ws/telemetry")
+async def websocket_endpoint(websocket: WebSocket):
+    # Check IP blocking before accepting connection
+    client_ip = get_real_ip(websocket)
+    is_blocked = check_ip_blocking(client_ip)
+
+    if is_blocked:
+        await websocket.close(code=1008)
+        return
+
+    await websocket.accept()
+    try:
+        # 1. Enforce Handshake Timeout
+        data = await asyncio.wait_for(websocket.receive_text(), timeout=5.0)
+        message = json.loads(data)
+        if message.get("type") != "AUTH" or not message.get("token"):
+            await websocket.close(code=1008)
+            return
+
+        token = message["token"]
+        # Validate JWT (Any valid laboratory identity can view telemetry)
+        try:
+            payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+            if "sub" not in payload:
+                raise JWTError("Missing identity claim")
+        except JWTError as je:
+            logger.warning(f"WebSocket Auth Failed: {je}")
+            await websocket.close(code=1008)
+            return
+
+        await telemetry_service.connect(websocket)
+        while True:
+            # Just keep connection alive, telemetry is pushed from service
+            await websocket.receive_text()
+    except (asyncio.TimeoutError, JWTError, json.JSONDecodeError, WebSocketDisconnect):
+        await telemetry_service.disconnect(websocket)
+    except Exception as e:
+        logger.error(f"WebSocket error: {e}")
+        await telemetry_service.disconnect(websocket)
+
+# --- Standard Routes ---
+
+
+@app.get("/health", tags=["Health"], include_in_schema=False)
+async def health_check():
+    """
+    Health check endpoint for container orchestration.
+    Returns 200 OK if all critical services are operational.
+    """
+    health_status = {
+        "status": "healthy",
+        "timestamp": time.time(),
+        "checks": {}
+    }
+
+    # Check database
+    try:
+        with get_db_connection() as conn:
+            conn.execute("SELECT 1")
+        health_status["checks"]["database"] = "ok"
+    except Exception as e:
+        health_status["checks"]["database"] = f"error: {str(e)}"
+        health_status["status"] = "unhealthy"
+
+    # Check Redis
+    try:
+        redis_client_obj = redis.from_url(settings.REDIS_URL)
+        redis_client_obj.ping()
+        health_status["checks"]["redis"] = "ok"
+    except Exception as e:
+        health_status["checks"]["redis"] = f"error: {str(e)}"
+        health_status["status"] = "degraded"
+
+    # Check model status (non-blocking)
+    health_status["checks"]["asr_model"] = "loaded" if asr_service.model else "not_loaded"
+    health_status["checks"]["tts_model"] = "loaded" if tts_service.synthesizer else "not_loaded"
+
+    return health_status
+
+
+@app.get("/ready", tags=["Health"], include_in_schema=False)
+async def readiness_check():
+    """
+    Readiness check - returns 200 only if service can handle requests.
+    Models must be loaded for readiness.
+    """
+    if asr_service.model is None or tts_service.synthesizer is None:
+        return {"status": "not_ready", "reason": "Models not loaded"}
+
+    return {"status": "ready"}
+
+
+# Router registration with versioning
+API_V1_PREFIX = "/api/v1"
+
+app.include_router(asr.router, prefix=f"{API_V1_PREFIX}/asr", tags=["ASR v1"])
+app.include_router(tts.router, prefix=f"{API_V1_PREFIX}/tts", tags=["TTS v1"])
+app.include_router(admin.router, prefix=f"{API_V1_PREFIX}/admin", tags=["Admin v1"])
+app.include_router(auth.router, prefix=f"{API_V1_PREFIX}/auth", tags=["Auth v1"])
+app.include_router(google_auth.router, prefix=f"{API_V1_PREFIX}/auth", tags=["Google Auth v1"])
+app.include_router(training.router, prefix=f"{API_V1_PREFIX}/training", tags=["Training v1"])
+app.include_router(mlops.router, prefix=f"{API_V1_PREFIX}/mlops", tags=["MLOps v1"])
+
+
+@app.middleware("http")
+async def api_version_redirect(request: Request, call_next):
+    """Redirect /api/{service} to /api/v1/{service} for backward compatibility."""
+    path = request.url.path
+    if (
+        path.startswith("/api/")
+        and not path.startswith("/api/v")
+        and not path.startswith("/api/docs")
+        and not path.startswith("/api/redoc")
+    ):
+        # Extract service from path
+        parts = path.split("/")
+        if len(parts) >= 3:
+            service = parts[2]
+            if service in ["asr", "tts", "admin", "auth", "training", "mlops"]:
+                from starlette.responses import RedirectResponse
+                new_path = path.replace(f"/api/{service}", f"/api/v1/{service}", 1)
+                if request.url.query:
+                    new_path += f"?{request.url.query}"
+                return RedirectResponse(url=new_path, status_code=307)
+    return await call_next(request)
+
+<<<<<<< Updated upstream
 @app.get("/", include_in_schema=False)
 async def root():
     # Primary redirect to the React Frontend
     return RedirectResponse(url="http://localhost:5173")
+=======
+
+@app.get("/", include_in_schema=False)
+async def root():
+    return RedirectResponse(url=settings.FRONTEND_URL)
+>>>>>>> Stashed changes

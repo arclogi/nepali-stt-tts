@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
 @theme {
-  --color-arclogi-primary: #3D06D7;
-  --color-arclogi-secondary: #7C3AED;
-  --color-arclogi-accent: #00F2FE;
-  --color-arclogi-background: #FDFDFF; /* Pure clean white-blue tint */
+  --color-arclogi-primary: #0891B2; /* Saturated Cyber Cyan */
+  --color-arclogi-secondary: #0E7490; /* Deep Teal/Cyan */
+  --color-arclogi-accent: #22D3EE; /* Vibrant Cyan for highlights */
+  --color-arclogi-background: #F1F5F9; /* Cooler, darker slate-white for depth */
   --color-arclogi-surface: #FFFFFF;
-  --color-arclogi-text: #1A1A1E; /* Deep readable charcoal */
-  --color-arclogi-muted: #64748B; /* Slate gray for secondary text */
+  --color-arclogi-text: #0F172A;
+  --color-arclogi-muted: #475569; /* Darker muted text */
   
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
@@ -21,7 +21,7 @@
   body {
     @apply text-arclogi-text antialiased;
     background-image: 
-      radial-gradient(circle at 2px 2px, rgba(61, 6, 215, 0.05) 1px, transparent 0);
+      radial-gradient(circle at 2px 2px, rgba(8, 145, 178, 0.08) 1px, transparent 0);
     background-size: 48px 48px;
     background-attachment: scroll;
   }
