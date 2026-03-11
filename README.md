@@ -148,6 +148,9 @@ Planned features:
 - TTS : https://www.openslr.org/43/
 
 ## Remaning Files
+- Drive: https://drive.google.com/drive/folders/1ogJrJxtrUGwdoCSL3w-egUbsBmLxFE0E?usp=sharing
+
+---
 
 ## ⭐ Support the Project
 
