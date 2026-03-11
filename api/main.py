@@ -1,14 +1,3 @@
-<<<<<<< Updated upstream
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.middleware.cors import CORSMiddleware
-from api.routers import asr, tts, admin
-from api.services.asr_service import asr_service
-from api.services.tts_service import tts_service
-from api.services.telemetry_service import telemetry_service
-import asyncio
-import contextlib
-import logging
-=======
 import asyncio
 import contextlib
 import logging
@@ -30,7 +19,6 @@ from api.utils.logger import access_logger
 from api.utils.db import get_db_connection
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
->>>>>>> Stashed changes
 
 # Configure Logging
 logging.basicConfig(level=logging.INFO)
@@ -61,10 +49,6 @@ app = FastAPI(
 )
 
 
-<<<<<<< Updated upstream
-# CORS Configuration
-origins = ["*"] # Production should be specific, allowing all for local dev stability
-=======
 # Global Security Scheme (Locks)
 def custom_openapi():
     if app.openapi_schema:
@@ -216,7 +200,6 @@ production_patterns = [
 # Merge if not explicitly set
 if not allowed_origins_env:
     origins.extend(production_patterns)
->>>>>>> Stashed changes
 
 app.add_middleware(
     CORSMiddleware,
@@ -357,14 +340,7 @@ async def api_version_redirect(request: Request, call_next):
                 return RedirectResponse(url=new_path, status_code=307)
     return await call_next(request)
 
-<<<<<<< Updated upstream
-@app.get("/", include_in_schema=False)
-async def root():
-    # Primary redirect to the React Frontend
-    return RedirectResponse(url="http://localhost:5173")
-=======
 
 @app.get("/", include_in_schema=False)
 async def root():
     return RedirectResponse(url=settings.FRONTEND_URL)
->>>>>>> Stashed changes
