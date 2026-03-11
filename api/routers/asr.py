@@ -70,12 +70,6 @@ def validate_audio_file(contents: bytes, filename: str) -> tuple[bool, str]:
 
 
 @router.post("/transcribe", summary="Transcribe Audio File")
-<<<<<<< Updated upstream
-async def transcribe_audio(file: UploadFile = File(...)):
-    if not file.content_type.startswith("audio/") and not file.filename.endswith(('.wav', '.mp3', '.flac')):
-        # Relaxing check for some browsers/os that might not report audio/ content type correctly for all formats
-        pass
-=======
 async def transcribe_audio(request: Request, file: UploadFile = File(...)):
     start_time = time.time()
     
@@ -131,7 +125,6 @@ async def transcribe_audio(request: Request, file: UploadFile = File(...)):
         # Basic validation even when validation is disabled
         if not file.filename.lower().endswith(('.wav', '.mp3', '.flac', '.ogg', '.m4a')):
             raise HTTPException(status_code=400, detail="Unsupported format. Use WAV, MP3, or FLAC.")
->>>>>>> Stashed changes
 
     try:
         audio_b64 = base64.b64encode(contents).decode("utf-8")
