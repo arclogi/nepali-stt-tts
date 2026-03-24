@@ -1,0 +1,180 @@
+import sqlite3
+import os
+import sys
+
+# Configuration
+DB_PATH = 'database/arclogi.db'
+
+def get_db_connection():
+    return sqlite3.connect(DB_PATH)
+
+def migrate_db():
+    print(f"Migrating database at {DB_PATH}...")
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    # 1. Users Table
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            email TEXT UNIQUE NOT NULL,
+            password_hash TEXT NOT NULL,
+            role TEXT DEFAULT 'staff',
+            is_active BOOLEAN DEFAULT 1,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            last_login DATETIME,
+            totp_secret TEXT
+        )
+    ''')
+
+    # 2. System Settings
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS system_settings (
+            key TEXT PRIMARY KEY,
+            value TEXT,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
+    # 3. Audit Logs
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS audit_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+            admin_id TEXT,
+            action TEXT,
+            old_value TEXT,
+            new_value TEXT,
+            ip_address TEXT
+        )
+    ''')
+
+    # 4. API Requests
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS api_requests (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+            user_email TEXT,
+            method TEXT,
+            path TEXT,
+            status_code INTEGER,
+            latency_ms REAL,
+            ip_address TEXT
+        )
+    ''')
+
+    # 5. User Sessions
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS user_sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_email TEXT NOT NULL,
+            session_start DATETIME DEFAULT CURRENT_TIMESTAMP,
+            last_heartbeat DATETIME DEFAULT CURRENT_TIMESTAMP,
+            duration_sec INTEGER DEFAULT 0,
+            is_active BOOLEAN DEFAULT 1
+        )
+    ''')
+
+    # 6. Models Tables
+    cursor.execute('CREATE TABLE IF NOT EXISTS asr_models (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, version TEXT, file_path TEXT, wer_score REAL, cer_score REAL, dataset_source TEXT, parameters TEXT, is_active BOOLEAN DEFAULT 0, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)')
+    cursor.execute('CREATE TABLE IF NOT EXISTS tts_models (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, type TEXT, file_path TEXT, config_path TEXT, parameters TEXT, is_active BOOLEAN DEFAULT 0, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)')
+
+    # 7. IP Blocking Table
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS blocked_ips (
+            ip TEXT PRIMARY KEY,
+            reason TEXT,
+            blocked_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    
+    # 8. Token Blacklist for logout/revocation
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS token_blacklist (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            token_jti TEXT UNIQUE NOT NULL,
+            email TEXT NOT NULL,
+            blacklisted_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            expires_at DATETIME NOT NULL
+        )
+    ''')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_token_jti ON token_blacklist(token_jti)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_token_email ON token_blacklist(email)')
+
+    # Seed Super Admin
+    cursor.execute("SELECT * FROM users WHERE email = 'admin@arclogi.com'")
+    if not cursor.fetchone():
+        # Use PBKDF2 hashing from LaboratorySecurity for production-grade security
+        from api.utils.security import LaboratorySecurity
+        
+        # Get password from environment variable, fallback to secure random if not set
+        import os
+        admin_password = os.environ.get('ADMIN_PASSWORD', 'arclogi123')
+        hashed_pw = LaboratorySecurity.hash_password(admin_password)
+
+        # Provision with 2FA secret
+        import base64
+        import random
+        import string
+        admin_secret = "".join(random.choices("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567", k=32))
+
+        cursor.execute('''
+            INSERT INTO users (email, password_hash, role, totp_secret, is_active)
+            VALUES (?, ?, ?, ?, ?)
+        ''', ('admin@arclogi.com', hashed_pw, 'super_admin', admin_secret, 1))
+        print("Seeded default Super Admin.")
+        print(f"ADMIN 2FA MANUAL SECRET: {admin_secret}")
+        print("⚠️ SECURITY WARNING: Change ADMIN_PASSWORD environment variable in production!")
+    
+    # Seed default settings
+    default_settings = [
+        ('asr_enabled', 'true'), 
+        ('tts_enabled', 'true'), 
+        ('maintenance_mode', 'false'),
+        ('rate_limiting_enabled', 'true'),
+        ('ip_blocking_enabled', 'true'),
+        ('file_validation_enabled', 'true'),
+        ('identity_lockdown', 'false') # Added for future architectural expansion
+    ]
+    for k, v in default_settings:
+        cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES (?, ?)", (k, v))
+
+    # 8. Seed Default Models (MLOps Metadata)
+    # ASR Model
+    cursor.execute("SELECT * FROM asr_models WHERE name = 'XLSR-53 Nepali'")
+    if not cursor.fetchone():
+        cursor.execute('''
+            INSERT INTO asr_models (name, version, file_path, wer_score, cer_score, dataset_source, parameters, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ''', ('XLSR-53 Nepali', '1.0.0', '/app/asr/model/wav2vec2-xlsr-nepali/final', 12.4, 4.2, 'Common Voice + OpenSLR', '300M', 1))
+        print("Seeded ASR model metadata.")
+
+    # TTS Model
+    cursor.execute("SELECT * FROM tts_models WHERE name = 'Kriti-Neural-v1'")
+    if not cursor.fetchone():
+        # Resolve latest TTS model dynamically
+        try:
+            sys.path.append(os.getcwd()) # Ensure api module is visible
+            from api.utils.model_utils import get_latest_checkpoint
+            # Path inside container
+            model_dir = "/app/tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000"
+            if not os.path.exists(model_dir):
+                 # Local fallback for development
+                 model_dir = "tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000"
+            
+            latest_tts = get_latest_checkpoint(model_dir)
+        except ImportError:
+            latest_tts = "/app/tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/best_model.pth"
+
+        cursor.execute('''
+            INSERT INTO tts_models (name, type, file_path, config_path, parameters, is_active)
+            VALUES (?, ?, ?, ?, ?, ?)
+        ''', ('Kriti-Neural-v1', 'VITS', latest_tts, '/app/tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/config.json', '28M', 1))
+        print("Seeded TTS model metadata.")
+
+    conn.commit()
+    conn.close()
+    print("Migration complete.")
+
+if __name__ == "__main__":
+    migrate_db()

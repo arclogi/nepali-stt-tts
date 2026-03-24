@@ -1,6 +1,6 @@
 
 import { motion, useMotionValue, useSpring } from 'framer-motion';
-import React, { useMemo, useRef } from 'react';
+import React, { useRef } from 'react';
 
 // Optimized Noise for Light Theme - very subtle grain
 export const NoiseTexture = () => (
@@ -16,7 +16,7 @@ export const NeuralGrid = ({ isProcessing = false }: { isProcessing?: boolean })
       <div 
         className={`absolute inset-0 transition-opacity duration-1000 ${isProcessing ? 'opacity-[0.6]' : 'opacity-[0.4]'}`}
         style={{ 
-            backgroundImage: `radial-gradient(circle at 2px 2px, rgba(61, 6, 215, 0.08) 1.5px, transparent 0)`,
+            backgroundImage: `radial-gradient(circle at 2px 2px, rgba(0, 229, 255, 0.1) 1.5px, transparent 0)`,
             backgroundSize: '48px 48px'
          }} 
       />
@@ -42,12 +42,13 @@ export const FloatingOrbs = () => (
 
 // Faint Neural Node Field: Small glowing dots with thin connecting lines
 export const NeuralNodeField = () => {
-  const nodes = useMemo(() => Array.from({ length: 15 }, (_, i) => ({
+  const [nodes] = React.useState(() => Array.from({ length: 15 }, (_, i) => ({
     id: i,
     x: Math.random() * 100,
     y: Math.random() * 100,
-    size: Math.random() * 2 + 1
-  })), []);
+    size: Math.random() * 2 + 1,
+    duration: 3 + Math.random() * 2
+  })));
 
   return (
     <div className="fixed inset-0 -z-15 pointer-events-none opacity-[0.15]">
@@ -75,7 +76,7 @@ export const NeuralNodeField = () => {
               fill="currentColor"
               className="text-arclogi-secondary"
               animate={{ opacity: [0.2, 0.6, 0.2], scale: [1, 1.2, 1] }}
-              transition={{ duration: 3 + Math.random() * 2, repeat: Infinity, delay: i * 0.1 }}
+              transition={{ duration: node.duration, repeat: Infinity, delay: i * 0.1 }}
             />
           </React.Fragment>
         ))}
@@ -86,7 +87,13 @@ export const NeuralNodeField = () => {
 
 // Ambient Audio Particle Drift: Floating particles that react to audio activity
 export const AudioParticles = ({ isUserSpeaking = false, isSystemSpeaking = false }: { isUserSpeaking?: boolean, isSystemSpeaking?: boolean }) => {
-  const particles = useMemo(() => Array.from({ length: 20 }, (_, i) => ({ id: i })), []);
+  const [particles] = React.useState(() => Array.from({ length: 20 }, (_, i) => ({ 
+    id: i,
+    initialX: Math.random() * 100,
+    durationY: 15 + Math.random() * 10,
+    speakX1: Math.random() * 100,
+    speakX2: Math.random() * 100 + (Math.random() - 0.5) * 5
+  })));
 
   return (
     <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
@@ -94,14 +101,14 @@ export const AudioParticles = ({ isUserSpeaking = false, isSystemSpeaking = fals
         <motion.div
           key={p.id}
           className="absolute w-1.5 h-1.5 bg-arclogi-primary/10 rounded-full blur-[1px]"
-          initial={{ x: `${Math.random() * 100}%`, y: "110%" }}
+          initial={{ x: `${p.initialX}%`, y: "110%" }}
           animate={{
             y: "-10%",
-            x: isUserSpeaking ? [`${Math.random() * 100}%`, `${Math.random() * 100 + (Math.random() - 0.5) * 5}%`] : undefined,
+            x: isUserSpeaking ? [`${p.speakX1}%`, `${p.speakX2}%`] : undefined,
             scale: isSystemSpeaking ? [1, 1.5, 1] : 1
           }}
           transition={{
-            y: { duration: 15 + Math.random() * 10, repeat: Infinity, ease: "linear" },
+            y: { duration: p.durationY, repeat: Infinity, ease: "linear" },
             x: { duration: 0.2, repeat: isUserSpeaking ? Infinity : 0 },
             scale: { duration: 0.5, repeat: isSystemSpeaking ? Infinity : 0 }
           }}
@@ -152,7 +159,7 @@ export const NepaliIdentity = () => (
 );
 
 // Scroll Reveal Wrapper for high-performance entrance animations
-export const ScrollReveal = ({ children, delay = 0, x = 0, y = 20 }: any) => (
+export const ScrollReveal = ({ children, delay = 0, x = 0, y = 20 }: { children: React.ReactNode, delay?: number, x?: number, y?: number }) => (
   <motion.div
     initial={{ opacity: 0, x, y }}
     whileInView={{ opacity: 1, x: 0, y: 0 }}
@@ -168,9 +175,17 @@ export const ScrollReveal = ({ children, delay = 0, x = 0, y = 20 }: any) => (
   </motion.div>
 );
 
-export const MagneticButton = ({ children, className, onClick, disabled, as = "button" }: any) => {
+interface MagneticButtonProps {
+  children: React.ReactNode;
+  className?: string;
+  onClick?: () => void;
+  disabled?: boolean;
+  as?: "button" | "div";
+}
+
+export const MagneticButton = ({ children, className, onClick, disabled, as = "button" }: MagneticButtonProps) => {
   const Component = as === "button" ? motion.button : motion.div;
-  const ref = useRef<HTMLButtonElement | HTMLDivElement>(null);
+  const ref = useRef<HTMLElement>(null);
   const motionX = useMotionValue(0);
   const motionY = useMotionValue(0);
 
@@ -188,12 +203,12 @@ export const MagneticButton = ({ children, className, onClick, disabled, as = "b
 
   return (
     <Component
-      ref={ref as any}
+      ref={ref as React.RefObject<HTMLButtonElement & HTMLDivElement>}
       onMouseMove={handleMouseMove}
       onMouseLeave={() => { motionX.set(0); motionY.set(0); }}
       style={{ x: mouseX, y: mouseY }}
       onClick={onClick}
-      {...(as === "button" ? { disabled } : {})} // ✅ only pass disabled for button
+      disabled={disabled}
       className={`relative group cursor-pointer transform-gpu ${className}`}
     >
       <div className="relative z-10">{children}</div>

@@ -25,9 +25,9 @@ const Home = () => {
       desc: "Real-time hardware observability broadcasting system flux and neural load via persistent WebSockets."
     },
     {
-      icon: <Zap className="h-5 w-5 text-blue-600" />,
+      icon: <Zap className="h-5 w-5 text-cyan-600" />,
       title: "Hardware Link",
-      desc: "Optimized MPS (Metal Performance Shaders) execution for low-latency inference on Apple Silicon."
+      desc: "Cloud-native neural architecture leveraging Metal Performance Shaders (MPS) for high-efficiency, low-latency inference on Apple Silicon server infrastructure."
     }
   ];
 
@@ -39,24 +39,24 @@ const Home = () => {
         <NoiseTexture />
         
         {/* Hero Section */}
-        <section className="relative pt-40 pb-24 lg:pt-64 lg:pb-40 px-4 flex items-center justify-center">
+        <section className="relative pt-24 pb-12 lg:pt-32 lg:pb-20 px-4 flex items-center justify-center">
           <div className="max-w-7xl mx-auto text-center z-10">
             <ScrollReveal>
-              <div className="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-arclogi-primary/5 border border-arclogi-primary/10 mb-10">
+              <div className="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-arclogi-primary/5 border border-arclogi-primary/10 mb-6">
                 <Sparkles className="h-4 w-4 text-arclogi-primary" />
                 <span className="text-xs font-bold tracking-wider text-arclogi-primary uppercase">Version 1.0.0 Release</span>
               </div>
             </ScrollReveal>
 
             <ScrollReveal delay={0.1}>
-              <h1 className="text-6xl md:text-8xl font-bold tracking-tight mb-10 leading-[1.1] text-gray-900">
+              <h1 className="text-6xl md:text-8xl font-bold tracking-tight mb-6 leading-[1.1] text-gray-900">
                 Voice Intelligence <br />
                 <span className="text-arclogi-primary">Simplified.</span>
               </h1>
             </ScrollReveal>
 
             <ScrollReveal delay={0.2}>
-              <p className="text-lg md:text-xl text-slate-500 max-w-2xl mx-auto mb-16 font-medium leading-relaxed">
+              <p className="text-lg md:text-xl text-slate-500 max-w-2xl mx-auto mb-10 font-medium leading-relaxed">
                 The enterprise benchmark for Nepali speech recognition and synthesis. 
                 Built for speed, accuracy, and absolute clarity.
               </p>
@@ -67,9 +67,9 @@ const Home = () => {
                 <Link to="/dashboard">
                   <MagneticButton 
                     as="div"
-                    className="group relative px-12 py-5 bg-gray-900 text-white rounded-full font-bold text-lg overflow-hidden shadow-lg hover:bg-arclogi-primary transition-all active:scale-95"
+                    className="group relative px-12 py-5 bg-gray-900 text-white rounded-full font-bold text-lg overflow-hidden shadow-lg hover:bg-arclogi-primary transition-all active:scale-95 flex items-center justify-center"
                   >
-                    <span className="relative z-10 flex items-center">
+                    <span className="relative z-10 flex items-center justify-center whitespace-nowrap">
                       Start Workspace <ArrowRight className="ml-3 h-6 w-6" />
                     </span>
                   </MagneticButton>
@@ -89,11 +89,11 @@ const Home = () => {
         </section>
 
         {/* Tech Description Grid */}
-        <section id="tech-specs" className="py-40 px-4 relative bg-white/50 border-t border-slate-100">
+        <section id="tech-specs" className="py-20 px-4 relative bg-white/50 border-t border-slate-100">
            <div className="max-w-7xl mx-auto">
               <ScrollReveal>
-                <div className="mb-24 text-center">
-                    <h2 className="text-4xl md:text-6xl font-bold mb-6 text-gray-900 tracking-tight">The Neural Engine.</h2>
+                <div className="mb-12 text-center">
+                    <h2 className="text-4xl md:text-6xl font-bold mb-4 text-gray-900 tracking-tight">The Neural Engine.</h2>
                     <p className="text-lg text-slate-500 max-w-2xl mx-auto font-medium">
                       A high-level overview of the architectures and protocols powering our ecosystem.
                     </p>
@@ -116,13 +116,13 @@ const Home = () => {
 
               {/* Infrastructure Card */}
               <ScrollReveal delay={0.2} y={40}>
-                <div className="mt-24 p-12 lg:p-20 rounded-[3rem] bg-slate-900 text-white relative overflow-hidden shadow-2xl">
+                <div className="mt-12 p-8 lg:p-16 rounded-[3rem] bg-slate-900 text-white relative overflow-hidden shadow-2xl">
                   <div className="absolute top-0 right-0 p-12 opacity-5">
                      <Zap className="h-[20rem] w-[20rem] text-white" />
                   </div>
-                  <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-16 text-center lg:text-left">
+                  <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-12 text-center lg:text-left">
                      <div className="max-w-xl">
-                        <h2 className="text-4xl md:text-5xl font-bold mb-8 tracking-tight leading-tight">Built for Next-Gen <br/>Applications.</h2>
+                        <h2 className="text-4xl md:text-5xl font-bold mb-6 tracking-tight leading-tight">Built for Next-Gen <br/>Applications.</h2>
                         <p className="text-lg text-slate-400 font-medium leading-relaxed">
                           Optimized for production workloads using the latest FastAPI standards 
                           and hardware-accelerated inference layers.

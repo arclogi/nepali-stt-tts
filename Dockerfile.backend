@@ -1,8 +1,8 @@
-# FAANG-grade Python Neural Backend
+# Production-grade Neural Backend (Supports CUDA/MPS/CPU)
+# Cache invalidation: 2026-02-16T12:30:00
 FROM python:3.10-slim
 
 # Install system-level audio, ML, and build dependencies
-# Added rustc and cargo for sudachipy/spacy compilation
 RUN apt-get update && apt-get install -y \
     ffmpeg \
     libsndfile1 \
@@ -12,31 +12,39 @@ RUN apt-get update && apt-get install -y \
     pkg-config \
     rustc \
     cargo \
+    git \
+    tini \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
-# Upgrade pip, setuptools, and wheel
+# Create a non-privileged user and setup directories
+RUN useradd -m -u 1000 appuser && \
+    mkdir -p /app/api/utils /app/database && \
+    chown -R appuser:appuser /app
+
+# Optimization: Ensure pip, setuptools, and wheel are current
 RUN pip install --no-cache-dir --upgrade pip setuptools wheel
 
-# Copy requirements
+# Install core neural dependencies
 COPY requirements.txt .
-
-# Install Python dependencies
-# Removed --use-deprecated=legacy-resolver; pin versions in requirements.txt instead
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --use-deprecated=legacy-resolver -r requirements.txt
 
 # Copy application code
 COPY api/ ./api/
 COPY asr/ ./asr/
 COPY tts/ ./tts/
 
-# Expose backend port
+# Final ownership check for persistence directory
+RUN chown -R appuser:appuser /app/api/utils
+
+# Metadata and Optimization
+ENV PYTHONUNBUFFERED=1
+ENV DEVICE=auto 
+
+USER appuser
+
 EXPOSE 8000
 
-# Metadata and optimization
-ENV PYTHONUNBUFFERED=1
-ENV DEVICE=cpu
-
-# Run FastAPI
+ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
