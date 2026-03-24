@@ -1,11 +1,24 @@
-import React, { Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import React, { Suspense, useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import axios from 'axios';
+import { API_BASE_URL } from './utils/config';
 import Home from './pages/Home';
 import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
 import Admin from './pages/Admin';
 import Contact from './pages/Contact';
+import Signup from './pages/Signup';
+import AuthCallback from './pages/AuthCallback';
 import { Layout } from './layouts/Layout';
+
+// Authorization Guard
+const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
+  const token = localStorage.getItem('arclogi_token');
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+  return <>{children}</>;
+};
 
 // Simple Error Boundary
 function ErrorFallback() {
@@ -20,13 +33,21 @@ function ErrorFallback() {
   );
 }
 
-class ErrorBoundary extends React.Component<{children: React.ReactNode}, {hasError: boolean}> {
-  constructor(props: any) {
+interface ErrorBoundaryProps {
+  children: React.ReactNode;
+}
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+}
+
+class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  constructor(props: ErrorBoundaryProps) {
     super(props);
     this.state = { hasError: false };
   }
   static getDerivedStateFromError() { return { hasError: true }; }
-  componentDidCatch(error: any, info: any) { console.error("Neural Crash:", error, info); }
+  componentDidCatch(error: Error, info: React.ErrorInfo) { console.error("Neural Crash:", error, info); }
   render() {
     if (this.state.hasError) return <ErrorFallback />;
     return this.props.children;
@@ -35,6 +56,26 @@ class ErrorBoundary extends React.Component<{children: React.ReactNode}, {hasErr
 
 function App() {
   console.log("Arclogi Lab v1.0.0 initializing...");
+
+  useEffect(() => {
+    const sendHeartbeat = async () => {
+      const token = localStorage.getItem('arclogi_token');
+      if (token) {
+        try {
+          await axios.post(`${API_BASE_URL}/auth/heartbeat`, {}, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+        } catch {
+          console.error("Heartbeat sync failure");
+        }
+      }
+    };
+
+    sendHeartbeat();
+    const interval = setInterval(sendHeartbeat, 30000); // 30s sync
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <ErrorBoundary>
       <Router>
@@ -43,9 +84,18 @@ function App() {
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/admin" element={<Admin />} />
+              <Route 
+                path="/admin" 
+                element={
+                  <ProtectedRoute>
+                    <Admin />
+                  </ProtectedRoute>
+                } 
+              />
               <Route path="/contact" element={<Contact />} />
               <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<Signup />} />
+              <Route path="/auth/callback" element={<AuthCallback />} />
             </Routes>
           </Suspense>
         </Layout>
