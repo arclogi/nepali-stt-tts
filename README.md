@@ -19,6 +19,7 @@ Nepali Speech Recognition (ASR) and Text-to-Speech (TTS) platform built with Fas
 
 ## Quick Start
 First copy the unavailable folders from onedrive
+> Onedrive : https://arclogi-my.sharepoint.com/:f:/p/kritish_dhital/IgDOLyp-HiHKQ5Upj3RIeP31ARFnqr5Ape1uMC6TmDDkLr4?e=sQ5bBr)*
 
 ## Model Assets
 
@@ -29,10 +30,9 @@ Model weights are too large for git. Download and place them in the correct dire
 | ASR — Wav2Vec2-XLSR Nepali | `asr/model/wav2vec2-xlsr-nepali/final/` |
 | TTS — VITS Nepali Female | `tts/model/vits_nepali_female_chars/` |
 
-> 📦 **Download:** *(https://arclogi-my.sharepoint.com/:f:/p/kritish_dhital/IgDOLyp-HiHKQ5Upj3RIeP31ARFnqr5Ape1uMC6TmDDkLr4?e=sQ5bBr)*
 
-Use the training datasets if further training is required.
-The files are too large for onedrive as well as git so manual download and extraction is preffered
+- Use the training datasets if further training is required.
+- The dataaset files are too large for onedrive as well as github so manual download and extraction is preffered.
 
 ### Training Datasets
 
@@ -43,9 +43,15 @@ The files are too large for onedrive as well as git so manual download and extra
 
 ---
 
-If docker is available then with Docker: `docker-compose up --build` in 
+If docker is available then with Docker: `docker-compose up --build` in terminal.
+Conda env is also recommended for composing using Docker.
 
 ```bash
+# 1. Install Python deps
+conda create -n ASR python=3.10 -y && conda activate ASR
+pip install -r requirements.txt
+
+
 # Configure environment (for first time this step can be skipped and used the already set admin password later change in production)
 cp .env.example .env
 # ⚠️ Set SECRET_KEY and ADMIN_PASSWORD in .env before running
@@ -60,7 +66,7 @@ Use the credentials below to access the admin panel for the first time.
 |-------|-------|
 | Admin ID | `admin@arclogi.com` |
 | Password | `ChangeMeInProduction123!` |
-| 2FA / TOTP Secret | `JBSWY3DPEHPK3PXP` |
+| 2FA / TOTP Secret | `JBSWY3DPEHPK3PXP` | (use in google authenticator app)
 
 **Setting up 2FA:**
 1. Open Google Authenticator → Add account → Enter setup key
@@ -70,10 +76,6 @@ Use the credentials below to access the admin panel for the first time.
 > ⚠️ Change the password immediately after first login. Update `ADMIN_PASSWORD` in `.env` to match.
 
 ---
-
-# 1. Install Python deps
-conda create -n ASR python=3.10 -y && conda activate ASR
-pip install -r requirements.txt
 
 # 2. Install frontend deps
 cd web && npm install && cd ..
@@ -107,8 +109,6 @@ Terminal 3 → cd web && npm run dev
 | Frontend | http://localhost:5173 |
 | Backend API | http://localhost:8000 |
 | API Docs (Swagger) | http://localhost:8000/api/docs *(requires login)* |
-| Health Check | http://localhost:8000/health |
-| Readiness Probe | http://localhost:8000/ready |
 
 
 ## User Roles
@@ -267,18 +267,6 @@ scripts/
 
 For detailed reset scripts and advanced debugging, see [`MANUAL.md`](MANUAL.md).
 
----
-
-## Running Tests
-
-```bash
-pip install pytest pytest-asyncio pytest-cov httpx
-pytest                  # run all tests
-pytest -m security      # security tests only
-pytest --cov=api        # with coverage report
-```
-
----
 
 ## Sharing with Other Developers
 
