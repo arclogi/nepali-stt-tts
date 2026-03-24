@@ -1,16 +1,23 @@
 
-const API_HOST = import.meta.env.VITE_API_HOST || window.location.hostname;
-const API_PORT = import.meta.env.VITE_API_PORT || '8000';
-const API_PROTOCOL = import.meta.env.VITE_API_PROTOCOL || 'http';
+const API_HOST = import.meta.env.VITE_API_HOST || "";
+const API_PORT = import.meta.env.VITE_API_PORT || "";
+const API_PROTOCOL = import.meta.env.VITE_API_PROTOCOL || "";
 const API_VERSION = import.meta.env.VITE_API_VERSION || 'v1';
-const WS_PROTOCOL = import.meta.env.VITE_WS_PROTOCOL || (API_PROTOCOL === 'https' ? 'wss' : 'ws');
 
-export const API_BASE_URL = `${API_PROTOCOL}://${API_HOST}:${API_PORT}/api/${API_VERSION}`;
-export const WS_TELEMETRY_URL = `${WS_PROTOCOL}://${API_HOST}:${API_PORT}/ws/telemetry`;
+// Default to same-origin relative path if no host is specified
+const base_prefix = API_HOST ? `${API_PROTOCOL || 'http'}://${API_HOST}${API_PORT ? ':' + API_PORT : ''}` : "";
+
+export const API_BASE_URL = `${base_prefix}/api/${API_VERSION}`;
+
+const WS_PROTOCOL = import.meta.env.VITE_WS_PROTOCOL || (window.location.protocol === 'https:' ? 'wss' : 'ws');
+const WS_HOST = API_HOST || window.location.hostname;
+const WS_PORT = API_PORT || (API_HOST ? "8000" : window.location.port);
+
+export const WS_TELEMETRY_URL = `${WS_PROTOCOL}://${WS_HOST}${WS_PORT ? ':' + WS_PORT : ''}/ws/telemetry`;
 
 // API Health endpoints
-export const HEALTH_CHECK_URL = `${API_PROTOCOL}://${API_HOST}:${API_PORT}/health`;
-export const READY_CHECK_URL = `${API_PROTOCOL}://${API_HOST}:${API_PORT}/ready`;
+export const HEALTH_CHECK_URL = `${base_prefix}/health`;
+export const READY_CHECK_URL = `${base_prefix}/ready`;
 
 export function decodeUserFromToken(token: string) {
   if (!token || !token.includes('.')) return null;

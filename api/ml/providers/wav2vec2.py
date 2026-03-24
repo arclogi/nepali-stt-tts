@@ -53,7 +53,8 @@ class Wav2Vec2Provider(ASRProvider):
             repo_or_dir='snakers4/silero-vad',
             model='silero_vad',
             force_reload=False,
-            verbose=False
+            verbose=False,
+            trust_repo=True
         )
 
         if os.path.exists(lm_path):

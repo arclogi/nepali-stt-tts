@@ -5,23 +5,51 @@
 # --- Pre-Flight Checks ---
 echo "🔍 Performing Laboratory Pre-Flight Checks..."
 
-# Check for Redis
+# 1. Check Python Version (Target 3.10)
+PYTHON_CMD="python3"
+if command -v python3.10 &> /dev/null; then
+    PYTHON_CMD="python3.10"
+fi
+
+PY_VER=$($PYTHON_CMD -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
+echo "🐍 Detected Python: $PY_VER (using $PYTHON_CMD)"
+
+if [[ "$PY_VER" != "3.10" ]]; then
+    echo "⚠️  WARNING: Project is optimized for Python 3.10. Current version $PY_VER may have dependency conflicts."
+    # We proceed but warn, as some 3.11/3.12 environments might work if dependencies are built
+fi
+
+# 2. Check Node Version
+if command -v node &> /dev/null; then
+    NODE_VER=$(node -v | cut -d'v' -f2)
+    NODE_MAJOR=$(echo $NODE_VER | cut -d'.' -f1)
+    echo "📦 Detected Node: $NODE_VER"
+    if [ "$NODE_MAJOR" -lt 20 ]; then
+        echo "❌ ERROR: Node.js 20 or higher is required for the Vite frontend stack."
+        exit 1
+    fi
+else
+    echo "❌ ERROR: Node.js not found. Please install Node 20+."
+    exit 1
+fi
+
+# 3. Check for Redis
 if ! command -v redis-server &> /dev/null; then
     echo "❌ ERROR: 'redis-server' not found. Please install it (e.g., 'brew install redis')."
     exit 1
 fi
 
-# Check for Node Modules
+# 4. Check for Node Modules
 if [ ! -d "web/node_modules" ]; then
     echo "📦 Initializing Frontend Dependencies..."
     cd web && npm install && cd ..
 fi
 
-# Check for Python Modules (Quick Check)
-python3 -c "import celery, redis, pydantic_settings" &> /dev/null
+# 5. Check for Python Modules
+$PYTHON_CMD -c "import celery, redis, pydantic_settings, uvicorn" &> /dev/null
 if [ $? -ne 0 ]; then
-    echo "❌ ERROR: Missing Python dependencies. Run:"
-    echo "pip install celery redis pydantic-settings psutil slowapi python-jose[cryptography] pyotp qrcode"
+    echo "❌ ERROR: Missing critical Python dependencies. Run:"
+    echo "$PYTHON_CMD -m pip install -r requirements.txt"
     exit 1
 fi
 
@@ -40,10 +68,10 @@ fi
 
 # 2. Database Migration
 echo "🗄️ Verifying Laboratory Database..."
-python3 scripts/migrate_db.py > /dev/null 2>&1
-python3 scripts/migrate_training.py > /dev/null 2>&1
-python3 scripts/migrate_mlops.py > /dev/null 2>&1
-python3 scripts/migrate_mlops_v2.py > /dev/null 2>&1
+$PYTHON_CMD scripts/migrate_db.py > /dev/null 2>&1
+$PYTHON_CMD scripts/migrate_training.py > /dev/null 2>&1
+$PYTHON_CMD scripts/migrate_mlops.py > /dev/null 2>&1
+$PYTHON_CMD scripts/migrate_mlops_v2.py > /dev/null 2>&1
 
 # --- Launch Services ---
 
@@ -61,10 +89,10 @@ trap cleanup SIGINT SIGTERM
 
 echo "🧠 Launching Neural Workers (ASR, TTS, Training)..."
 export REDIS_URL="redis://localhost:6379/0"
-python3 -m celery -A api.celery_worker.celery worker -Q asr_queue,tts_queue,training_queue,celery --loglevel=info --concurrency=2 &
+$PYTHON_CMD -m celery -A api.celery_worker.celery worker -Q asr_queue,tts_queue,training_queue,celery --loglevel=info --concurrency=2 &
 
 echo "🔌 Starting API Gateway..."
-python3 -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --log-level info &
+$PYTHON_CMD -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --log-level info &
 
 echo "🖥️ Starting Command Deck..."
 cd web

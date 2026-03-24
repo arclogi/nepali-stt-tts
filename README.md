@@ -1,170 +1,265 @@
-## ✨ Features
+# Arclogi ASR-TTS Neural Engine
 
-- High-accuracy Nepali Automatic Speech Recognition (ASR)
-- Natural neural Text-to-Speech (TTS)
-- Real-time transcription
-- Dataset management dashboard
-- Model registry for versioning and rollback
-- Distributed training support
-- Docker-native deployment
-- RESTful API with interactive documentation
-- Scalable microservices architecture
+Nepali Speech Recognition (ASR) and Text-to-Speech (TTS) platform built with FastAPI, PyTorch, React, and Celery.
+
+> Powered by `Wav2Vec2-XLSR-53` (300M params) for ASR and `VITS` for TTS — both fine-tuned for Nepali.
 
 ---
 
-## 🎧 Demo
+## Prerequisites
 
-### ASR Demo
-Upload Nepali audio and receive real-time transcription.
+- Python 3.10 (Optimized for 3.10.x)
+- Node.js 20+ (Required for Vite 5/6)
+- Redis 6.2+
+- FFmpeg
+- SQLite 3
+- Apple Silicon (MPS) or NVIDIA GPU (CUDA) recommended for inference
 
-### TTS Demo
-Enter Nepali text and generate natural-sounding speech.
+---
 
-Example:
+## Quick Start
 
+### Option A: Docker (Recommended)
+If docker is available:
+```bash
+docker-compose up --build
 ```
-Input:
-नेपाल सुन्दर देश हो।
+The system will automatically initialize databases and start all neural workers.
 
-Output:
-Generated speech waveform
+### Option B: Local Bootstrap
+1. **Configure Environment:**
+```bash
+cp .env.example .env
+# ⚠️ Set SECRET_KEY and ADMIN_PASSWORD in .env
 ```
 
-(Optional: Add demo GIF or screenshots)
-
-```
-assets/demo.gif
+2. **Run Bootstrap Script:**
+The script checks for Python 3.10, Node 20+, and Redis before launching services.
+```bash
+bash ./run.sh
 ```
 
 ---
 
-## 📊 Benchmarks
+## First Login
 
-Dataset: OpenSLR Nepali Speech Corpus
+Use the credentials below to access the admin panel (`/admin`) for the first time.
 
-| Model | Word Error Rate (WER) |
-|------|------|
-| Wav2Vec2-XLSR (Fine-tuned) | 9.8% |
-| Baseline CTC Model | 16.2% |
+| Field | Value |
+|-------|-------|
+| Admin ID | `admin@arclogi.com` |
+| Password | `ChangeMeInProduction123!` |
+| 2FA / TOTP Secret | `JBSWY3DPEHPK3PXP` |
 
-### Latency
-
-| Task | Latency |
-|-----|------|
-| 5s ASR Inference | ~0.8s |
-| TTS Generation | ~1.1s |
+> ⚠️ **Security:** Change the password immediately after first login.
 
 ---
 
-## 📚 Research References
+## Model Assets
 
-This project builds upon the following research:
+Model weights are required for operation. Download and place them in:
 
-- Baevski et al., **wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations** (2020)
-- Kim et al., **VITS: Conditional Variational Autoencoder with Adversarial Learning for End-to-End Text-to-Speech** (2021)
+| Model | Directory |
+|-------|-----------|
+| ASR — Wav2Vec2-XLSR | `asr/model/wav2vec2-xlsr-nepali/final/` |
+| TTS — VITS Nepali | `tts/model/vits_nepali_female_chars/` |
 
 ---
 
-## 🧪 Example API Usage
+## Access Points
 
-### Speech-to-Text
+| Service | URL |
+|---------|-----|
+| Frontend Dashboard | http://localhost (or :5173 in dev) |
+| Backend API Docs | http://localhost/api/docs (proxied) |
+| Health Check | http://localhost/health |
+| Readiness Probe | http://localhost/ready |
+| Telemetry Stream | ws://localhost/ws/telemetry |
+
+
+## User Roles
+
+| Role | Access |
+|------|--------|
+| `super_admin` | Full access + user management |
+| `model_trainer` | Training jobs + model promotion |
+| `researcher` | View models, analytics, logs |
+| `staff` | ASR/TTS usage (`@arclogi.com` emails) |
+| `user` | Public features only |
+
+New signups are auto-assigned `staff` (arclogi emails) or `user` (all others). Roles and activation status can be changed anytime from **Admin Dashboard → Personnel**.
+
+---
+
+## Features
+
+### ASR — Speech to Text
+Upload an audio file or record directly via microphone on the dashboard. Supports WAV natively; FFmpeg handles WebM and OGG. Results are returned as a transcription job you can poll or view inline.
+
+### TTS — Text to Speech
+Enter Nepali text (up to 2000 characters), select a voice profile, and synthesize. Output can be played in-browser or downloaded as WAV.
+
+### Admin & Observability
+- Live telemetry dashboard: CPU, GPU, VRAM usage via WebSocket
+- Audit log: every admin action recorded with IP, timestamp, and change diff
+- Feature flags: toggle ASR, TTS, rate limiting, IP blocking, and maintenance mode without restarting
+
+### MLOps
+Manage training jobs, promote or discard model versions, and browse the dataset registry — all from the dashboard or via API.
+
+---
+
+## API Reference
+
+All endpoints require a Bearer token. Get one by logging in via `/api/v1/auth/login` and verifying 2FA at `/api/v1/auth/verify-2fa`. Full interactive docs at **http://localhost:8000/api/docs**.
+
+### Auth — [`api/routers/auth.py`](api/routers/auth.py)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/v1/auth/login` | POST | Login — returns 2FA challenge |
+| `/api/v1/auth/verify-2fa` | POST | Verify TOTP — returns access token |
+| `/api/v1/auth/logout` | POST | Revoke token |
+| `/api/v1/auth/heartbeat` | POST | Session keepalive |
+
+### ASR — [`api/routers/asr.py`](api/routers/asr.py) · [`api/services/asr_service.py`](api/services/asr_service.py)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/v1/asr/transcribe` | POST | Submit audio file for transcription |
+| `/api/v1/asr/status/{job_id}` | GET | Poll transcription result |
+
+### TTS — [`api/routers/tts.py`](api/routers/tts.py)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/v1/tts/synthesize` | POST | Submit Nepali text for synthesis |
+| `/api/v1/tts/status/{job_id}` | GET | Poll and download synthesized audio |
+
+### Admin — [`api/routers/admin.py`](api/routers/admin.py)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/v1/admin/users` | GET | List all users |
+| `/api/v1/admin/users/{id}/toggle` | POST | Activate or deactivate a user |
+| `/api/v1/admin/users/{id}/role` | POST | Change a user's role |
+| `/api/v1/admin/settings` | GET | View system settings |
+| `/api/v1/admin/settings/update` | POST | Update a setting or feature flag |
+| `/api/v1/admin/analytics` | GET | System usage analytics |
+| `/api/v1/admin/audit-logs` | GET | Admin action audit trail |
+| `/api/v1/admin/blocked-ips` | GET/POST | View or manage blocked IPs |
+
+### MLOps — [`api/routers/training.py`](api/routers/training.py) · [`api/routers/mlops.py`](api/routers/mlops.py)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/v1/training/start` | POST | Start a training job |
+| `/api/v1/training/jobs` | GET | List all training jobs |
+| `/api/v1/training/job/{id}` | GET | Get job details |
+| `/api/v1/mlops/datasets` | GET | List available datasets |
+| `/api/v1/mlops/versions/{type}` | GET | List model versions |
+| `/api/v1/mlops/versions/{id}/action` | POST | Promote or discard a model version |
+| `/api/v1/mlops/logs/{job_id}` | GET | Stream training logs |
+
+### Health & Telemetry — [`api/services/telemetry_service.py`](api/services/telemetry_service.py)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/health` | GET | Full health check (DB, Redis, models) |
+| `/ready` | GET | Model readiness probe |
+| `/ws/telemetry` | WebSocket | Real-time CPU/GPU/VRAM metrics stream |
+
+---
+
+## Codebase Overview
+
+```
+api/
+  main.py                          # Entry point — CORS, WebSocket, router setup
+  routers/                         # Route handlers per domain (auth, asr, tts, admin, mlops)
+  services/asr_service.py          # Model loading and phonetic decoding
+  services/telemetry_service.py    # Hardware metrics broadcast and audit logging
+  celery_worker.py                 # Async task queue for ASR/TTS jobs
+
+web/
+  src/pages/Admin.tsx              # Admin dashboard — live charts, telemetry
+  src/components/VisualElements.tsx # UI components and animations
+  src/utils/logUtils.ts            # Log deduplication and normalization
+
+asr/model/wav2vec2-xlsr-nepali/final/   # ASR weights + vocabulary
+tts/model/vits_nepali_female_chars/     # TTS voice weights
+
+scripts/
+  migrate_db.py                    # Core database migration
+  migrate_training.py              # Training schema migration
+  migrate_mlops.py                 # MLOps schema migration
+```
+
+---
+
+## Configuration
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `SECRET_KEY` | JWT signing key — **change in production** | `arclogi-lab-...` |
+| `ADMIN_PASSWORD` | Initial admin password | `ChangeMeInProduction123!` |
+| `REDIS_URL` | Redis connection string | `redis://localhost:6379/0` |
+| `DEVICE` | ML device: `auto`, `cpu`, `cuda`, or `mps` | `auto` |
+| `ALLOWED_ORIGINS` | Comma-separated CORS origins | `localhost` + `*.arclogi.com` |
+| `DATABASE_PATH` | SQLite database location | `database/arclogi.db` |
+
+---
+
+## Security
+
+- Two-factor authentication (Password + TOTP) is mandatory for all users
+- Role-based access control enforced on all API routes and admin paths
+- Audit log captures every admin action with IP, timestamp, and change diff
+- File uploads validated via magic byte verification
+- Rate limiting and IP blocking configurable live from the Admin Dashboard
+- Swagger docs locked behind Bearer token authentication
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---------|-----|
+| Can't log in | Check `.env` password; see `MANUAL.md` for reset steps |
+| 2FA not working | Reset TOTP secret via admin script in `MANUAL.md` |
+| Redis error | Run `redis-cli ping` — should return `PONG`; start with `redis-server --daemonize yes` |
+| Celery not processing | Restart the Celery worker (Terminal 2 in manual start above) |
+| Model not loading | Verify files exist in `asr/model/` and `tts/model/` — check the download link |
+
+For detailed reset scripts and advanced debugging, see [`MANUAL.md`](MANUAL.md).
+
+---
+
+## Running Tests
 
 ```bash
-curl -X POST http://localhost:8000/asr \
-  -F "audio=@sample.wav"
-```
-
-Response:
-
-```json
-{
-  "transcript": "नेपाल सुन्दर देश हो"
-}
-```
-
-### Text-to-Speech
-
-```bash
-curl -X POST http://localhost:8000/tts \
-  -H "Content-Type: application/json" \
-  -d '{"text": "नेपाल सुन्दर देश हो"}'
+pip install pytest pytest-asyncio pytest-cov httpx
+pytest                  # run all tests
+pytest -m security      # security tests only
+pytest --cov=api        # with coverage report
 ```
 
 ---
 
-## 🤝 Contributing
+## Sharing with Other Developers
 
-We welcome contributions from the community.
-
-Steps to contribute:
-
-1. Fork the repository
-2. Create a new feature branch
-
-```
-git checkout -b feature-name
-```
-
-3. Commit your changes
-
-```
-git commit -m "Add new feature"
-```
-
-4. Push to your fork
-
-```
-git push origin feature-name
-```
-
-5. Open a Pull Request
-
-### Contribution Areas
-
-- Nepali speech datasets
-- Model optimization
-- Frontend improvements
-- Performance benchmarking
-- Documentation improvements
+1. Zip the project — exclude `node_modules` and `__pycache__`
+2. Share model weights via the download link above (too large for git)
+3. Recipient runs `docker-compose up --build`
 
 ---
 
-## 📦 Roadmap
+## Recent Fixes (March 2026)
 
-Planned features:
-
-- Streaming ASR
-- Multi-speaker TTS
-- Voice cloning
-- Mobile SDK
-- Nepali speech dataset marketplace
-- Real-time transcription API
+- **TTS Text Normalization**: Fixed `ValueError` in Nepali text pipeline — now uses `splitlines()` instead of empty-separator split
+- **Worker Resilience**: Celery worker no longer crashes on empty synthesis results
+- **Hot-Swap Reliability**: Model registry warm-up handles edge cases during weight transitions
 
 ---
 
----
-## Dataset links
-- ASR : https://www.openslr.org/54/
-- TTS : https://www.openslr.org/43/
-
-## Remaning Files
-- Drive: https://drive.google.com/drive/folders/1ogJrJxtrUGwdoCSL3w-egUbsBmLxFE0E?usp=sharing
-
----
-
-## ⭐ Support the Project
-
-If you find this project useful:
-
-- ⭐ Star the repository
-- 🐛 Report issues
-- 💡 Suggest features
-- 🤝 Contribute code
-
----
-
-## 📜 License
-
-Distributed under the **MIT License**.
-
-See `LICENSE` for more information.
+*© 2026 Arclogi Neural Infrastructure*
