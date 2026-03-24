@@ -1,4 +1,4 @@
-# ArclogiLab User Manual
+# ArclogiLab Detailed User Manual
 
 ## Complete Guide to Using the Arclogi ASR-TTS Platform
 

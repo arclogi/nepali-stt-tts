@@ -107,7 +107,7 @@ class VITSProvider(TTSProvider):
             return {"audio_content": None, "latency_ms": 0, "error": "Invalid text or model unloaded."}
 
         try:
-            wav = self.synthesizer.tts(sanitized_text)
+            wav = self.synthesizer.tts(sanitized_text, split_sentences=False)
             wav = np.array(wav).astype(np.float32)
             sr = self.synthesizer.output_sample_rate
 
@@ -139,7 +139,9 @@ class VITSProvider(TTSProvider):
                 wav = np.tanh(wav * 1.1) 
 
                 if voice == "Deep-Voice-v2":
-                    wav = librosa.effects.pitch_shift(y=wav, sr=sr, n_steps=-4.0, res_type='soxr_vhq')
+                    # Ensure array is contiguous and float32 for librosa
+                    wav_cont = np.ascontiguousarray(wav, dtype=np.float32)
+                    wav = librosa.effects.pitch_shift(y=wav_cont, sr=sr, n_steps=-4.0, res_type='soxr_vhq')
                 
                 wav = wav * 0.9 
             
