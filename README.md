@@ -12,34 +12,57 @@ Nepali Speech Recognition (ASR) and Text-to-Speech (TTS) platform built with Fas
 - Node.js 18+
 - Redis
 - FFmpeg
+- SQ Lite
 - Apple Silicon (MPS) or NVIDIA GPU (CUDA) for best performance
 
 ---
 
 ## Quick Start
 
+If docker is available then with Docker: `docker-compose up --build` in 
+
 ```bash
-# 1. Configure environment
+# Configure environment (for first time this step can be skipped and used the already set admin password later change in production)
 cp .env.example .env
 # ⚠️ Set SECRET_KEY and ADMIN_PASSWORD in .env before running
 
-# 2. Install Python deps
+---
+
+## First Login
+
+Use the credentials below to access the admin panel for the first time.
+
+| Field | Value |
+|-------|-------|
+| Admin ID | `admin@arclogi.com` |
+| Password | `ChangeMeInProduction123!` |
+| 2FA / TOTP Secret | `JBSWY3DPEHPK3PXP` |
+
+**Setting up 2FA:**
+1. Open Google Authenticator → Add account → Enter setup key
+2. Enter the TOTP Secret above as the key
+3. Use the generated 6-digit code to complete login
+
+> ⚠️ Change the password immediately after first login. Update `ADMIN_PASSWORD` in `.env` to match.
+
+---
+
+# 1. Install Python deps
 conda create -n ASR python=3.10 -y && conda activate ASR
 pip install -r requirements.txt
 
-# 3. Install frontend deps
+# 2. Install frontend deps
 cd web && npm install && cd ..
 
-# 4. Run database migrations
+# 3. Run database migrations as needed
 python scripts/migrate_db.py
 python scripts/migrate_training.py
 python scripts/migrate_mlops.py
 
-# 5. Start everything
+# 4. Start everything at once for debugging without composing
 ./run.sh
 ```
 
-Or with Docker: `docker-compose up --build`
 
 ### Manual Start (Debug Mode)
 
@@ -83,26 +106,6 @@ Model weights are too large for git. Download and place them in the correct dire
 | Health Check | http://localhost:8000/health |
 | Readiness Probe | http://localhost:8000/ready |
 
----
-
-## First Login
-
-Use the credentials below to access the admin panel for the first time.
-
-| Field | Value |
-|-------|-------|
-| Admin ID | `admin@arclogi.com` |
-| Password | `ChangeMeInProduction123!` |
-| 2FA / TOTP Secret | `JBSWY3DPEHPK3PXP` |
-
-**Setting up 2FA:**
-1. Open Google Authenticator → Add account → Enter setup key
-2. Enter the TOTP Secret above as the key
-3. Use the generated 6-digit code to complete login
-
-> ⚠️ Change the password immediately after first login. Update `ADMIN_PASSWORD` in `.env` to match.
-
----
 
 ## User Roles
 
