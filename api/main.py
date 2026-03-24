@@ -254,44 +254,17 @@ async def websocket_endpoint(websocket: WebSocket):
         logger.error(f"WebSocket error: {e}")
         await telemetry_service.disconnect(websocket)
 
-# --- Standard Routes ---
-
-
 @app.get("/health", tags=["Health"], include_in_schema=False)
 async def health_check():
     """
     Health check endpoint for container orchestration.
-    Returns 200 OK if all critical services are operational.
+    Returns 200 OK if the process is alive.
     """
-    health_status = {
+    return {
         "status": "healthy",
         "timestamp": time.time(),
-        "checks": {}
+        "version": settings.API_VERSION
     }
-
-    # Check database
-    try:
-        with get_db_connection() as conn:
-            conn.execute("SELECT 1")
-        health_status["checks"]["database"] = "ok"
-    except Exception as e:
-        health_status["checks"]["database"] = f"error: {str(e)}"
-        health_status["status"] = "unhealthy"
-
-    # Check Redis
-    try:
-        redis_client_obj = redis.from_url(settings.REDIS_URL)
-        redis_client_obj.ping()
-        health_status["checks"]["redis"] = "ok"
-    except Exception as e:
-        health_status["checks"]["redis"] = f"error: {str(e)}"
-        health_status["status"] = "degraded"
-
-    # Check model status (non-blocking)
-    health_status["checks"]["asr_model"] = "loaded" if asr_service.model else "not_loaded"
-    health_status["checks"]["tts_model"] = "loaded" if tts_service.synthesizer else "not_loaded"
-
-    return health_status
 
 
 @app.get("/ready", tags=["Health"], include_in_schema=False)
@@ -300,10 +273,38 @@ async def readiness_check():
     Readiness check - returns 200 only if service can handle requests.
     Models must be loaded for readiness.
     """
-    if asr_service.model is None or tts_service.synthesizer is None:
-        return {"status": "not_ready", "reason": "Models not loaded"}
+    from api.services import asr_service, tts_service
+    checks = {
+        "asr_model": "loaded" if asr_service.model else "not_loaded",
+        "tts_model": "loaded" if tts_service.synthesizer else "not_loaded",
+        "database": "ok",
+        "redis": "ok"
+    }
+    
+    # Check DB
+    try:
+        with get_db_connection() as conn:
+            conn.execute("SELECT 1")
+    except Exception as e:
+        checks["database"] = f"error: {str(e)}"
+        
+    # Check Redis
+    try:
+        redis_client_obj = redis.from_url(settings.REDIS_URL)
+        redis_client_obj.ping()
+    except Exception as e:
+        checks["redis"] = f"error: {str(e)}"
 
-    return {"status": "ready"}
+    is_ready = asr_service.model is not None and tts_service.synthesizer is not None
+    
+    if not is_ready:
+        return Response(
+            content=json.dumps({"status": "not_ready", "checks": checks}),
+            status_code=503,
+            media_type="application/json"
+        )
+
+    return {"status": "ready", "checks": checks}
 
 
 # Router registration with versioning
@@ -342,5 +343,11 @@ async def api_version_redirect(request: Request, call_next):
 
 
 @app.get("/", include_in_schema=False)
-async def root():
+async def root(request: Request):
+    # If we are in production (Docker/Nginx), FRONTEND_URL is http://localhost:80
+    # If the request is coming to the backend port directly, we redirect to frontend.
+    # If we are ALREADY at the frontend (proxied), we shouldn't be hitting this unless it's a direct API call to root.
+    if settings.FRONTEND_URL == "http://localhost:80" or settings.FRONTEND_URL == "/":
+         # In many cases in Docker, we just want to go to the main UI
+         return RedirectResponse(url="/")
     return RedirectResponse(url=settings.FRONTEND_URL)
