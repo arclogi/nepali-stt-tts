@@ -157,12 +157,15 @@ docker-compose up --build
 
 ### Step 7: Access the Application
 
-| Service | URL | Description |
-|---------|-----|-------------|
-| **Frontend** | http://localhost:5173 | Main web interface |
-| **Backend API** | http://localhost:8000 | REST API |
-| **API Docs** | http://localhost:8000/api/docs | Swagger UI |
-| **Health Check** | http://localhost:8000/health | System health |
+In a **Docker** environment, all services are proxied through port 80. In **Manual** mode, the services run on their respective ports.
+
+| Service | Docker/Production | Manual Development |
+|---------|-------------------|--------------------|
+| **Frontend** | http://localhost | http://localhost:5173 |
+| **Backend API** | http://localhost/api/v1 | http://localhost:8000/api/v1 |
+| **API Docs** | http://localhost/api/docs | http://localhost:8000/api/docs |
+| **Health Check** | http://localhost/health | http://localhost:8000/health |
+| **Telemetry** | ws://localhost/ws/telemetry | ws://localhost:8000/ws/telemetry |
 
 ---
 
@@ -171,7 +174,7 @@ docker-compose up --build
 ### First-Time Admin Login
 
 1. **Navigate to the login page:**
-   - Open browser: http://localhost:5173
+   - Open browser: http://localhost (or localhost:5173 in dev)
    - Click "Sign In" or navigate to `/login`
 
 2. **Enter default credentials:**
@@ -1084,6 +1087,19 @@ Get transcription result
   }
 }
 ```
+
+#### POST `/api/v1/asr/export-srt`
+Export Transcription to SRT format
+
+**Request:**
+```json
+{
+  "transcription": "नेपाली पाठ",
+  "duration": 5.0
+}
+```
+
+**Response:** `text/plain` (SRT file download)
 
 ### TTS Endpoints
 
