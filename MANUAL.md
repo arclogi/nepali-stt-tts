@@ -179,7 +179,7 @@ In a **Docker** environment, all services are proxied through port 80. In **Manu
 
 2. **Enter default credentials:**
    - **Email:** `admin@arclogi.com`
-   - **Password:** The value you set in `.env` (default: `ChangeMeInProduction123!`)
+   - **Password:** The value you set in `.env` (default: `arclogi123`)
 
 3. **Complete 2FA Setup (First Login Only):**
 
