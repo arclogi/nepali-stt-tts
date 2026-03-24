@@ -22,11 +22,6 @@ import type {
 } from '../types';
 import clsx from 'clsx';
 
-<<<<<<< Updated upstream
-const API_HOST = window.location.hostname;
-const API_URL = `http://${API_HOST}:8000/api`;
-const WS_URL = `ws://${API_HOST}:8000/ws/telemetry`;
-=======
 interface SidebarItemProps {
   icon: LucideIcon;
   label: string;
@@ -947,7 +942,6 @@ const SystemLogsView = ({ logs }: { logs: SystemLog[] }) => (
         </div>
     </div>
 );
->>>>>>> Stashed changes
 
 const Admin = () => {
   const [activeView, setActiveView] = useState('dashboard');

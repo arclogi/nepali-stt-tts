@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://localhost:6379/0"
 
     # Frontend Settings
-    FRONTEND_URL: str = "http://localhost:5173"
+    FRONTEND_URL: str = "http://localhost:80"
 
     # Google OAuth Settings
     GOOGLE_CLIENT_ID: str = ""

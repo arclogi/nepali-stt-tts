@@ -70,68 +70,8 @@ class ASRService:
                             logger.error(f"Shadow ASR Inference Failed: {e}")
                     threading.Thread(target=shadow_task, daemon=True).start()
 
-<<<<<<< Updated upstream
-            # Path 1: Attempt direct soundfile read (Fast)
-            try:
-                print("ASR: Attempting soundfile read...")
-                speech_array, sr = sf.read(io.BytesIO(audio_bytes))
-                print(f"ASR: Soundfile success. SR={sr}, Shape={speech_array.shape if speech_array is not None else 'None'}")
-            except Exception as e:
-                print(f"ASR: Soundfile failed: {e}")
-                # Path 2: Fallback to librosa via temporary file (Robust for WebM/OGG)
-                print("ASR: Attempting librosa fallback...")
-                fd, path = tempfile.mkstemp(suffix=".tmp")
-                try:
-                    with os.fdopen(fd, 'wb') as tmp:
-                        tmp.write(audio_bytes)
-                    
-                    # Librosa load will use audioread backends if soundfile fails
-                    speech_array, sr = librosa.load(path, sr=16000)
-                    print(f"ASR: Librosa success. SR={sr}")
-                except Exception as le:
-                    print(f"ASR: Librosa failed: {le}")
-                finally:
-                    if os.path.exists(path):
-                        os.remove(path)
-
-            if speech_array is None:
-                raise ValueError("Could not decode audio data. Unsupported format. Note: FFmpeg is missing on this system.")
-
-            # Normalization
-            if len(speech_array.shape) > 1:
-                speech_array = np.mean(speech_array, axis=1)
-
-            # Ensure 16kHz
-            if sr != 16000:
-                print(f"ASR: Resampling from {sr} to 16000")
-                speech_array = librosa.resample(y=speech_array, orig_sr=sr, target_sr=16000)
-            
-            # Prepare input
-            print("ASR: Preparing tensors...")
-            inputs = self.processor(speech_array, sampling_rate=16000, return_tensors="pt", padding=True)
-            input_values = inputs.input_values
-
-            # Inference with Hardware Fallback
-            print(f"ASR: Running inference on {self.device}...")
-            try:
-                with torch.no_grad():
-                    logits = self.model(input_values.to(self.device)).logits
-            except Exception as e:
-                print(f"ASR: Hardware inference failed ({self.device}), falling back to CPU: {e}")
-                with torch.no_grad():
-                    logits = self.model(input_values.to("cpu")).logits
-
-            # Decode
-            predicted_ids = torch.argmax(logits, dim=-1)
-            transcription = self.processor.batch_decode(predicted_ids)[0]
-            
-            latency_ms = int((time.time() - start_time) * 1000)
-            return {"transcription": transcription, "latency_ms": latency_ms}
-            
-=======
             # Execute main inference
             return provider.infer(audio_bytes)
->>>>>>> Stashed changes
         except Exception as e:
             logger.exception(f"ASR EXCEPTION: {str(e)}")
             return {"transcription": f"Internal Engine Error: {str(e)}", "latency_ms": 0}
