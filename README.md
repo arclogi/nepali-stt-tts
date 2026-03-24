@@ -18,6 +18,30 @@ Nepali Speech Recognition (ASR) and Text-to-Speech (TTS) platform built with Fas
 ---
 
 ## Quick Start
+First copy the unavailable folders from onedrive
+
+## Model Assets
+
+Model weights are too large for git. Download and place them in the correct directories before starting.
+
+| Model | Directory |
+|-------|-----------|
+| ASR — Wav2Vec2-XLSR Nepali | `asr/model/wav2vec2-xlsr-nepali/final/` |
+| TTS — VITS Nepali Female | `tts/model/vits_nepali_female_chars/` |
+
+> 📦 **Download:** *(https://arclogi-my.sharepoint.com/:f:/p/kritish_dhital/IgDOLyp-HiHKQ5Upj3RIeP31ARFnqr5Ape1uMC6TmDDkLr4?e=sQ5bBr)*
+
+Use the training datasets if further training is required.
+The files are too large for onedrive as well as git so manual download and extraction is preffered
+
+### Training Datasets
+
+| Engine | Dataset | Link |
+|--------|---------|------|
+| ASR | OpenSLR — Nepali Speech (Resource #54) | https://www.openslr.org/54/ |
+| TTS | OpenSLR — Nepali TTS Data (Resource #43) | https://www.openslr.org/43/ |
+
+---
 
 If docker is available then with Docker: `docker-compose up --build` in 
 
@@ -73,26 +97,6 @@ Terminal 1 → conda activate ASR && uvicorn api.main:app --reload --port 8000
 Terminal 2 → conda activate ASR && celery -A api.celery_worker.celery worker --loglevel=info --concurrency=1
 Terminal 3 → cd web && npm run dev
 ```
-
----
-
-## Model Assets
-
-Model weights are too large for git. Download and place them in the correct directories before starting.
-
-| Model | Directory |
-|-------|-----------|
-| ASR — Wav2Vec2-XLSR Nepali | `asr/model/wav2vec2-xlsr-nepali/final/` |
-| TTS — VITS Nepali Female | `tts/model/vits_nepali_female_chars/` |
-
-> 📦 **Download:** *(add OneDrive / GDrive link here)*
-
-### Training Datasets
-
-| Engine | Dataset | Link |
-|--------|---------|------|
-| ASR | OpenSLR — Nepali Speech (Resource #54) | https://www.openslr.org/54/ |
-| TTS | OpenSLR — Nepali TTS Data (Resource #43) | https://www.openslr.org/43/ |
 
 ---
 
