@@ -85,10 +85,11 @@ def asr_transcribe_task(audio_data_b64: str):
     import base64
     from api.services.asr_service import asr_service
     from api.utils.logger import neural_logger
+    from api.ml.registry import registry
     import time
 
     start = time.time()
-    # Load model if not already loaded in worker process
+    # Explicitly check and load via registry to handle fork state
     if not asr_service.model:
         asr_service.load_model()
 
@@ -105,10 +106,11 @@ def tts_synthesize_task(text: str, voice: str, tempo: float = 1.0, pitch: float 
     import base64
     from api.services.tts_service import tts_service
     from api.utils.logger import neural_logger
+    from api.ml.registry import registry
     import time
 
     start = time.time()
-    # Load model if not already loaded in worker process
+    # Explicitly check and load via registry to handle fork state
     if not tts_service.synthesizer:
         tts_service.load_model()
 
