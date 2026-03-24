@@ -49,7 +49,7 @@ Use the credentials below to access the admin panel (`/admin`) for the first tim
 |-------|-------|
 | Admin ID | `admin@arclogi.com` |
 | Password | `ChangeMeInProduction123!` |
-| 2FA / TOTP Secret | `JBSWY3DPEHPK3PXP` |
+| 2FA / TOTP Secret | `XZN5ELW33UADYALTKFFFTXFAGLELHV5S` |
 
 > ⚠️ **Security:** Change the password immediately after first login.
 
