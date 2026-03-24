@@ -42,13 +42,13 @@ export const FloatingOrbs = () => (
 
 // Faint Neural Node Field: Small glowing dots with thin connecting lines
 export const NeuralNodeField = () => {
-  const [nodes] = React.useState(() => Array.from({ length: 15 }, (_, i) => ({
+  const nodes = React.useMemo(() => Array.from({ length: 15 }, (_, i) => ({
     id: i,
     x: Math.random() * 100,
     y: Math.random() * 100,
     size: Math.random() * 2 + 1,
     duration: 3 + Math.random() * 2
-  })));
+  })), []);
 
   return (
     <div className="fixed inset-0 -z-15 pointer-events-none opacity-[0.15]">
@@ -87,13 +87,13 @@ export const NeuralNodeField = () => {
 
 // Ambient Audio Particle Drift: Floating particles that react to audio activity
 export const AudioParticles = ({ isUserSpeaking = false, isSystemSpeaking = false }: { isUserSpeaking?: boolean, isSystemSpeaking?: boolean }) => {
-  const [particles] = React.useState(() => Array.from({ length: 20 }, (_, i) => ({ 
+  const particles = React.useMemo(() => Array.from({ length: 20 }, (_, i) => ({ 
     id: i,
     initialX: Math.random() * 100,
     durationY: 15 + Math.random() * 10,
     speakX1: Math.random() * 100,
     speakX2: Math.random() * 100 + (Math.random() - 0.5) * 5
-  })));
+  })), []);
 
   return (
     <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
