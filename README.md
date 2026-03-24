@@ -1,104 +1,68 @@
-# Arclogi ASR-TTS Neural Engine
+# Arclogi ASR-TTS Neural Infrastructure
 
-Nepali Speech Recognition (ASR) and Text-to-Speech (TTS) platform built with FastAPI, PyTorch, React, and Celery.
+A professional-grade Nepali Speech Recognition (ASR) and Text-to-Speech (TTS) platform built for scale and accuracy.
 
-> Powered by `Wav2Vec2-XLSR-53` (300M params) for ASR and `VITS` for TTS — both fine-tuned for Nepali.
+> **Production Ready:** Powered by `Wav2Vec2-XLSR-53` (300M params) for ASR and `VITS` for TTS — both fine-tuned for high-fidelity Nepali language processing.
 
 ---
 
 ## Prerequisites
 
-- Python 3.10+ (Conda recommended)
-- Node.js 18+
-- Redis
+- Python 3.10 (Optimized for 3.10.x)
+- Node.js 20+ (Required for Vite 5/6)
+- Redis 6.2+
 - FFmpeg
-- SQ Lite
-- Apple Silicon (MPS) or NVIDIA GPU (CUDA) for best performance
+- SQLite 3
+- Apple Silicon (MPS) or NVIDIA GPU (CUDA) recommended for inference
 
 ---
 
 ## Quick Start
-First copy the unavailable folders from onedrive
-> Onedrive : https://arclogi-my.sharepoint.com/:f:/p/kritish_dhital/IgDOLyp-HiHKQ5Upj3RIeP31ARFnqr5Ape1uMC6TmDDkLr4?e=sQ5bBr)*
 
-## Model Assets
-
-Model weights are too large for git. Download and place them in the correct directories before starting.
-
-| Model | Directory |
-|-------|-----------|
-| ASR — Wav2Vec2-XLSR Nepali | `asr/model/wav2vec2-xlsr-nepali/final/` |
-| TTS — VITS Nepali Female | `tts/model/vits_nepali_female_chars/` |
-
-
-- Use the training datasets if further training is required.
-- The dataaset files are too large for onedrive as well as github so manual download and extraction is preffered.
-
-### Training Datasets
-
-| Engine | Dataset | Link |
-|--------|---------|------|
-| ASR | OpenSLR — Nepali Speech (Resource #54) | https://www.openslr.org/54/ |
-| TTS | OpenSLR — Nepali TTS Data (Resource #43) | https://www.openslr.org/43/ |
-
----
-
-If docker is available then with Docker: `docker-compose up --build` in terminal.
-Conda env is also recommended for composing using Docker.
-
+### Option A: Docker (Recommended)
+If docker is available:
 ```bash
-# 1. Install Python deps
-conda create -n ASR python=3.10 -y && conda activate ASR
-pip install -r requirements.txt
+docker-compose up --build
+```
+The system will automatically initialize databases and start all neural workers.
 
-
-# Configure environment (for first time this step can be skipped and used the already set admin password later change in production)
+### Option B: Local Bootstrap
+1. **Configure Environment:**
+```bash
 cp .env.example .env
-# ⚠️ Set SECRET_KEY and ADMIN_PASSWORD in .env before running
+# ⚠️ Set SECRET_KEY and ADMIN_PASSWORD in .env
+```
+
+2. **Run Bootstrap Script:**
+The script checks for Python 3.10, Node 20+, and Redis before launching services.
+```bash
+bash ./run.sh
+```
 
 ---
 
 ## First Login
 
-Use the credentials below to access the admin panel for the first time without changing the password.
+Use the credentials below to access the admin panel (`/admin`) for the first time.
 
 | Field | Value |
 |-------|-------|
 | Admin ID | `admin@arclogi.com` |
 | Password | `ChangeMeInProduction123!` |
-| 2FA / TOTP Secret | `JBSWY3DPEHPK3PXP` | (use in google authenticator app)
+| 2FA / TOTP Secret | `JBSWY3DPEHPK3PXP` |
 
-**Setting up 2FA:**
-1. Open Google Authenticator → Add account → Enter setup key
-2. Enter the TOTP Secret above as the key
-3. Use the generated 6-digit code to complete login
-
-> ⚠️ Change the password immediately after first login. Update `ADMIN_PASSWORD` in `.env` to match, before deployement in server.
+> ⚠️ **Security:** Change the password immediately after first login.
 
 ---
 
-# 2. Install frontend deps
-cd web && npm install && cd ..
+## Model Assets
 
-# 3. Run database migrations as needed
-python scripts/migrate_db.py
-python scripts/migrate_training.py
-python scripts/migrate_mlops.py
+Model weights are required for operation. Download and place them in:
 
-# 4. Start everything at once for debugging without composing
-./run.sh
-```
-
-
-### Manual Start (Debug Mode)
-
-If you need to run services individually — useful when debugging a specific layer:
-
-```
-Terminal 1 → conda activate ASR && uvicorn api.main:app --reload --port 8000
-Terminal 2 → conda activate ASR && celery -A api.celery_worker.celery worker --loglevel=info --concurrency=1
-Terminal 3 → cd web && npm run dev
-```
+| Model | Directory |
+|-------|-----------|
+| ASR — Wav2Vec2-XLSR | `asr/model/wav2vec2-xlsr-nepali/final/` |
+| TTS — VITS Nepali | `tts/model/vits_nepali_female_chars/` |
 
 ---
 
@@ -106,9 +70,11 @@ Terminal 3 → cd web && npm run dev
 
 | Service | URL |
 |---------|-----|
-| Frontend | http://localhost:5173 |
-| Backend API | http://localhost:8000 |
-| API Docs (Swagger) | http://localhost:8000/api/docs *(requires login)* |
+| Frontend Dashboard | http://localhost (or :5173 in dev) |
+| Backend API Docs | http://localhost/api/docs (proxied) |
+| Health Check | http://localhost/health |
+| Readiness Probe | http://localhost/ready |
+| Telemetry Stream | ws://localhost/ws/telemetry |
 
 
 ## User Roles
@@ -267,6 +233,18 @@ scripts/
 
 For detailed reset scripts and advanced debugging, see [`MANUAL.md`](MANUAL.md).
 
+---
+
+## Running Tests
+
+```bash
+pip install pytest pytest-asyncio pytest-cov httpx
+pytest                  # run all tests
+pytest -m security      # security tests only
+pytest --cov=api        # with coverage report
+```
+
+---
 
 ## Sharing with Other Developers
 

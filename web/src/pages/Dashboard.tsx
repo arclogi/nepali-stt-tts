@@ -106,11 +106,19 @@ const Dashboard = () => {
   };
 
   useEffect(() => {
+    let interval: ReturnType<typeof setInterval> | undefined;
     if (file || isRecording) {
-        setWaveform(Array.from({ length: 40 }, () => Math.random() * 100));
+        const generate = () => Array.from({ length: 40 }, () => Math.random() * 100);
+        setWaveform(generate());
+        if (isRecording) {
+            interval = setInterval(() => setWaveform(generate()), 100);
+        }
     } else {
         setWaveform([]);
     }
+    return () => {
+        if (interval) clearInterval(interval);
+    };
   }, [file, isRecording]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -319,9 +327,12 @@ const Dashboard = () => {
         setIsPlaying(false);
     }
     try {
+      // Ensure we are sending JSON body as expected by the backend contract
       const response = await axios.post(`${API_BASE_URL}/tts/synthesize`, {
         text: ttsText,
-        voice: selectedVoice
+        voice: selectedVoice,
+        tempo: 1.0,
+        pitch: 0.0
       });
       
       if (response.data.job_id) {

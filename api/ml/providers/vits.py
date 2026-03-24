@@ -139,7 +139,9 @@ class VITSProvider(TTSProvider):
                 wav = np.tanh(wav * 1.1) 
 
                 if voice == "Deep-Voice-v2":
-                    wav = librosa.effects.pitch_shift(y=wav, sr=sr, n_steps=-4.0, res_type='soxr_vhq')
+                    # Ensure array is contiguous and float32 for librosa
+                    wav_cont = np.ascontiguousarray(wav, dtype=np.float32)
+                    wav = librosa.effects.pitch_shift(y=wav_cont, sr=sr, n_steps=-4.0, res_type='soxr_vhq')
                 
                 wav = wav * 0.9 
             

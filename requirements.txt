@@ -5,8 +5,8 @@ transformers>=4.35.2,<5.0.0
 TTS>=0.22.0
 librosa>=0.11.0
 soundfile>=0.12.1
-numpy<2.0.0
-pandas>=1.4.0,<2.0.0
+numpy==1.23.5
+pandas==1.5.3
 tqdm>=4.66.0
 
 # API Infrastructure

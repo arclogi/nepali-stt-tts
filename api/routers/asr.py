@@ -5,6 +5,7 @@ from api.celery_worker import asr_transcribe_task
 import logging
 import base64
 import time
+from typing import Optional
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -138,6 +139,34 @@ async def transcribe_audio(request: Request, file: UploadFile = File(...)):
     except Exception as e:
         logger.error(f"ASR Task failed: {e}")
         raise HTTPException(status_code=500, detail="Inference engine unreachable.")
+
+from api.utils.srt_generator import generate_srt
+from pydantic import BaseModel
+
+class ExportSRTRequest(BaseModel):
+    transcription: str
+    duration: Optional[float] = 5.0
+
+@router.post("/export-srt", summary="Export Transcription to SRT")
+async def export_srt(data: ExportSRTRequest):
+    # 0. Check System Governance
+    settings_data = load_system_settings()
+    if not settings_data.get("asr_enabled", True):
+        raise HTTPException(status_code=503, detail="ASR Engine is currently disabled by administrator.")
+
+    if not data.transcription:
+        raise HTTPException(status_code=400, detail="Transcription text is required.")
+    
+    try:
+        srt_content = generate_srt(data.transcription, data.duration)
+        return Response(
+            content=srt_content,
+            media_type="text/plain",
+            headers={"Content-Disposition": "attachment; filename=transcription.srt"}
+        )
+    except Exception as e:
+        logger.error(f"SRT Generation failed: {e}")
+        raise HTTPException(status_code=500, detail="Failed to generate SRT file.")
 
 @router.get("/status/{job_id}")
 async def get_task_status(job_id: str):
