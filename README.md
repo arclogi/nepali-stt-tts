@@ -1,8 +1,8 @@
-# Arclogi ASR-TTS Neural Engine
+# Arclogi ASR-TTS Neural Infrastructure
 
-Nepali Speech Recognition (ASR) and Text-to-Speech (TTS) platform built with FastAPI, PyTorch, React, and Celery.
+A professional-grade Nepali Speech Recognition (ASR) and Text-to-Speech (TTS) platform built for scale and accuracy.
 
-> Powered by `Wav2Vec2-XLSR-53` (300M params) for ASR and `VITS` for TTS — both fine-tuned for Nepali.
+> **Production Ready:** Powered by `Wav2Vec2-XLSR-53` (300M params) for ASR and `VITS` for TTS — both fine-tuned for high-fidelity Nepali language processing.
 
 ---
 
