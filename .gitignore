@@ -4,4 +4,21 @@ venv/
 __pycache__/
 .cache/
 .DS_Store
-.vscode/
+
+# Large ML Models & Data
+asr/model/
+tts/model/
+data/
+datasets/
+database/
+mlflow_data/
+logs/
+
+# Binary blobs
+*.pth
+*.bin
+*.pt
+*.arpa
+*.docx
+*.db*
+*.rdb

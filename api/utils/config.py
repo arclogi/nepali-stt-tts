@@ -12,8 +12,8 @@ class Settings(BaseSettings):
     
     # Security (Defaults for local development, MUST be overridden in production)
     ADMIN_EMAIL: str = "admin@arclogi.com"
-    ADMIN_PASSWORD_HASH: str = "$2b$12$6t6L5j4/mGj/t9yQ7x.T3.Hq1yP0f0f0f0f0f0f0f0f0f0f0f" # Default hash
-    SECRET_KEY: str = "arclogi-lab-neural-secret-key-2026-production"
+    ADMIN_PASSWORD: str = "ChangeMeInProduction123!" # Used for initial seeding only
+    SECRET_KEY: str = "arclogi-lab-neural-secret-key-2026-default-dev"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 480 # 8 hours
 
@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://localhost:6379/0"
 
     # Frontend Settings
-    FRONTEND_URL: str = "http://localhost:5173"
+    FRONTEND_URL: str = "http://localhost:80"
 
     # Google OAuth Settings
     GOOGLE_CLIENT_ID: str = ""

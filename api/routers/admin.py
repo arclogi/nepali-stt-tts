@@ -5,7 +5,7 @@ from api.utils.security import LaboratorySecurity
 from jose import jwt, JWTError
 from slowapi import Limiter
 from slowapi.util import get_remote_address
-from typing import List, Optional
+from typing import List, Optional, Union
 
 router = APIRouter()
 
@@ -54,7 +54,7 @@ def load_system_settings():
         print(f"Settings Load Error: {e}")
         return defaults
 
-def update_setting_in_db(key: str, value: any):
+def update_setting_in_db(key: str, value: Union[str, bool, int, float]):
     with get_db_connection() as conn:
         cursor = conn.cursor()
         val_str = str(value).lower() if isinstance(value, bool) else str(value)
