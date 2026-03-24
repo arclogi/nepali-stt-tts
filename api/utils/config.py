@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     
     # Security (Defaults for local development, MUST be overridden in production)
     ADMIN_EMAIL: str = "admin@arclogi.com"
-    ADMIN_PASSWORD: str = "ChangeMeInProduction123!" # Used for initial seeding only
+    ADMIN_PASSWORD: str = "arclogi123" # Used for initial seeding only
     SECRET_KEY: str = "arclogi-lab-neural-secret-key-2026-default-dev"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 480 # 8 hours
