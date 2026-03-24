@@ -107,7 +107,7 @@ class VITSProvider(TTSProvider):
             return {"audio_content": None, "latency_ms": 0, "error": "Invalid text or model unloaded."}
 
         try:
-            wav = self.synthesizer.tts(sanitized_text)
+            wav = self.synthesizer.tts(sanitized_text, split_sentences=False)
             wav = np.array(wav).astype(np.float32)
             sr = self.synthesizer.output_sample_rate
 
