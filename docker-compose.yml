@@ -18,6 +18,8 @@ services:
       - "./api:/app/api"
       - "./database:/app/database"
       - "./scripts:/app/scripts"
+      - "./asr/model:/app/asr/model"
+      - "./tts/model:/app/tts/model"
     environment:
       - REDIS_URL=redis://redis:6379/0
       - PYTHONPATH=/app
