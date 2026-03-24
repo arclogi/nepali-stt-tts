@@ -271,12 +271,11 @@ async def health_check():
 async def readiness_check():
     """
     Readiness check - returns 200 only if service can handle requests.
-    Models must be loaded for readiness.
+    Models must be registered and active in DB.
     """
-    from api.services import asr_service, tts_service
     checks = {
-        "asr_model": "loaded" if asr_service.model else "not_loaded",
-        "tts_model": "loaded" if tts_service.synthesizer else "not_loaded",
+        "asr_registry": "not_ready",
+        "tts_registry": "not_ready",
         "database": "ok",
         "redis": "ok"
     }
@@ -284,7 +283,12 @@ async def readiness_check():
     # Check DB
     try:
         with get_db_connection() as conn:
-            conn.execute("SELECT 1")
+            # Check for active models in modern registry
+            asr_active = conn.execute("SELECT id FROM model_versions WHERE model_type = 'asr' AND is_active = 1").fetchone()
+            tts_active = conn.execute("SELECT id FROM model_versions WHERE model_type = 'tts' AND is_active = 1").fetchone()
+            
+            checks["asr_registry"] = "ready" if asr_active else "no_active_model"
+            checks["tts_registry"] = "ready" if tts_active else "no_active_model"
     except Exception as e:
         checks["database"] = f"error: {str(e)}"
         
@@ -295,7 +299,7 @@ async def readiness_check():
     except Exception as e:
         checks["redis"] = f"error: {str(e)}"
 
-    is_ready = asr_service.model is not None and tts_service.synthesizer is not None
+    is_ready = checks["asr_registry"] == "ready" and checks["tts_registry"] == "ready" and checks["database"] == "ok" and checks["redis"] == "ok"
     
     if not is_ready:
         return Response(
