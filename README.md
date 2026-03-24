@@ -60,7 +60,7 @@ cp .env.example .env
 
 ## First Login
 
-Use the credentials below to access the admin panel for the first time.
+Use the credentials below to access the admin panel for the first time without changing the password.
 
 | Field | Value |
 |-------|-------|
@@ -73,7 +73,7 @@ Use the credentials below to access the admin panel for the first time.
 2. Enter the TOTP Secret above as the key
 3. Use the generated 6-digit code to complete login
 
-> ⚠️ Change the password immediately after first login. Update `ADMIN_PASSWORD` in `.env` to match.
+> ⚠️ Change the password immediately after first login. Update `ADMIN_PASSWORD` in `.env` to match, before deployement in server.
 
 ---
 
