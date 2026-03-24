@@ -2,6 +2,9 @@ import sqlite3
 import os
 import sys
 
+# Ensure we can import from api
+sys.path.append(os.getcwd())
+
 # Configuration
 DB_PATH = 'database/arclogi.db'
 
