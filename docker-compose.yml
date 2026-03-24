@@ -5,6 +5,24 @@ services:
       - "6380:6379"
     restart: always
 
+  db_migration:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    command: >
+      sh -c "python scripts/migrate_db.py && 
+             python scripts/migrate_training.py && 
+             python scripts/migrate_mlops.py && 
+             python scripts/migrate_mlops_v2.py"
+    volumes:
+      - "./api:/app/api"
+      - "./database:/app/database"
+      - "./scripts:/app/scripts"
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      - redis
+
   backend:
     build:
       context: .
@@ -21,7 +39,8 @@ services:
       - DEVICE=auto
       - REDIS_URL=redis://redis:6379/0
     depends_on:
-      - redis
+      db_migration:
+        condition: service_completed_successfully
     restart: always
 
   asr_worker:
@@ -39,7 +58,8 @@ services:
       - DEVICE=auto
       - REDIS_URL=redis://redis:6379/0
     depends_on:
-      - redis
+      db_migration:
+        condition: service_completed_successfully
     restart: always
 
   tts_worker:
@@ -57,7 +77,8 @@ services:
       - DEVICE=auto
       - REDIS_URL=redis://redis:6379/0
     depends_on:
-      - redis
+      db_migration:
+        condition: service_completed_successfully
     restart: always
 
   training_worker:
@@ -76,7 +97,8 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - MLFLOW_TRACKING_URI=http://mlflow:5000
     depends_on:
-      - redis
+      db_migration:
+        condition: service_completed_successfully
     restart: always
 
   mlflow:
