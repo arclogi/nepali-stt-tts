@@ -241,7 +241,10 @@ class ModelRegistry:
         current_loaded = self.active_models.get(model_type)
         if not current_loaded or getattr(current_loaded, 'model_id', None) != active_db["id"]:
             logger.info(f"Registry: Detected active model change for {model_type}. Loading {active_db['id']}...")
-            self.activate(active_db["id"])
+            try:
+                self.activate(active_db["id"])
+            except Exception as e:
+                logger.error(f"Registry: Critical failure during automatic activation: {e}")
         
         return self.active_models.get(model_type)
 

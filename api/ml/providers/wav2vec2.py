@@ -37,34 +37,54 @@ class Wav2Vec2Provider(ASRProvider):
 
         logger.info(f"Wav2Vec2Provider: Loading model from {model_path} onto {self.device}")
 
-        self.processor = create_processor(vocab_path)
+        # Safety Check: Does the directory even exist?
+        if not os.path.exists(model_path):
+            logger.error(f"Wav2Vec2Provider: Model path {model_path} does not exist. ASR will be disabled.")
+            return
 
-        with warnings.catch_warnings():
-            warnings.filterwarnings("ignore", category=FutureWarning)
-            self.model = Wav2Vec2ForCTC.from_pretrained(
-                model_path,
-                output_hidden_states=False,
-                output_attentions=False
-            ).to(self.device)
-        self.model.eval()
+        try:
+            if os.path.exists(vocab_path):
+                self.processor = create_processor(vocab_path)
+            else:
+                logger.error(f"Wav2Vec2Provider: Vocab file {vocab_path} not found.")
+                return
 
-        # Load Silero VAD
-        self.vad_model, self.vad_utils = torch.hub.load(
-            repo_or_dir='snakers4/silero-vad',
-            model='silero_vad',
-            force_reload=False,
-            verbose=False,
-            trust_repo=True
-        )
+            with warnings.catch_warnings():
+                warnings.filterwarnings("ignore", category=FutureWarning)
+                self.model = Wav2Vec2ForCTC.from_pretrained(
+                    model_path,
+                    output_hidden_states=False,
+                    output_attentions=False
+                ).to(self.device)
+            self.model.eval()
+        except Exception as e:
+            logger.error(f"Wav2Vec2Provider: Failed to load neural weights: {e}")
+            self.model = None
+            return
 
-        if os.path.exists(lm_path):
-            from pyctcdecode import build_ctcdecoder
-            vocab = self.processor.tokenizer.get_vocab()
-            sorted_vocab = sorted(vocab.items(), key=lambda x: x[1])
-            labels = [x[0] for x in sorted_vocab]
-            self.decoder = build_ctcdecoder(
-                labels=labels, kenlm_model_path=lm_path, alpha=0.7, beta=1.5
+        # Load Silero VAD (Separate lifecycle)
+        try:
+            self.vad_model, self.vad_utils = torch.hub.load(
+                repo_or_dir='snakers4/silero-vad',
+                model='silero_vad',
+                force_reload=False,
+                verbose=False,
+                trust_repo=True
             )
+        except Exception as e:
+            logger.warning(f"Wav2Vec2Provider: VAD loading failed (non-critical): {e}")
+
+        if self.processor and os.path.exists(lm_path):
+            try:
+                from pyctcdecode import build_ctcdecoder
+                vocab = self.processor.tokenizer.get_vocab()
+                sorted_vocab = sorted(vocab.items(), key=lambda x: x[1])
+                labels = [x[0] for x in sorted_vocab]
+                self.decoder = build_ctcdecoder(
+                    labels=labels, kenlm_model_path=lm_path, alpha=0.7, beta=1.5
+                )
+            except Exception as e:
+                logger.warning(f"Wav2Vec2Provider: LM decoder init failed: {e}")
 
     def _apply_speech_filter(self, audio: np.ndarray, sr: int) -> np.ndarray:
         from scipy.signal import butter, lfilter
