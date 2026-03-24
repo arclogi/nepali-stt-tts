@@ -1,4 +1,9 @@
 import sqlite3
+import os
+import sys
+
+# Ensure project root is in path
+sys.path.append(os.getcwd())
 
 DB_PATH = 'database/arclogi.db'
 
