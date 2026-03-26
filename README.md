@@ -73,11 +73,10 @@ Place them in:
 
 | Service | URL |
 |---------|-----|
-| Frontend Dashboard | http://localhost (or :5173 in dev) |
-| Backend API Docs | http://localhost/api/docs (proxied) |
+| Frontend Dashboard | http://localhost |
+| Backend API Docs | http://localhost/api/docs  |
 | Health Check | http://localhost/health |
 | Readiness Probe | http://localhost/ready |
-| Telemetry Stream | ws://localhost/ws/telemetry |
 
 
 ## User Roles
