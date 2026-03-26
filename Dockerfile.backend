@@ -4,7 +4,6 @@ FROM python:3.10-slim
 WORKDIR /app
 
 # Step 1: Install build deps and pip requirements, then purge compilers immediately
-# This keeps the image layers as lean as possible
 COPY requirements.txt .
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -29,11 +28,11 @@ RUN useradd -m -u 1000 appuser && \
     mkdir -p /app/api/utils /app/database /app/asr/model /app/tts/model && \
     chown -R appuser:appuser /app
 
-# Copy application code (excluding large models which are volume-mounted)
+# Copy application code (Careful with paths)
 COPY api/ ./api/
 COPY scripts/ ./scripts/
-COPY asr/*.py ./asr/
-COPY tts/*.py ./tts/
+COPY asr/ ./asr/
+COPY tts/ ./tts/
 
 # Final ownership check
 RUN chown -R appuser:appuser /app
