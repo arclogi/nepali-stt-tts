@@ -1,11 +1,9 @@
-# Consolidated single-stage build for 30GB constraint
+# Optimized for 30GB CPU-only VM
 FROM python:3.10-slim
 
 WORKDIR /app
 
-# Step 1: Install build deps and pip requirements, then purge compilers immediately
-COPY requirements.txt .
-
+# Step 1: Install system dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     libsndfile1 \
@@ -17,24 +15,35 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     rustc \
     cargo \
     git \
-    && pip install --no-cache-dir --upgrade pip setuptools wheel \
-    && pip install --no-cache-dir --use-deprecated=legacy-resolver -r requirements.txt \
-    && apt-get purge -y --auto-remove build-essential curl pkg-config rustc cargo git \
     && apt-get clean \
-    && rm -rf /var/lib/apt/lists/* /root/.cache /root/.cargo
+    && rm -rf /var/lib/apt/lists/*
 
-# Setup user and directories
+# Step 2: Install CPU-ONLY Torch and Torchaudio (Huge space saver)
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
+    pip install --no-cache-dir torch>=2.1.0 torchaudio>=2.1.0 --index-url https://download.pytorch.org/whl/cpu
+
+# Step 3: Install remaining requirements (skipping dev/test tools)
+COPY requirements.txt .
+RUN grep -vE "pytest|pytest-asyncio|pytest-cov|httpx" requirements.txt > requirements.prod.txt && \
+    pip install --no-cache-dir --use-deprecated=legacy-resolver -r requirements.prod.txt && \
+    rm requirements.prod.txt
+
+# Step 4: Immediate cleanup of build tools to free space for the final layers
+RUN apt-get purge -y --auto-remove build-essential curl pkg-config rustc cargo git && \
+    apt-get clean && \
+    rm -rf /root/.cache /root/.cargo /tmp/*
+
+# Step 5: Setup user and directories
 RUN useradd -m -u 1000 appuser && \
     mkdir -p /app/api/utils /app/database /app/asr/model /app/tts/model && \
     chown -R appuser:appuser /app
 
-# Copy application code (Careful with paths)
+# Step 6: Copy application code
 COPY api/ ./api/
 COPY scripts/ ./scripts/
 COPY asr/ ./asr/
 COPY tts/ ./tts/
 
-# Final ownership check
 RUN chown -R appuser:appuser /app
 
 ENV PYTHONUNBUFFERED=1
