@@ -50,7 +50,7 @@ def migrate():
         cursor.execute("""
             INSERT INTO model_versions 
             (id, model_type, version_tag, file_path, config_path, is_active, status) 
-            VALUES ('5b6664ca-ea5f-4c47-ace0-4bca3c01334d', 'asr', 'v1.0.0-prod', '/app/asr/model/wav2vec2-xlsr-nepali/final', '/app/asr/model/wav2vec2-xlsr-nepali/final/vocab.json', 1, 'production')
+            VALUES ('5b6664ca-ea5f-4c47-ace0-4bca3c01334d', 'asr', 'v1.0.0-prod', 'asr/model/wav2vec2-xlsr-nepali/final', 'asr/model/wav2vec2-xlsr-nepali/final/vocab.json', 1, 'production')
         """)
         print("Seeded production ASR model version.")
 
@@ -60,7 +60,7 @@ def migrate():
         cursor.execute("""
             INSERT INTO model_versions 
             (id, model_type, version_tag, file_path, config_path, is_active, status) 
-            VALUES ('cf7ad3e6-179e-44ca-a970-bdd783b350ee', 'tts', 'v1.0.0-prod', '/app/tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/best_model.pth', '/app/tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/config.json', 1, 'production')
+            VALUES ('cf7ad3e6-179e-44ca-a970-bdd783b350ee', 'tts', 'v1.0.0-prod', 'tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/best_model.pth', 'tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/config.json', 1, 'production')
         """)
         print("Seeded production TTS model version.")
 
