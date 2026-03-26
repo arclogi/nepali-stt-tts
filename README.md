@@ -26,7 +26,7 @@ docker-compose up --build
 ```
 The system will automatically initialize databases and start all neural workers.
 - For viewing the 2FA token during azure deployment use this code in terminal to check the token if necessary.
-- 
+
 ```bash
 
 sqlite3 /opt/arclogi/app/database/arclogi.db "SELECT totp_secret FROM users WHERE email='admin@arclogi.com';"`
