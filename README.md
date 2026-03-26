@@ -57,8 +57,11 @@ Use the credentials below to access the admin panel (`/admin`) for the first tim
 
 ## Model Assets
 
-Model weights are required for operation. Download and place them in:
+Model weights are required for operation.
 
+Download from: https://arclogi-my.sharepoint.com/:f:/p/kritish_dhital/IgDOLyp-HiHKQ5Upj3RIeP31ARFnqr5Ape1uMC6TmDDkLr4?e=x5DQpx
+
+Place them in:
 | Model | Directory |
 |-------|-----------|
 | ASR — Wav2Vec2-XLSR | `asr/model/wav2vec2-xlsr-nepali/final/` |
@@ -70,11 +73,10 @@ Model weights are required for operation. Download and place them in:
 
 | Service | URL |
 |---------|-----|
-| Frontend Dashboard | http://localhost (or :5173 in dev) |
-| Backend API Docs | http://localhost/api/docs (proxied) |
+| Frontend Dashboard | http://localhost |
+| Backend API Docs | http://localhost/api/docs  |
 | Health Check | http://localhost/health |
 | Readiness Probe | http://localhost/ready |
-| Telemetry Stream | ws://localhost/ws/telemetry |
 
 
 ## User Roles

@@ -25,6 +25,14 @@ class VITSProvider(TTSProvider):
 
         logger.info(f"VITSProvider: Loading model from {model_path} onto {self.device}")
 
+        if not os.path.exists(model_path):
+            logger.error(f"VITSProvider: Model file {model_path} does not exist.")
+            return
+
+        if not os.path.exists(config_path):
+            logger.error(f"VITSProvider: Config file {config_path} does not exist.")
+            return
+
         _original_torch_load = torch.load
 
         def _patched_torch_load(*args, **kwargs):
@@ -42,6 +50,9 @@ class VITSProvider(TTSProvider):
                     tts_config_path=config_path,
                     use_cuda=(self.device.type == "cuda"),
                 )
+        except Exception as e:
+            logger.error(f"VITSProvider: Failed to initialize synthesizer: {e}")
+            self.synthesizer = None
         finally:
             torch.load = _original_torch_load
 
