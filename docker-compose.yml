@@ -5,7 +5,7 @@ services:
       - "6380:6379"
     restart: always
 
-  # Single build service to generate the shared backend image
+  # Shared build configuration for all backend-based services
   backend:
     build:
       context: .
@@ -28,6 +28,9 @@ services:
     restart: always
 
   db_migration:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
     image: nepali-stt-tts-backend:latest
     command: >
       sh -c "python scripts/migrate_db.py && 
@@ -46,6 +49,9 @@ services:
       - redis
 
   asr_worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
     image: nepali-stt-tts-backend:latest
     command: celery -A api.celery_worker.celery worker -Q asr_queue --loglevel=info --concurrency=1
     volumes:
@@ -62,6 +68,9 @@ services:
     restart: always
 
   tts_worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
     image: nepali-stt-tts-backend:latest
     command: celery -A api.celery_worker.celery worker -Q tts_queue --loglevel=info --concurrency=1
     volumes:
@@ -78,6 +87,9 @@ services:
     restart: always
 
   training_worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
     image: nepali-stt-tts-backend:latest
     command: celery -A api.celery_worker.celery worker -Q training_queue,celery --loglevel=info --concurrency=1
     volumes:
