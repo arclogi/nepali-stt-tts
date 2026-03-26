@@ -5,10 +5,30 @@ services:
       - "6380:6379"
     restart: always
 
-  db_migration:
+  # Single build service to generate the shared backend image
+  backend:
     build:
       context: .
       dockerfile: Dockerfile.backend
+    image: nepali-stt-tts-backend:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - "./asr/model:/app/asr/model"
+      - "./tts/model:/app/tts/model"
+      - "./api:/app/api"
+      - "./database:/app/database"
+      - "./datasets:/app/datasets"
+    environment:
+      - DEVICE=auto
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      db_migration:
+        condition: service_completed_successfully
+    restart: always
+
+  db_migration:
+    image: nepali-stt-tts-backend:latest
     command: >
       sh -c "python scripts/migrate_db.py && 
              python scripts/migrate_training.py && 
@@ -22,35 +42,11 @@ services:
       - "./tts/model:/app/tts/model"
     environment:
       - REDIS_URL=redis://redis:6379/0
-      - PYTHONPATH=/app
     depends_on:
       - redis
 
-  backend:
-    build:
-      context: .
-      dockerfile: Dockerfile.backend
-    ports:
-      - "8000:8000"
-    volumes:
-      - "./asr/model:/app/asr/model"
-      - "./tts/model:/app/tts/model"
-      - "./api:/app/api"
-      - "./database:/app/database"
-      - "./datasets:/app/datasets"
-    environment:
-      - DEVICE=auto
-      - REDIS_URL=redis://redis:6379/0
-      - PYTHONPATH=/app
-    depends_on:
-      db_migration:
-        condition: service_completed_successfully
-    restart: always
-
   asr_worker:
-    build:
-      context: .
-      dockerfile: Dockerfile.backend
+    image: nepali-stt-tts-backend:latest
     command: celery -A api.celery_worker.celery worker -Q asr_queue --loglevel=info --concurrency=1
     volumes:
       - "./asr/model:/app/asr/model"
@@ -61,16 +57,12 @@ services:
     environment:
       - DEVICE=auto
       - REDIS_URL=redis://redis:6379/0
-      - PYTHONPATH=/app
     depends_on:
-      db_migration:
-        condition: service_completed_successfully
+      - backend
     restart: always
 
   tts_worker:
-    build:
-      context: .
-      dockerfile: Dockerfile.backend
+    image: nepali-stt-tts-backend:latest
     command: celery -A api.celery_worker.celery worker -Q tts_queue --loglevel=info --concurrency=1
     volumes:
       - "./asr/model:/app/asr/model"
@@ -81,16 +73,12 @@ services:
     environment:
       - DEVICE=auto
       - REDIS_URL=redis://redis:6379/0
-      - PYTHONPATH=/app
     depends_on:
-      db_migration:
-        condition: service_completed_successfully
+      - backend
     restart: always
 
   training_worker:
-    build:
-      context: .
-      dockerfile: Dockerfile.backend
+    image: nepali-stt-tts-backend:latest
     command: celery -A api.celery_worker.celery worker -Q training_queue,celery --loglevel=info --concurrency=1
     volumes:
       - "./asr/model:/app/asr/model"
@@ -101,11 +89,9 @@ services:
     environment:
       - DEVICE=auto
       - REDIS_URL=redis://redis:6379/0
-      - PYTHONPATH=/app
       - MLFLOW_TRACKING_URI=http://mlflow:5000
     depends_on:
-      db_migration:
-        condition: service_completed_successfully
+      - backend
     restart: always
 
   mlflow:
