@@ -5,14 +5,13 @@ import sys
 # Ensure we can import from api
 sys.path.append(os.getcwd())
 
-# Configuration
-DB_PATH = 'database/arclogi.db'
+from api.utils.config import settings
 
 def get_db_connection():
-    return sqlite3.connect(DB_PATH)
+    return sqlite3.connect(settings.DATABASE_PATH)
 
 def migrate_db():
-    print(f"Migrating database at {DB_PATH}...")
+    print(f"Migrating database at {settings.DATABASE_PATH}...")
     conn = get_db_connection()
     cursor = conn.cursor()
 
