@@ -1,46 +1,54 @@
-# Production-grade Neural Backend (Supports CUDA/MPS/CPU)
-# Cache invalidation: 2026-03-24T14:30:00
-FROM python:3.10-slim
+# Stage 1: Build dependencies
+FROM python:3.10-slim AS builder
 
-# Install system-level audio, ML, and build dependencies
 RUN apt-get update && apt-get install -y \
-    ffmpeg \
-    libsndfile1 \
-    espeak-ng \
     build-essential \
     curl \
     pkg-config \
     rustc \
     cargo \
     git \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir --prefix=/install --use-deprecated=legacy-resolver -r requirements.txt
+
+# Stage 2: Final image
+FROM python:3.10-slim
+
+RUN apt-get update && apt-get install -y \
+    ffmpeg \
+    libsndfile1 \
+    espeak-ng \
     tini \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
+
+# Copy installed dependencies from builder
+COPY --from=builder /install /usr/local
 
 # Create a non-privileged user and setup directories
 RUN useradd -m -u 1000 appuser && \
     mkdir -p /app/api/utils /app/database && \
     chown -R appuser:appuser /app
 
-# Optimization: Ensure pip, setuptools, and wheel are current
-RUN pip install --no-cache-dir --upgrade pip setuptools wheel
-
-# Install core neural dependencies
-COPY requirements.txt .
-RUN pip install --no-cache-dir --use-deprecated=legacy-resolver -r requirements.txt
-
 # Copy application code
 COPY api/ ./api/
 COPY asr/ ./asr/
 COPY tts/ ./tts/
+COPY scripts/ ./scripts/
 
-# Final ownership check for persistence directory
-RUN chown -R appuser:appuser /app/api/utils
+# Final ownership check
+RUN chown -R appuser:appuser /app
 
-# Metadata and Optimization
 ENV PYTHONUNBUFFERED=1
 ENV DEVICE=auto 
+ENV PYTHONPATH=/app
 
 USER appuser
 
