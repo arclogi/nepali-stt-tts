@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Menu, X, Github, Twitter, Mail, Phone, MapPin } from 'lucide-react';
 import clsx from 'clsx';
 import { motion, AnimatePresence } from 'framer-motion';
-import { decodeUserFromToken } from '../utils/config';
+import { decodeUserFromToken, DecodedUser } from '../utils/config';
 
 const ArclogiLogo = () => (
     <a href="https://www.arclogi.com/" target="_blank" rel="noopener noreferrer" className="relative flex items-center justify-center h-12 hover:scale-105 transition-transform duration-300">
@@ -25,7 +25,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
   const location = useLocation();
   const token = localStorage.getItem('arclogi_token');
-  const user = React.useMemo(() => token ? decodeUserFromToken(token) : null, [token]);
+  const user = React.useMemo(() => token ? decodeUserFromToken(token) as DecodedUser : null, [token]);
 
   const navLinks = [
     { name: 'Home', path: '/' },
