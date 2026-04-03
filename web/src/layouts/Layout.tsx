@@ -66,19 +66,19 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
               {token ? (
                 <>
                   {user && (
-                    <div className="flex items-center space-x-3 px-4 py-1.5 bg-slate-50 rounded-full border border-slate-100">
-                      {user.picture ? (
-                        <img src={user.picture} alt={user.name} className="w-6 h-6 rounded-full border border-arclogi-primary/20" />
+                    <Link to="/profile" className="flex items-center space-x-3 px-4 py-1.5 bg-slate-50 rounded-full border border-slate-100 hover:bg-slate-100 transition-all group">
+                      {user.profile_picture ? (
+                        <img src={user.profile_picture} alt={user.full_name || user.name} className="w-6 h-6 rounded-full border border-arclogi-primary/20 object-cover" />
                       ) : (
                         <div className="w-6 h-6 rounded-full bg-arclogi-primary/10 flex items-center justify-center text-[10px] font-bold text-arclogi-primary uppercase">
-                          {user.name.charAt(0)}
+                          {(user.full_name || user.name || 'U').charAt(0)}
                         </div>
                       )}
                       <div className="flex flex-col">
-                        <span className="text-[10px] font-bold text-gray-900 leading-none">{user.name}</span>
-                        <span className="text-[8px] font-black text-arclogi-primary uppercase tracking-tighter leading-none mt-0.5">{user.position}</span>
+                        <span className="text-[10px] font-bold text-gray-900 leading-none group-hover:text-arclogi-primary transition-colors">{user.full_name || user.name}</span>
+                        <span className="text-[8px] font-black text-arclogi-primary uppercase tracking-tighter leading-none mt-0.5">{user.position || user.role}</span>
                       </div>
-                    </div>
+                    </Link>
                   )}
                   <Link
                     to="/admin"

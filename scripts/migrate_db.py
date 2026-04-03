@@ -23,6 +23,9 @@ def migrate_db():
             password_hash TEXT NOT NULL,
             role TEXT DEFAULT 'staff',
             is_active BOOLEAN DEFAULT 1,
+            full_name TEXT,
+            bio TEXT,
+            profile_picture TEXT,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             last_login DATETIME,
             totp_secret TEXT
@@ -114,18 +117,14 @@ def migrate_db():
         admin_password = os.environ.get('ADMIN_PASSWORD', 'arclogi123')
         hashed_pw = LaboratorySecurity.hash_password(admin_password)
 
-        # Provision with 2FA secret
-        import base64
-        import random
-        import string
-        admin_secret = "".join(random.choices("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567", k=32))
+        # Provision WITHOUT 2FA secret by default
+        admin_secret = None
 
         cursor.execute('''
             INSERT INTO users (email, password_hash, role, totp_secret, is_active)
             VALUES (?, ?, ?, ?, ?)
         ''', ('admin@arclogi.com', hashed_pw, 'super_admin', admin_secret, 1))
-        print("Seeded default Super Admin.")
-        print(f"ADMIN 2FA MANUAL SECRET: {admin_secret}")
+        print("Seeded default Super Admin (2FA disabled by default).")
         print("⚠️ SECURITY WARNING: Change ADMIN_PASSWORD environment variable in production!")
     
     # Seed default settings
