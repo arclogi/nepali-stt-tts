@@ -1307,7 +1307,7 @@ const Admin = () => {
               </div>
             </div>
             
-            <div className="flex space-x-3 w-full md:w-auto overflow-x-auto no-scrollbar pb-2 md:pb-0">
+            <div className="flex flex-wrap gap-3">
               <div className="bg-white border border-slate-100 p-3 rounded-2xl shadow-sm flex items-center space-x-3 shrink-0">
                 <div className="p-2 bg-slate-50 rounded-lg"><Cpu className="h-4 w-4 text-slate-400" /></div>
                 <div>
