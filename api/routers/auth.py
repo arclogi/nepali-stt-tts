@@ -115,14 +115,14 @@ async def signup(request: Request, data: UserSignup):
         # Determine Role based on domain
         role = 'staff' if data.email.endswith('@arclogi.com') else 'user'
 
-        # Create user with assigned role
+        # Create user with assigned role and profile metadata
         hashed_pw = LaboratorySecurity.hash_password(data.password)
         # 2FA NOT enabled by default
         totp_secret = None
 
         conn.execute(
-            "INSERT INTO users (email, password_hash, role, totp_secret, is_active) VALUES (?, ?, ?, ?, ?)",
-            (data.email, hashed_pw, role, totp_secret, 1)
+            "INSERT INTO users (email, password_hash, role, totp_secret, is_active, full_name, bio, profile_picture) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (data.email, hashed_pw, role, totp_secret, 1, None, None, None)
         )
         conn.commit()
 

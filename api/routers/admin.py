@@ -282,13 +282,12 @@ async def create_user(data: UserCreate, request: Request, user: dict = Depends(g
         hashed_pw = LaboratorySecurity.hash_password(data.password)
         # 2FA NOT enabled by default
         totp_secret = None
-        
+
         conn.execute(
-            "INSERT INTO users (email, password_hash, role, totp_secret, is_active) VALUES (?, ?, ?, ?, 1)",
-            (data.email, hashed_pw, data.role, totp_secret)
+            "INSERT INTO users (email, password_hash, role, totp_secret, is_active, full_name, bio, profile_picture) VALUES (?, ?, ?, ?, 1, ?, ?, ?)",
+            (data.email, hashed_pw, data.role, totp_secret, None, None, None)
         )
         conn.commit()
-        
     save_audit_log_to_db(user["email"], "CREATE_USER", "None", data.email, get_real_ip(request))
     
     return {
