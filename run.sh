@@ -96,11 +96,11 @@ export OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES
 $PYTHON_CMD -m celery -A api.celery_worker.celery worker -Q asr_queue,tts_queue,training_queue,celery --loglevel=info --pool=solo &
 
 echo "🔌 Starting API Gateway..."
-$PYTHON_CMD -m uvicorn api.main:app --host 0.0.0.0 --port 8000 &
+$PYTHON_CMD -m uvicorn api.main:app --host 127.0.0.1 --port 8000 &
 
 echo "🖥️ Starting Command Deck..."
 cd web
-npm run dev -- --host &
+npm run dev &
 
 
 echo "✨ Laboratory is ACTIVE."
