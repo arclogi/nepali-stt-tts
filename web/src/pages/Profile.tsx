@@ -198,6 +198,7 @@ const Profile = () => {
                                         <Camera className="h-3 w-3 text-slate-500" />
                                         <input id="avatar-upload" type="file" className="hidden" accept="image/*" onChange={handlePictureUpload} />
                                     </label>
+
                                 </div>
                                 <h2 className="text-xl font-bold text-gray-900 mb-1">{user?.full_name || "Laboratory Identity"}</h2>
                                 <p className="text-[10px] font-black text-arclogi-primary uppercase tracking-[0.2em] mb-6">{user?.role}</p>
