@@ -27,8 +27,10 @@ export function decodeUserFromToken(token: string) {
     const payload = JSON.parse(atob(parts[1]));
     return {
       name: payload.name || payload.email || 'User',
+      full_name: payload.full_name || '',
       email: payload.email || '',
       picture: payload.picture || '',
+      profile_picture: payload.profile_picture || '',
       role: payload.role || 'user',
       position: payload.role || 'user',
       auth_provider: payload.auth_provider || 'local',
