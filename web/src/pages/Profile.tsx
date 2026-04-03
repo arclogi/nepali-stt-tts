@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
+import clsx from 'clsx';
 import { Shield, ShieldCheck, ShieldAlert, Key, Smartphone, Trash2, Loader2, CheckCircle2, User, Mail, Fingerprint, Camera } from 'lucide-react';
 import { PageTransition, MagneticButton, NeuralGrid, FloatingOrbs, NoiseTexture } from '../components/VisualElements';
 import { API_BASE_URL } from '../utils/config';
