@@ -51,6 +51,16 @@ const Signup = () => {
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-1 text-left">Secure Passphrase</label>
                 <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-gray-900 focus:outline-none focus:border-arclogi-primary transition-all font-medium" placeholder="••••••••" />
+                <div className="mt-3 px-2 space-y-1">
+                  <p className="text-[9px] font-bold text-slate-400 uppercase tracking-tight">Security Requirement Checklist:</p>
+                  <ul className="text-[8px] text-slate-400 font-medium list-disc list-inside space-y-0.5">
+                    <li>Minimum 8 characters</li>
+                    <li>At least one uppercase letter (A-Z)</li>
+                    <li>At least one lowercase letter (a-z)</li>
+                    <li>At least one digit (0-9)</li>
+                    <li>One special character (!@#$%^&*, etc.)</li>
+                  </ul>
+                </div>
               </div>
               {error && <div className="text-red-500 text-xs font-bold px-2">{error}</div>}
               <div className="pt-4">

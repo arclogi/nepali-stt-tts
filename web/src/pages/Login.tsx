@@ -127,6 +127,12 @@ const Login = () => {
                           {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
                       </div>
+                      <div className="mt-3 px-2 space-y-1 opacity-60">
+                        <p className="text-[8px] font-bold text-slate-400 uppercase tracking-tight">Access Protocol Requirement:</p>
+                        <p className="text-[7px] text-slate-400 font-medium tracking-tight leading-relaxed">
+                          Secure keys must maintain 8+ characters, including uppercase, lowercase, digits, and specialized characters.
+                        </p>
+                      </div>
                     </div>
                   </motion.div>
                 ) : (

@@ -259,22 +259,45 @@ class ProfileUpdate(BaseModel):
 
 @router.patch("/me")
 async def update_profile(data: ProfileUpdate, user: dict = Depends(get_current_user)):
-    """Update user profile metadata"""
+    """Update user profile metadata and return updated session token"""
     with get_db_connection() as conn:
         if data.full_name is not None:
             conn.execute("UPDATE users SET full_name = ? WHERE email = ?", (data.full_name, user["email"]))
         if data.bio is not None:
             conn.execute("UPDATE users SET bio = ? WHERE email = ?", (data.bio, user["email"]))
         conn.commit()
-    return {"status": "success", "message": "Profile updated successfully."}
+        
+        # Re-fetch updated user for token generation
+        updated_user = conn.execute("SELECT * FROM users WHERE email = ?", (user["email"],)).fetchone()
+        updated_user = dict(updated_user)
+
+    # Issue New Session Token
+    expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    new_token = jwt.encode(
+        {
+            "sub": updated_user["email"], 
+            "role": updated_user["role"], 
+            "full_name": updated_user.get("full_name"),
+            "profile_picture": updated_user.get("profile_picture"),
+            "exp": expire
+        }, 
+        settings.SECRET_KEY, 
+        algorithm=settings.ALGORITHM
+    )
+
+    return {
+        "status": "success", 
+        "message": "Profile updated successfully.",
+        "access_token": new_token
+    }
 
 @router.post("/me/picture")
 async def update_profile_picture(request: Request, user: dict = Depends(get_current_user)):
-    """Upload and set profile picture as base64 string"""
+    """Upload and set profile picture, returning updated session token"""
     import json
     try:
         body = await request.json()
-        picture_b64 = body.get("picture") # Expects data:image/...;base64,...
+        picture_b64 = body.get("picture")
         
         if not picture_b64:
             raise HTTPException(status_code=400, detail="No image data provided")
@@ -283,7 +306,29 @@ async def update_profile_picture(request: Request, user: dict = Depends(get_curr
             conn.execute("UPDATE users SET profile_picture = ? WHERE email = ?", (picture_b64, user["email"]))
             conn.commit()
             
-        return {"status": "success", "message": "Neural avatar synchronized."}
+            # Re-fetch for token
+            updated_user = conn.execute("SELECT * FROM users WHERE email = ?", (user["email"],)).fetchone()
+            updated_user = dict(updated_user)
+
+        # Issue New Session Token
+        expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+        new_token = jwt.encode(
+            {
+                "sub": updated_user["email"], 
+                "role": updated_user["role"], 
+                "full_name": updated_user.get("full_name"),
+                "profile_picture": updated_user.get("profile_picture"),
+                "exp": expire
+            }, 
+            settings.SECRET_KEY, 
+            algorithm=settings.ALGORITHM
+        )
+            
+        return {
+            "status": "success", 
+            "message": "Neural avatar synchronized.",
+            "access_token": new_token
+        }
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Image synchronization failure: {str(e)}")
 

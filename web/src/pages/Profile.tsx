@@ -55,12 +55,17 @@ const Profile = () => {
         setSuccess(null);
         try {
             const token = localStorage.getItem('arclogi_token');
-            await axios.patch(`${API_BASE_URL}/auth/me`, {
+            const res = await axios.patch(`${API_BASE_URL}/auth/me`, {
                 full_name: fullName,
                 bio: bio
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
+            
+            if (res.data.access_token) {
+                localStorage.setItem('arclogi_token', res.data.access_token);
+            }
+            
             setSuccess("Identity profile updated.");
             fetchProfile();
         } catch (err) {
@@ -85,11 +90,16 @@ const Profile = () => {
             setIsUpdating(true);
             try {
                 const token = localStorage.getItem('arclogi_token');
-                await axios.post(`${API_BASE_URL}/auth/me/picture`, {
+                const res = await axios.post(`${API_BASE_URL}/auth/me/picture`, {
                     picture: base64String
                 }, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
+                
+                if (res.data.access_token) {
+                    localStorage.setItem('arclogi_token', res.data.access_token);
+                }
+                
                 setSuccess("Neural avatar synchronized.");
                 fetchProfile();
             } catch (err) {
