@@ -237,7 +237,7 @@ async def update_settings(update: SettingsUpdate, request: Request, user: dict =
 @router.get("/users", dependencies=[Depends(check_role(["super_admin", "researcher"]))])
 async def get_all_users():
     with get_db_connection() as conn:
-        users = conn.execute("SELECT id, email, role, is_active, created_at FROM users").fetchall()
+        users = conn.execute("SELECT id, email, role, is_active, auth_provider, full_name, created_at FROM users").fetchall()
     return [dict(u) for u in users]
 
 @router.post("/users/{user_id}/toggle", dependencies=[Depends(check_role(["super_admin", "researcher"]))])
