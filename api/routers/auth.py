@@ -70,11 +70,21 @@ async def login(request: Request, data: UserLogin):
         raise HTTPException(status_code=401, detail="Invalid laboratory credentials")
 
     if LaboratorySecurity.verify_password(data.password, user["password_hash"]):
-        # Do not issue token yet, require 2FA
-        return {
-            "status": "pending_2fa",
-            "message": "Step 1 verified. Provide 2FA token."
-        }
+        # Check if 2FA is enabled for this user
+        if user["totp_secret"]:
+            return {
+                "status": "pending_2fa",
+                "message": "Step 1 verified. Provide 2FA token."
+            }
+        
+        # Bypass 2FA if not established
+        expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+        token = jwt.encode(
+            {"sub": user["email"], "role": user["role"], "exp": expire}, 
+            settings.SECRET_KEY, 
+            algorithm=settings.ALGORITHM
+        )
+        return {"status": "success", "access_token": token, "role": user["role"]}
 
     raise HTTPException(status_code=401, detail="Invalid laboratory credentials")
 
@@ -100,8 +110,8 @@ async def signup(request: Request, data: UserSignup):
 
         # Create user with assigned role
         hashed_pw = LaboratorySecurity.hash_password(data.password)
-        # Generate 2FA Secret
-        totp_secret = pyotp.random_base32()
+        # 2FA NOT enabled by default
+        totp_secret = None
 
         conn.execute(
             "INSERT INTO users (email, password_hash, role, totp_secret, is_active) VALUES (?, ?, ?, ?, ?)",
@@ -109,21 +119,60 @@ async def signup(request: Request, data: UserSignup):
         )
         conn.commit()
 
-    # Generate QR Code for 2FA (outside DB transaction)
-    totp_uri = pyotp.totp.TOTP(totp_secret).provisioning_uri(name=data.email, issuer_name="ArcLogi Lab")
+    save_audit_log_to_db("system", "USER_SIGNUP", "None", data.email, get_real_ip(request))
+
+    return {
+        "status": "success",
+        "message": "Identity established. Welcome to ArcLogi Lab.",
+    }
+
+class Setup2FA(BaseModel):
+    pass
+
+@router.post("/2fa/setup")
+async def setup_2fa(user: dict = Depends(get_current_user)):
+    """Generate a new TOTP secret for the user (not yet saved to DB)"""
+    new_secret = pyotp.random_base32()
+    
+    # Store temporary secret in a way that can be verified in the next step
+    # For simplicity in this stateless architecture, we return it to the client
+    # and they must send it back during verification.
+    
+    totp_uri = pyotp.totp.TOTP(new_secret).provisioning_uri(name=user["email"], issuer_name="ArcLogi Lab")
     img = qrcode.make(totp_uri)
     buffered = io.BytesIO()
     img.save(buffered, format="PNG")
     qr_b64 = base64.b64encode(buffered.getvalue()).decode()
 
-    save_audit_log_to_db("system", "USER_SIGNUP", "None", data.email, get_real_ip(request))
-
     return {
-        "status": "success",
-        "message": "Identity established. Configure 2FA immediately.",
         "qr_code": f"data:image/png;base64,{qr_b64}",
-        "manual_secret": totp_secret
+        "manual_secret": new_secret
     }
+
+class Confirm2FA(BaseModel):
+    secret: str
+    token: str
+
+@router.post("/2fa/confirm")
+async def confirm_2fa(data: Confirm2FA, user: dict = Depends(get_current_user)):
+    """Verify the first token and save the secret to the user record"""
+    totp = pyotp.TOTP(data.secret)
+    if not totp.verify(data.token):
+        raise HTTPException(status_code=401, detail="Invalid verification token")
+    
+    with get_db_connection() as conn:
+        conn.execute("UPDATE users SET totp_secret = ? WHERE email = ?", (data.secret, user["email"]))
+        conn.commit()
+    
+    return {"status": "success", "message": "Two-factor authentication established."}
+
+@router.post("/2fa/disable")
+async def disable_2fa(user: dict = Depends(get_current_user)):
+    """Remove 2FA from the user account"""
+    with get_db_connection() as conn:
+        conn.execute("UPDATE users SET totp_secret = NULL WHERE email = ?", (user["email"],))
+        conn.commit()
+    return {"status": "success", "message": "Two-factor authentication disabled."}
 
 @router.post("/verify-2fa")
 @limiter.limit("5/minute")
@@ -179,13 +228,49 @@ async def heartbeat(request: Request):
 
 @router.get("/me")
 async def get_me(user: dict = Depends(get_current_user)):
-    """Return current user identity and role"""
+    """Return current user identity and role with profile details"""
     return {
         "email": user["email"],
         "role": user["role"],
-        "name": user.get("name", ""),
-        "picture": user.get("picture", "")
+        "full_name": user.get("full_name"),
+        "bio": user.get("bio"),
+        "profile_picture": user.get("profile_picture"),
+        "is_2fa_enabled": bool(user.get("totp_secret"))
     }
+
+class ProfileUpdate(BaseModel):
+    full_name: Optional[str] = None
+    bio: Optional[str] = None
+
+@router.patch("/me")
+async def update_profile(data: ProfileUpdate, user: dict = Depends(get_current_user)):
+    """Update user profile metadata"""
+    with get_db_connection() as conn:
+        if data.full_name is not None:
+            conn.execute("UPDATE users SET full_name = ? WHERE email = ?", (data.full_name, user["email"]))
+        if data.bio is not None:
+            conn.execute("UPDATE users SET bio = ? WHERE email = ?", (data.bio, user["email"]))
+        conn.commit()
+    return {"status": "success", "message": "Profile updated successfully."}
+
+@router.post("/me/picture")
+async def update_profile_picture(request: Request, user: dict = Depends(get_current_user)):
+    """Upload and set profile picture as base64 string"""
+    import json
+    try:
+        body = await request.json()
+        picture_b64 = body.get("picture") # Expects data:image/...;base64,...
+        
+        if not picture_b64:
+            raise HTTPException(status_code=400, detail="No image data provided")
+            
+        with get_db_connection() as conn:
+            conn.execute("UPDATE users SET profile_picture = ? WHERE email = ?", (picture_b64, user["email"]))
+            conn.commit()
+            
+        return {"status": "success", "message": "Neural avatar synchronized."}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Image synchronization failure: {str(e)}")
 
 @router.post("/logout")
 async def logout(request: Request):

@@ -172,11 +172,21 @@ async def login(request: Request, data: LoginRequest):
         raise HTTPException(status_code=401, detail="Invalid laboratory credentials")
 
     if LaboratorySecurity.verify_password(data.password, user["password_hash"]):
-        # Always require 2FA for this router's identities
-        return {
-            "status": "pending_2fa",
-            "message": "Step 1 verified. Provide 2FA token."
-        }
+        # Check if 2FA is enabled
+        if user["totp_secret"]:
+            return {
+                "status": "pending_2fa",
+                "message": "Step 1 verified. Provide 2FA token."
+            }
+        
+        # Bypass 2FA if not established
+        expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+        token = jwt.encode(
+            {"sub": user["email"], "role": user["role"], "exp": expire}, 
+            settings.SECRET_KEY, 
+            algorithm=settings.ALGORITHM
+        )
+        return {"status": "success", "access_token": token, "role": user["role"]}
 
     raise HTTPException(status_code=401, detail="Invalid laboratory credentials")
 
@@ -257,10 +267,6 @@ async def change_user_role(user_id: int, role: str, request: Request, user: dict
 @router.post("/users", dependencies=[Depends(check_role(["super_admin", "researcher"]))])
 async def create_user(data: UserCreate, request: Request, user: dict = Depends(get_current_user)):
     from api.utils.security import LaboratorySecurity
-    import pyotp
-    import qrcode
-    import io
-    import base64
     
     with get_db_connection() as conn:
         existing = conn.execute("SELECT id FROM users WHERE email = ?", (data.email,)).fetchone()
@@ -268,7 +274,8 @@ async def create_user(data: UserCreate, request: Request, user: dict = Depends(g
             raise HTTPException(status_code=400, detail="Identity already exists in registry.")
             
         hashed_pw = LaboratorySecurity.hash_password(data.password)
-        totp_secret = pyotp.random_base32()
+        # 2FA NOT enabled by default
+        totp_secret = None
         
         conn.execute(
             "INSERT INTO users (email, password_hash, role, totp_secret, is_active) VALUES (?, ?, ?, ?, 1)",
@@ -276,20 +283,11 @@ async def create_user(data: UserCreate, request: Request, user: dict = Depends(g
         )
         conn.commit()
         
-    # Generate QR Code for 2FA
-    totp_uri = pyotp.totp.TOTP(totp_secret).provisioning_uri(name=data.email, issuer_name="ArcLogi Lab")
-    img = qrcode.make(totp_uri)
-    buffered = io.BytesIO()
-    img.save(buffered, format="PNG")
-    qr_b64 = base64.b64encode(buffered.getvalue()).decode()
-
     save_audit_log_to_db(user["email"], "CREATE_USER", "None", data.email, get_real_ip(request))
     
     return {
         "status": "success", 
-        "message": f"Identity {data.email} established.",
-        "qr_code": f"data:image/png;base64,{qr_b64}",
-        "manual_secret": totp_secret
+        "message": f"Identity {data.email} established. 2FA is disabled by default."
     }
 
 @router.delete("/users/{user_id}", dependencies=[Depends(check_role(["super_admin", "researcher"]))])
