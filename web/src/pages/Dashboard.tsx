@@ -474,11 +474,11 @@ const Dashboard = () => {
                             settings && !settings.asr_enabled ? (
                                 <MaintenanceView key="asr-m" type="ASR" />
                             ) : (
-                                <motion.div key="asr" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-8">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <motion.div key="asr" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-6 md:space-y-8">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                                         <div className="relative">
                                             <input type="file" accept="audio/*" onChange={handleFileChange} className="hidden" id="audio-upload" />
-                                            <label htmlFor="audio-upload" className="relative flex flex-col h-48 items-center justify-center border-2 border-dashed border-slate-200 rounded-[2.5rem] p-6 cursor-pointer overflow-hidden transition-all hover:bg-slate-50 hover:border-arclogi-primary/30">
+                                            <label htmlFor="audio-upload" className="relative flex flex-col h-40 md:h-48 items-center justify-center border-2 border-dashed border-slate-200 rounded-[2rem] md:rounded-[2.5rem] p-4 md:p-6 cursor-pointer overflow-hidden transition-all hover:bg-slate-50 hover:border-arclogi-primary/30">
                                                 <div className="absolute inset-0 opacity-[0.03] flex items-center justify-center space-x-1 px-12 pointer-events-none">
                                                     {waveform.map((h, i) => (
                                                         <motion.div key={i} animate={{ height: `${h}%` }} className="w-1 bg-arclogi-primary rounded-full" />
@@ -498,7 +498,7 @@ const Dashboard = () => {
                                             <button 
                                                 onClick={isRecording ? stopRecording : startRecording}
                                                 className={clsx(
-                                                    "relative flex flex-col h-48 w-full items-center justify-center border-2 border-dashed rounded-[2.5rem] p-6 transition-all overflow-hidden",
+                                                    "relative flex flex-col h-40 md:h-48 w-full items-center justify-center border-2 border-dashed rounded-[2rem] md:rounded-[2.5rem] p-4 md:p-6 transition-all overflow-hidden",
                                                     isRecording ? "border-red-400 bg-red-50/30" : "border-slate-200 hover:bg-slate-50 hover:border-arclogi-secondary/30"
                                                 )}
                                             >

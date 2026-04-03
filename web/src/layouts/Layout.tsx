@@ -112,9 +112,17 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
               )}
             </div>
 
-            <div className="md:hidden flex items-center">
-              <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="text-gray-500 hover:text-gray-900">
-                {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            <div className="md:hidden flex items-center space-x-2">
+              {!token && (
+                <Link
+                  to="/login"
+                  className="px-4 py-1.5 rounded-full bg-gray-900 text-white text-[10px] font-bold uppercase tracking-widest hover:bg-arclogi-primary transition-all active:scale-95"
+                >
+                  Sign In
+                </Link>
+              )}
+              <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="p-2 text-gray-500 hover:text-gray-900 bg-slate-50 rounded-xl border border-slate-100">
+                {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
             </div>
           </div>
@@ -139,6 +147,13 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
                 ))}
                 {localStorage.getItem('arclogi_token') ? (
                   <div className="pt-6 border-t border-gray-100 space-y-4">
+                    <Link 
+                      to="/profile" 
+                      onClick={() => setIsMenuOpen(false)} 
+                      className="block w-full py-5 bg-slate-50 text-gray-900 text-center font-bold rounded-2xl border border-slate-100"
+                    >
+                      My Profile
+                    </Link>
                     <Link 
                       to="/admin" 
                       onClick={() => setIsMenuOpen(false)} 

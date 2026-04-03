@@ -187,14 +187,14 @@ const Profile = () => {
                 <FloatingOrbs />
                 <NoiseTexture />
 
-                <div className="max-w-4xl mx-auto relative z-10">
-                    <div className="grid md:grid-cols-12 gap-8">
+                <div className="max-w-4xl mx-auto relative z-10 px-2 md:px-0">
+                    <div className="grid md:grid-cols-12 gap-6 md:gap-8">
                         {/* Profile Info */}
                         <div className="md:col-span-4 space-y-6">
                             <motion.div 
                                 initial={{ opacity: 0, x: -20 }}
                                 animate={{ opacity: 1, x: 0 }}
-                                className="bg-white border border-slate-200 rounded-[2.5rem] p-8 shadow-sm text-center relative group"
+                                className="bg-white border border-slate-200 rounded-[2rem] md:rounded-[2.5rem] p-6 md:p-8 shadow-sm text-center relative group"
                             >
                                 <div className="relative inline-block mx-auto mb-6">
                                     <div className="w-24 h-24 bg-arclogi-primary/10 rounded-full flex items-center justify-center border-4 border-white shadow-lg overflow-hidden">
@@ -233,16 +233,16 @@ const Profile = () => {
                         </div>
 
                         {/* Security Management & Info */}
-                        <div className="md:col-span-8 space-y-6">
+                        <div className="md:col-span-8 space-y-4 md:space-y-6">
                             <motion.div 
                                 initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
-                                className="bg-white border border-slate-200 rounded-[2.5rem] p-10 shadow-xl"
+                                className="bg-white border border-slate-200 rounded-[2rem] md:rounded-[2.5rem] p-6 md:p-10 shadow-xl"
                             >
-                                <div className="flex items-center justify-between mb-8">
+                                <div className="flex items-center justify-between mb-6 md:mb-8">
                                     <div>
-                                        <h1 className="text-3xl font-black text-gray-900 uppercase italic tracking-tighter">Identity Metadata</h1>
-                                        <p className="text-slate-500 font-medium text-xs mt-1">Configure your laboratory presence.</p>
+                                        <h1 className="text-2xl md:text-3xl font-black text-gray-900 uppercase italic tracking-tighter">Identity Metadata</h1>
+                                        <p className="text-slate-500 font-medium text-[10px] md:text-xs mt-1">Configure your laboratory presence.</p>
                                     </div>
                                 </div>
 
