@@ -219,7 +219,7 @@ scripts/
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `SECRET_KEY` | JWT signing key — **change in production** | `arclogi-lab-...` |
-| `ADMIN_PASSWORD` | Initial admin password | `ChangeMeInProduction123!` |
+| `ADMIN_PASSWORD` | Initial admin password | `arclogi123` |
 | `REDIS_URL` | Redis connection string | `redis://localhost:6379/0` |
 | `DEVICE` | ML device: `auto`, `cpu`, `cuda`, or `mps` | `auto` |
 | `ALLOWED_ORIGINS` | Comma-separated CORS origins | `localhost` + `*.arclogi.com` |
