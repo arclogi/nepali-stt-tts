@@ -137,7 +137,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
                     {link.name}
                   </Link>
                 ))}
-                {localStorage.getItem('arclogi_token') && (
+                {localStorage.getItem('arclogi_token') ? (
                   <div className="pt-6 border-t border-gray-100 space-y-4">
                     <Link 
                       to="/admin" 
@@ -147,11 +147,28 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
                       Command Deck
                     </Link>
                     <button 
-                      onClick={handleSignOut} 
+                      onClick={handleSignOut}
                       className="block w-full py-5 bg-red-50 text-red-600 text-center font-bold rounded-2xl"
                     >
                       Sign Out
                     </button>
+                  </div>
+                ) : (
+                  <div className="pt-6 border-t border-gray-100 space-y-4">
+                    <Link 
+                      to="/signup" 
+                      onClick={() => setIsMenuOpen(false)} 
+                      className="block w-full py-5 border border-gray-200 text-gray-900 text-center font-bold rounded-2xl"
+                    >
+                      Register
+                    </Link>
+                    <Link 
+                      to="/login" 
+                      onClick={() => setIsMenuOpen(false)} 
+                      className="block w-full py-5 bg-gray-900 text-white text-center font-bold rounded-2xl"
+                    >
+                      Sign In
+                    </Link>
                   </div>
                 )}
               </div>
