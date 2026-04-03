@@ -1,17 +1,13 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Loader2, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, Loader2 } from 'lucide-react';
 import { NeuralGrid, NoiseTexture, MagneticButton, PageTransition } from '../components/VisualElements';
 import { API_BASE_URL } from '../utils/config';
 
 const Signup = () => {
-  const [step, setStep] = useState(1); // 1: Info, 2: 2FA Setup
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [qrCode, setQrCode] = useState('');
-  const [manualSecret, setManualSecret] = useState('');
-  const [totpToken, setTotpToken] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
