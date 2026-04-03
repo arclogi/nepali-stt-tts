@@ -7,7 +7,7 @@ WORKDIR /app
 ENV PIP_DEFAULT_TIMEOUT=1000
 ENV CARGO_NET_GIT_FETCH_WITH_CLI=true
 
-# Install build-only dependencies (Installing Rust via rustup for latest version)
+# Install build-only dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential curl pkg-config ca-certificates git \
     && curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y \
@@ -15,15 +15,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 ENV PATH="/root/.cargo/bin:${PATH}"
 
-RUN pip install --no-cache-dir --upgrade pip setuptools wheel packaging uvloop watchfiles
+# Install ALL packages into /install prefix to ensure they are copied to stage 2
+RUN pip install --no-cache-dir --upgrade --prefix=/install pip setuptools wheel packaging typing-extensions uvloop watchfiles
 
-# Pre-install heavy ML binaries to separate layers
+# Pre-install heavy ML binaries
 RUN pip install --no-cache-dir --prefix=/install torch>=2.1.0 torchaudio>=2.1.0 --index-url https://download.pytorch.org/whl/cpu
 
-# Install TTS and its complex dependencies (including explicit packaging for runtime)
+# Install application requirements
 COPY requirements.txt .
 RUN grep -vE "pytest|pytest-asyncio|pytest-cov|httpx" requirements.txt > requirements.prod.txt && \
-    pip install --no-cache-dir --prefix=/install --use-deprecated=legacy-resolver -r requirements.prod.txt packaging uvloop watchfiles
+    pip install --no-cache-dir --prefix=/install --use-deprecated=legacy-resolver -r requirements.prod.txt
 
 # STAGE 2: Production Runtime
 FROM python:3.10-slim-bookworm
@@ -35,7 +36,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg libsndfile1 espeak-ng tini \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Copy ONLY the installed site-packages from the builder
+# Copy the entire /install directory to /usr/local
 COPY --from=builder /install /usr/local
 
 # Create non-privileged user
