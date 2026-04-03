@@ -89,14 +89,19 @@ trap cleanup SIGINT SIGTERM
 
 echo "🧠 Launching Neural Workers (ASR, TTS, Training)..."
 export REDIS_URL="redis://localhost:6379/0"
-$PYTHON_CMD -m celery -A api.celery_worker.celery worker -Q asr_queue,tts_queue,training_queue,celery --loglevel=info --concurrency=2 &
+export DEVICE="mps" # Force MPS for local MacBook speed
+# CRITICAL: Fix for macOS Segmentation Faults (SIGSEGV)
+export OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES
+
+$PYTHON_CMD -m celery -A api.celery_worker.celery worker -Q asr_queue,tts_queue,training_queue,celery --loglevel=info --pool=solo &
 
 echo "🔌 Starting API Gateway..."
-$PYTHON_CMD -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --log-level info &
+$PYTHON_CMD -m uvicorn api.main:app --host 0.0.0.0 --port 8000 &
 
 echo "🖥️ Starting Command Deck..."
 cd web
-npm run dev &
+npm run dev -- --host &
+
 
 echo "✨ Laboratory is ACTIVE."
 echo "   - Gateway: http://localhost:8000"
