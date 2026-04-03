@@ -44,13 +44,13 @@ const Login = () => {
         } else {
           localStorage.setItem('arclogi_token', res.data.access_token);
           localStorage.setItem('arclogi_role', res.data.role);
-          navigate('/dashboard');
+          navigate('/admin');
         }
       } else if (mode === '2fa_verify') {
         const res = await axios.post(`${API_BASE_URL}/auth/verify-2fa`, { email, token: totpToken });
         localStorage.setItem('arclogi_token', res.data.access_token);
         localStorage.setItem('arclogi_role', res.data.role);
-        navigate('/dashboard');
+        navigate('/admin');
       }
     } catch (err) {
       if (axios.isAxiosError(err)) {
