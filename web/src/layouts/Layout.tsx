@@ -95,12 +95,20 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
                   </button>
                 </>
               ) : (
-                <Link
-                  to="/login"
-                  className="ml-6 px-6 py-2 rounded-full bg-gray-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-arclogi-primary transition-all active:scale-95"
-                >
-                  Sign In
-                </Link>
+                <div className="flex items-center space-x-3 ml-6">
+                  <Link
+                    to="/signup"
+                    className="px-6 py-2 rounded-full border border-gray-200 text-gray-900 text-xs font-bold uppercase tracking-widest hover:bg-slate-50 transition-all active:scale-95"
+                  >
+                    Register
+                  </Link>
+                  <Link
+                    to="/login"
+                    className="px-6 py-2 rounded-full bg-gray-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-arclogi-primary transition-all active:scale-95"
+                  >
+                    Sign In
+                  </Link>
+                </div>
               )}
             </div>
 
