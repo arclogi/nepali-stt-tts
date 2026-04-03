@@ -7,7 +7,7 @@ WORKDIR /app
 ENV PIP_DEFAULT_TIMEOUT=1000
 ENV CARGO_NET_GIT_FETCH_WITH_CLI=true
 
-# Install build-only dependencies (Installing Rust via rustup for latest version)
+# Install build-only dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential curl pkg-config ca-certificates git \
     && curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y \
@@ -15,19 +15,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 ENV PATH="/root/.cargo/bin:${PATH}"
 
-# Upgrade build tools in the builder system
-RUN python -m pip install --no-cache-dir --upgrade pip setuptools wheel
+# Create Virtual Environment
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
 
-# Install foundational packages into /install prefix
-RUN python -m pip install --no-cache-dir --prefix=/install packaging typing-extensions uvloop watchfiles
+# Upgrade build tools in the venv
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel packaging typing-extensions
 
-# Pre-install heavy ML binaries into /install prefix
-RUN python -m pip install --no-cache-dir --prefix=/install torch>=2.1.0 torchaudio>=2.1.0 --index-url https://download.pytorch.org/whl/cpu
+# Pre-install heavy ML binaries
+RUN pip install --no-cache-dir torch>=2.1.0 torchaudio>=2.1.0 --index-url https://download.pytorch.org/whl/cpu
 
-# Install application requirements into /install prefix
+# Install application requirements
 COPY requirements.txt .
 RUN grep -vE "pytest|pytest-asyncio|pytest-cov|httpx" requirements.txt > requirements.prod.txt && \
-    python -m pip install --no-cache-dir --prefix=/install --use-deprecated=legacy-resolver -r requirements.prod.txt
+    pip install --no-cache-dir --use-deprecated=legacy-resolver -r requirements.prod.txt
 
 # STAGE 2: Production Runtime
 FROM python:3.10-slim-bookworm
@@ -39,8 +40,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg libsndfile1 espeak-ng tini \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Copy the entire /install directory to /usr/local
-COPY --from=builder /install /usr/local
+# Copy the entire Virtual Environment from the builder
+COPY --from=builder /opt/venv /opt/venv
+
+# Ensure the app uses the venv
+ENV PATH="/opt/venv/bin:$PATH"
+ENV VIRTUAL_ENV="/opt/venv"
 
 # Create non-privileged user
 RUN useradd -m -u 1000 appuser && \
@@ -63,4 +68,4 @@ USER appuser
 EXPOSE 8000
 
 ENTRYPOINT ["/usr/bin/tini", "--"]
-CMD ["python", "-m", "uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
