@@ -4,7 +4,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { Menu, X, Github, Twitter, Mail, Phone, MapPin } from 'lucide-react';
 import clsx from 'clsx';
 import { motion, AnimatePresence } from 'framer-motion';
-import { decodeUserFromToken, DecodedUser } from '../utils/config';
+import { decodeUserFromToken } from '../utils/config';
+import type { DecodedUser } from '../utils/config';
 
 const ArclogiLogo = () => (
     <a href="https://www.arclogi.com/" target="_blank" rel="noopener noreferrer" className="relative flex items-center justify-center h-12 hover:scale-105 transition-transform duration-300">

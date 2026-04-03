@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
-import { Shield, ShieldCheck, ShieldAlert, Key, Smartphone, Trash2, Loader2, CheckCircle2, User, Mail, Fingerprint, Camera } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, Key, Smartphone, Loader2, CheckCircle2, User, Mail, Fingerprint, Camera } from 'lucide-react';
 import { PageTransition, MagneticButton, NeuralGrid, FloatingOrbs, NoiseTexture } from '../components/VisualElements';
 import { API_BASE_URL } from '../utils/config';
 
@@ -290,14 +290,14 @@ const Profile = () => {
                                 </div>
 
                                 {error && (
-                                    <motion.div initial={{ opacity: 0, h: 0 }} animate={{ opacity: 1, h: 'auto' }} className="mb-6 p-4 bg-red-50 border border-red-100 text-red-600 rounded-2xl text-xs font-bold flex items-center">
+                                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="mb-6 p-4 bg-red-50 border border-red-100 text-red-600 rounded-2xl text-xs font-bold flex items-center">
                                         <ShieldAlert className="h-4 w-4 mr-3" />
                                         {error}
                                     </motion.div>
                                 )}
 
                                 {success && (
-                                    <motion.div initial={{ opacity: 0, h: 0 }} animate={{ opacity: 1, h: 'auto' }} className="mb-6 p-4 bg-green-50 border border-green-100 text-green-600 rounded-2xl text-xs font-bold flex items-center">
+                                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="mb-6 p-4 bg-green-50 border border-green-100 text-green-600 rounded-2xl text-xs font-bold flex items-center">
                                         <CheckCircle2 className="h-4 w-4 mr-3" />
                                         {success}
                                     </motion.div>

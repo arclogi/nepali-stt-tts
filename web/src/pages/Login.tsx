@@ -2,10 +2,9 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowRight, Loader2, Eye, EyeOff, KeyRound, UserPlus, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, Loader2, Eye, EyeOff, UserPlus, CheckCircle2 } from 'lucide-react';
 import { NeuralGrid, NoiseTexture, MagneticButton, PageTransition } from '../components/VisualElements';
 import { API_BASE_URL } from '../utils/config';
-import clsx from 'clsx';
 
 type AuthMode = 'signin' | '2fa_verify';
 
