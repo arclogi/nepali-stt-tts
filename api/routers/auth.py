@@ -80,7 +80,13 @@ async def login(request: Request, data: UserLogin):
         # Bypass 2FA if not established
         expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
         token = jwt.encode(
-            {"sub": user["email"], "role": user["role"], "exp": expire}, 
+            {
+                "sub": user["email"], 
+                "role": user["role"], 
+                "full_name": user.get("full_name"),
+                "profile_picture": user.get("profile_picture"),
+                "exp": expire
+            }, 
             settings.SECRET_KEY, 
             algorithm=settings.ALGORITHM
         )
@@ -193,7 +199,13 @@ async def verify_2fa(request: Request, data: Verify2FA):
     # Issue Session Token
     expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     token = jwt.encode(
-        {"sub": user["email"], "role": user["role"], "exp": expire}, 
+        {
+            "sub": user["email"], 
+            "role": user["role"], 
+            "full_name": user.get("full_name"),
+            "profile_picture": user.get("profile_picture"),
+            "exp": expire
+        }, 
         settings.SECRET_KEY, 
         algorithm=settings.ALGORITHM
     )
