@@ -1,11 +1,11 @@
 
-const API_HOST = import.meta.env.VITE_API_HOST || "";
-const API_PORT = import.meta.env.VITE_API_PORT || "";
-const API_PROTOCOL = import.meta.env.VITE_API_PROTOCOL || "";
+const API_HOST = import.meta.env.VITE_API_HOST || "localhost";
+const API_PORT = import.meta.env.VITE_API_PORT || "8000";
+const API_PROTOCOL = import.meta.env.VITE_API_PROTOCOL || "http";
 const API_VERSION = import.meta.env.VITE_API_VERSION || 'v1';
 
-// Default to same-origin relative path if no host is specified
-const base_prefix = API_HOST ? `${API_PROTOCOL || 'http'}://${API_HOST}${API_PORT ? ':' + API_PORT : ''}` : "";
+// Resolve full API prefix
+const base_prefix = `${API_PROTOCOL}://${API_HOST}${API_PORT ? ':' + API_PORT : ''}`;
 
 export const API_BASE_URL = `${base_prefix}/api/${API_VERSION}`;
 
