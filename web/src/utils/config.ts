@@ -19,7 +19,18 @@ export const WS_TELEMETRY_URL = `${WS_PROTOCOL}://${WS_HOST}${WS_PORT ? ':' + WS
 export const HEALTH_CHECK_URL = `${base_prefix}/health`;
 export const READY_CHECK_URL = `${base_prefix}/ready`;
 
-export function decodeUserFromToken(token: string) {
+export interface DecodedUser {
+  name: string;
+  full_name: string;
+  email: string;
+  picture: string;
+  profile_picture: string;
+  role: string;
+  position: string;
+  auth_provider: string;
+}
+
+export function decodeUserFromToken(token: string): DecodedUser | null {
   if (!token || !token.includes('.')) return null;
   try {
     const parts = token.split('.');
