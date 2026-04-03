@@ -5,28 +5,7 @@ services:
       - "6380:6379"
     restart: always
 
-  # Shared build configuration for all backend-based services
-  backend:
-    build:
-      context: .
-      dockerfile: Dockerfile.backend
-    image: nepali-stt-tts-backend:latest
-    ports:
-      - "8000:8000"
-    volumes:
-      - "./asr/model:/app/asr/model"
-      - "./tts/model:/app/tts/model"
-      - "./api:/app/api"
-      - "./database:/app/database"
-      - "./datasets:/app/datasets"
-    environment:
-      - DEVICE=auto
-      - REDIS_URL=redis://redis:6379/0
-    depends_on:
-      db_migration:
-        condition: service_completed_successfully
-    restart: always
-
+  # Primary build service - all other backend services will use this image
   db_migration:
     build:
       context: .
@@ -48,10 +27,25 @@ services:
     depends_on:
       - redis
 
+  backend:
+    image: nepali-stt-tts-backend:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - "./asr/model:/app/asr/model"
+      - "./tts/model:/app/tts/model"
+      - "./api:/app/api"
+      - "./database:/app/database"
+      - "./datasets:/app/datasets"
+    environment:
+      - DEVICE=auto
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      db_migration:
+        condition: service_completed_successfully
+    restart: always
+
   asr_worker:
-    build:
-      context: .
-      dockerfile: Dockerfile.backend
     image: nepali-stt-tts-backend:latest
     command: celery -A api.celery_worker.celery worker -Q asr_queue --loglevel=info --concurrency=1
     volumes:
@@ -68,9 +62,6 @@ services:
     restart: always
 
   tts_worker:
-    build:
-      context: .
-      dockerfile: Dockerfile.backend
     image: nepali-stt-tts-backend:latest
     command: celery -A api.celery_worker.celery worker -Q tts_queue --loglevel=info --concurrency=1
     volumes:
@@ -87,9 +78,6 @@ services:
     restart: always
 
   training_worker:
-    build:
-      context: .
-      dockerfile: Dockerfile.backend
     image: nepali-stt-tts-backend:latest
     command: celery -A api.celery_worker.celery worker -Q training_queue,celery --loglevel=info --concurrency=1
     volumes:
