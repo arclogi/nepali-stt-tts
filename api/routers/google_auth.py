@@ -95,6 +95,7 @@ async def google_callback(code: str):
                 conn.commit()
                 role = assigned_role
             else:
+                user = dict(user)
                 user_id = user["id"]
                 role = user["role"]
                 # Update metadata if changed
@@ -125,9 +126,7 @@ async def google_callback(code: str):
 @router.get("/me")
 async def get_current_user_info(current_user=Depends(get_current_user)):
     """Return current user info including role/position"""
-    # Decoding token for extra fields if not in db representation
-    # This expects current_user from get_current_user, which returns the db row (dict)
-    # However we added name/picture to the token in oauth but they might not be in db yet.
+    current_user = dict(current_user)
     return {
         "id": current_user["id"],
         "email": current_user["email"],
