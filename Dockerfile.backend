@@ -1,12 +1,12 @@
-# Optimized for 30GB CPU-only VM
-FROM python:3.10-slim
+# Optimized for 30GB CPU-only VM (Stable Bookworm Base)
+FROM python:3.10-slim-bookworm
 
 WORKDIR /app
 
 # Step 1: Consolidated build layer (Single layer = Minimum space overhead)
 COPY requirements.txt .
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN rm -rf /var/lib/apt/lists/* && apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     libsndfile1 \
     espeak-ng \
