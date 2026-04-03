@@ -1,9 +1,3 @@
-x-backend-build: &backend-build
-  build:
-    context: .
-    dockerfile: Dockerfile.backend
-  image: nepali-stt-tts-backend:latest
-
 services:
   redis:
     image: "redis:alpine"
@@ -11,8 +5,12 @@ services:
       - "6380:6379"
     restart: always
 
+  # ONLY this service defines the build.
   db_migration:
-    <<: *backend-build
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    image: nepali-stt-tts-backend:latest
     command: >
       sh -c "python scripts/migrate_db.py && 
              python scripts/migrate_training.py && 
@@ -30,7 +28,8 @@ services:
       - redis
 
   backend:
-    <<: *backend-build
+    image: nepali-stt-tts-backend:latest
+    pull_policy: build # Forces use of local build from db_migration
     ports:
       - "8000:8000"
     volumes:
@@ -48,7 +47,8 @@ services:
     restart: always
 
   asr_worker:
-    <<: *backend-build
+    image: nepali-stt-tts-backend:latest
+    pull_policy: build
     command: celery -A api.celery_worker.celery worker -Q asr_queue --loglevel=info --concurrency=1
     volumes:
       - "./asr/model:/app/asr/model"
@@ -64,7 +64,8 @@ services:
     restart: always
 
   tts_worker:
-    <<: *backend-build
+    image: nepali-stt-tts-backend:latest
+    pull_policy: build
     command: celery -A api.celery_worker.celery worker -Q tts_queue --loglevel=info --concurrency=1
     volumes:
       - "./asr/model:/app/asr/model"
@@ -80,7 +81,8 @@ services:
     restart: always
 
   training_worker:
-    <<: *backend-build
+    image: nepali-stt-tts-backend:latest
+    pull_policy: build
     command: celery -A api.celery_worker.celery worker -Q training_queue,celery --loglevel=info --concurrency=1
     volumes:
       - "./asr/model:/app/asr/model"
@@ -109,6 +111,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.frontend
+    image: nepali-stt-tts-main-frontend:latest
     ports:
       - "80:80"
     depends_on:
