@@ -56,7 +56,7 @@ Use the credentials below to access the admin panel (`/admin`) for the first tim
 |-------|-------|
 | Admin ID | `admin@arclogi.com` |
 | Password | `arclogi123` |
-| 2FA / TOTP Secret | `XZN5ELW33UADYALTKFFFTXFAGLELHV5S` |
+| 2FA / TOTP | **Optional** (Configure in Profile) |
 
 > ⚠️ **Security:** Change the password immediately after first login.
 
@@ -96,7 +96,7 @@ Place them in:
 | `staff` | ASR/TTS usage (`@arclogi.com` emails) |
 | `user` | Public features only |
 
-New signups are auto-assigned `staff` (arclogi emails) or `user` (all others). Roles and activation status can be changed anytime from **Admin Dashboard → Personnel**.
+New signups are auto-assigned `staff` (arclogi emails) or `user` (all others). Roles, profile metadata (name, bio, photo), and 2FA status can be managed from the **User Profile** page.
 
 ---
 
@@ -107,6 +107,11 @@ Upload an audio file or record directly via microphone on the dashboard. Support
 
 ### TTS — Text to Speech
 Enter Nepali text (up to 2000 characters), select a voice profile, and synthesize. Output can be played in-browser or downloaded as WAV.
+
+### User Profiles & Security
+- **Identity Metadata**: Users can set their full name, professional bio, and upload a profile picture.
+- **Optional 2FA**: Multi-factor authentication can be enabled/disabled per user via the Security Vault.
+- **Dynamic Session**: Real-time header updates when profile information changes.
 
 ### Admin & Observability
 - Live telemetry dashboard: CPU, GPU, VRAM usage via WebSocket
@@ -120,14 +125,17 @@ Manage training jobs, promote or discard model versions, and browse the dataset 
 
 ## API Reference
 
-All endpoints require a Bearer token. Get one by logging in via `/api/v1/auth/login` and verifying 2FA at `/api/v1/auth/verify-2fa`. Full interactive docs at **http://localhost:8000/api/docs**.
+All endpoints require a Bearer token. Get one by logging in via `/api/v1/auth/login`. If 2FA is enabled, follow with verification at `/api/v1/auth/verify-2fa`. Full interactive docs at **http://localhost:8000/api/docs**.
 
 ### Auth — [`api/routers/auth.py`](api/routers/auth.py)
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/api/v1/auth/login` | POST | Login — returns 2FA challenge |
-| `/api/v1/auth/verify-2fa` | POST | Verify TOTP — returns access token |
+| `/api/v1/auth/login` | POST | Login — returns token or 2FA challenge |
+| `/api/v1/auth/verify-2fa` | POST | Verify TOTP — returns final access token |
+| `/api/v1/auth/me` | GET | Retrieve user profile metadata |
+| `/api/v1/auth/me` | PATCH | Update name or bio |
+| `/api/v1/auth/me/picture` | POST | Update profile picture |
 | `/api/v1/auth/logout` | POST | Revoke token |
 | `/api/v1/auth/heartbeat` | POST | Session keepalive |
 
@@ -221,7 +229,7 @@ scripts/
 
 ## Security
 
-- Two-factor authentication (Password + TOTP) is mandatory for all users
+- **Optional 2FA**: Multi-factor authentication (TOTP) can be enabled or disabled by users in their profile.
 - Role-based access control enforced on all API routes and admin paths
 - Audit log captures every admin action with IP, timestamp, and change diff
 - File uploads validated via magic byte verification
@@ -234,8 +242,8 @@ scripts/
 
 | Problem | Fix |
 |---------|-----|
-| Can't log in | Check `.env` password; see `MANUAL.md` for reset steps |
-| 2FA not working | Reset TOTP secret via admin script in `MANUAL.md` |
+| Can't log in | Check `.env` password; verify password meets complexity requirements (8+ chars, upper, lower, digit, special) |
+| 2FA issues | Access profile to re-configure or disable TOTP if already logged in; otherwise, use admin script in `MANUAL.md` |
 | Redis error | Run `redis-cli ping` — should return `PONG`; start with `redis-server --daemonize yes` |
 | Celery not processing | Restart the Celery worker (Terminal 2 in manual start above) |
 | Model not loading | Verify files exist in `asr/model/` and `tts/model/` — check the download link |
