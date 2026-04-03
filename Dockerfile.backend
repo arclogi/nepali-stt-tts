@@ -3,7 +3,12 @@ FROM python:3.10-slim-bookworm
 
 WORKDIR /app
 
-# Step 1: Consolidated build layer (Single layer = Minimum space overhead)
+# Global build settings for unstable networks
+ENV PIP_DEFAULT_TIMEOUT=1000
+ENV CARGO_NET_GIT_FETCH_WITH_CLI=true
+
+# Step 1: Consolidated build layer
+ (Single layer = Minimum space overhead)
 COPY requirements.txt .
 
 RUN rm -rf /var/lib/apt/lists/* && apt-get update && apt-get install -y --no-install-recommends \
