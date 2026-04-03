@@ -23,6 +23,7 @@ def migrate_db():
             password_hash TEXT NOT NULL,
             role TEXT DEFAULT 'staff',
             is_active BOOLEAN DEFAULT 1,
+            auth_provider TEXT DEFAULT 'local',
             full_name TEXT,
             bio TEXT,
             profile_picture TEXT,
@@ -109,6 +110,7 @@ def migrate_db():
     # --- ARCHITECTURAL UPGRADE: PROFILE METADATA ---
     # Add columns if they don't exist (SQLite safety)
     columns_to_add = [
+        ('auth_provider', "TEXT DEFAULT 'local'"),
         ('full_name', 'TEXT'),
         ('bio', 'TEXT'),
         ('profile_picture', 'TEXT')
@@ -137,9 +139,9 @@ def migrate_db():
         admin_secret = None
 
         cursor.execute('''
-            INSERT INTO users (email, password_hash, role, totp_secret, is_active)
-            VALUES (?, ?, ?, ?, ?)
-        ''', ('admin@arclogi.com', hashed_pw, 'super_admin', admin_secret, 1))
+            INSERT INTO users (email, password_hash, role, totp_secret, is_active, auth_provider, full_name)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        ''', ('admin@arclogi.com', hashed_pw, 'super_admin', admin_secret, 1, 'local', 'Super Admin'))
         print("Seeded default Super Admin (2FA disabled by default).")
         print("⚠️ SECURITY WARNING: Change ADMIN_PASSWORD environment variable in production!")
     

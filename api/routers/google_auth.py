@@ -88,7 +88,7 @@ async def google_callback(code: str):
                 # Need to use a dummy password hash since it's NOT NULL in the current schema
                 dummy_hash = LaboratorySecurity.hash_password("GoogleOAuth1!")
                 cursor = conn.execute(
-                    "INSERT INTO users (email, password_hash, role, is_active, auth_provider, name, picture) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO users (email, password_hash, role, is_active, auth_provider, full_name, profile_picture) VALUES (?, ?, ?, ?, ?, ?, ?)",
                     (email, dummy_hash, assigned_role, 1, "google", name, picture)
                 )
                 user_id = cursor.lastrowid
@@ -99,7 +99,7 @@ async def google_callback(code: str):
                 role = user["role"]
                 # Update metadata if changed
                 conn.execute(
-                    "UPDATE users SET name = ?, picture = ?, auth_provider = 'google' WHERE id = ?",
+                    "UPDATE users SET full_name = ?, profile_picture = ?, auth_provider = 'google' WHERE id = ?",
                     (name, picture, user_id)
                 )
                 conn.commit()
@@ -108,8 +108,8 @@ async def google_callback(code: str):
             "sub": email,
             "id": user_id,
             "role": role,
-            "name": name,
-            "picture": picture,
+            "full_name": name,
+            "profile_picture": picture,
             "auth_provider": "google"
         })
 
@@ -135,6 +135,6 @@ async def get_current_user_info(current_user=Depends(get_current_user)):
         "position": current_user["role"], # surface role as position in UI
         # We will retrieve these securely in real time if schema had it, but default here
         "auth_provider": current_user.get("auth_provider", "local"),
-        "name": current_user.get("name", current_user["email"]),
-        "picture": current_user.get("picture", ""),
+        "full_name": current_user.get("full_name", current_user["email"]),
+        "profile_picture": current_user.get("profile_picture", ""),
     }
