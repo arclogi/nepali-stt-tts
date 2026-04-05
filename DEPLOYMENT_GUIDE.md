@@ -64,8 +64,10 @@ Due to VM storage limitations and source-of-truth management, the follow workflo
 
 ## 5. VM Metadata
 - **IP Address**: `40.76.248.27`
+- **Login Command**: `ssh -i /Users/reticlex/.ssh/id_ed25519 azureuser@40.76.248.27`
 - **App Root Directory**: `/opt/arclogi/app`
-- **Access**: SSH via your local private key (`id_ed25519`).
+- **GitHub Repository**: `https://github.com/arclogi/nepali-stt-tts`
+- **Internal Access**: SSH via local private key (`id_ed25519`).
 - **Storage**: The VM has limited space (30GB). Use `docker system prune -a` occasionally to clean up old images.
 
 ---
