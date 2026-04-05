@@ -194,27 +194,27 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
       </main>
 
       {location.pathname !== '/admin' && (
-        <footer className="py-12 px-4 border-t border-gray-100 bg-white">
+        <footer className="py-8 md:py-10 px-4 border-t border-gray-100 bg-white">
           <div className="max-w-7xl mx-auto">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
                   <div className="col-span-1 md:col-span-2">
-                      <Link to="/" className="flex items-center space-x-2 mb-4">
+                      <Link to="/" className="flex items-center space-x-2 mb-3">
                           <GunjLogo />
                       </Link>
-                      <p className="text-slate-500 max-w-sm text-sm leading-relaxed mb-6">
+                      <p className="text-slate-500 max-w-sm text-sm leading-relaxed mb-4">
                           Gunj is a neural voice intelligence platform for Nepali speech recognition and synthesis, built by ArcLogi for enterprise-grade accuracy.
                       </p>
                       <div className="flex space-x-4">
                           <a href="https://github.com/arclogi" target="_blank" rel="noopener noreferrer" className="p-3 rounded-full bg-slate-50 text-slate-400 hover:text-arclogi-primary hover:bg-arclogi-primary/5 transition-all">
                               <Github className="h-5 w-5" />
                           </a>
-                          <a href="https://x.com/arc_logi" target="_blank" rel="noopener noreferrer" className="p-3 rounded-full bg-slate-50 text-slate-400 hover:text-arclogi-primary hover:bg-arclogi-primary/5 transition-all">
+                          <a href="https://x.com/arc_logi" target="_blank" rel="noopener noreferrer" className="p-2.5 rounded-full bg-slate-50 text-slate-400 hover:text-arclogi-primary hover:bg-arclogi-primary/5 transition-all">
                               <Twitter className="h-5 w-5" />
                           </a>
                       </div>
                   </div>
                   <div>
-                      <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 mb-4">Contact</h4>
+                      <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 mb-2">Contact</h4>
                       <ul className="space-y-3 text-sm font-medium text-slate-600">
                           <li className="flex items-center space-x-3">
                               <Mail className="h-4 w-4 text-arclogi-primary" />
@@ -231,12 +231,12 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
                       </ul>
                   </div>
                   <div>
-                      <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 mb-4">Hours</h4>
+                      <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 mb-2">Hours</h4>
                       <p className="text-sm font-bold text-slate-700 mb-1">Mon - Fri</p>
                       <p className="text-sm text-slate-500 mb-4">9:00 AM - 5:00 PM</p>
                   </div>
               </div>
-              <div className="pt-8 border-t border-slate-100 flex flex-col md:flex-row justify-between items-center gap-6">
+              <div className="pt-6 border-t border-slate-100 flex flex-col md:flex-row justify-between items-center gap-4">
                   <div className="flex flex-col items-center md:items-start gap-2">
                       <span className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">
                           © Gunj by{' '}
