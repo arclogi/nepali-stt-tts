@@ -1,5 +1,5 @@
-const API_HOST = "gunj.arclogi.com";
-const API_PROTOCOL = "http";
+const API_HOST = import.meta.env?.DEV ? "localhost:8000" : window.location.host;
+const API_PROTOCOL = window.location.protocol.replace(':', '');
 const API_VERSION = 'v1';
 
 // Resolve full API prefix

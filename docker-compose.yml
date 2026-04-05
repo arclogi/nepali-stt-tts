@@ -2,7 +2,7 @@ services:
   redis:
     image: "redis:alpine"
     ports:
-      - "6380:6379"
+      - "127.0.0.1:6380:6379"
     restart: always
 
   # ONLY this service defines the build.
@@ -11,6 +11,9 @@ services:
       context: .
       dockerfile: Dockerfile.backend
     image: nepali-stt-tts-backend:latest
+    deploy:
+      restart_policy:
+        condition: none
     command: >
       sh -c "/opt/venv/bin/python scripts/migrate_db.py && 
              /opt/venv/bin/python scripts/migrate_training.py && 
