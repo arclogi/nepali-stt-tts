@@ -21,22 +21,22 @@ const Home = () => {
         <section className="relative pt-24 pb-12 lg:pt-32 lg:pb-20 px-4 flex items-center justify-center">
           <div className="max-w-7xl mx-auto text-center z-10">
             <ScrollReveal>
-              <div className="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-arclogi-primary/5 border border-arclogi-primary/10 mb-6">
-                <Sparkles className="h-4 w-4 text-arclogi-primary" />
-                <span className="text-xs font-bold tracking-wider text-arclogi-primary uppercase">Gunj V1 Foundation</span>
+              <div className="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-arclogi-primary/5 border border-arclogi-primary/10 mb-6 font-bold uppercase tracking-widest text-[10px] text-arclogi-primary">
+                <Sparkles className="h-4 w-4" />
+                <span>Enterprise Speech Intelligence</span>
               </div>
             </ScrollReveal>
 
             <ScrollReveal delay={0.1}>
               <h1 className="text-6xl md:text-8xl font-bold tracking-tight mb-6 leading-[1.1] text-gray-900">
                 Gunj. <br />
-                <span className="text-arclogi-primary">Resonating Precision.</span>
+                <span className="text-arclogi-primary">The Nepali Audio Standard.</span>
               </h1>
             </ScrollReveal>
 
             <ScrollReveal delay={0.2}>
               <p className="text-lg md:text-xl text-slate-500 max-w-2xl mx-auto mb-10 font-medium leading-relaxed">
-                The enterprise benchmark for high-accuracy Nepali voice intelligence. Delivering state-of-the-art speech recognition and synthesis with absolute neural clarity.
+                The high-fidelity neural engine for Nepali speech recognition and synthesis. Engineered by ArcLogi for precision, scale, and absolute clarity.
               </p>
             </ScrollReveal>
 
@@ -85,8 +85,8 @@ const Home = () => {
                         <div className="p-3 rounded-2xl bg-slate-50 w-fit mb-6 group-hover:bg-white transition-colors">
                             <Cpu className="h-5 w-5 text-arclogi-primary" />
                         </div>
-                        <h3 className="text-xl font-bold mb-3 text-gray-900">Acoustic Modeling</h3>
-                        <p className="text-slate-500 text-sm leading-relaxed">Leveraging self-supervised representations densely fine-tuned on diverse Nepali speech corpuses to achieve exceptional Word Error Rate (WER) mitigation.</p>
+                        <h3 className="text-xl font-bold mb-3 text-gray-900 text-left">High-Precision ASR</h3>
+                        <p className="text-slate-500 text-sm leading-relaxed text-left">Leveraging self-supervised representations fine-tuned on diverse Nepali speech corpuses to achieve industry-leading Word Error Rate (WER) mitigation.</p>
                     </div>
                   </ScrollReveal>
 
@@ -95,8 +95,8 @@ const Home = () => {
                         <div className="p-3 rounded-2xl bg-slate-50 w-fit mb-6 group-hover:bg-white transition-colors">
                             <Waves className="h-5 w-5 text-arclogi-secondary" />
                         </div>
-                        <h3 className="text-xl font-bold mb-3 text-gray-900">Neural Synthesis</h3>
-                        <p className="text-slate-500 text-sm leading-relaxed">Deploying conditional adversarial autoencoders (VITS) to synthesize highly natural, human-like Nepali prosody and dynamic emotional inflection.</p>
+                        <h3 className="text-xl font-bold mb-3 text-gray-900 text-left">Neural TTS Engine</h3>
+                        <p className="text-slate-500 text-sm leading-relaxed text-left">Deploying conditional adversarial autoencoders to synthesize extremely natural, human-like Nepali prosody and dynamic emotional inflection.</p>
                     </div>
                   </ScrollReveal>
 
@@ -105,8 +105,8 @@ const Home = () => {
                         <div className="p-3 rounded-2xl bg-slate-50 w-fit mb-6 group-hover:bg-white transition-colors">
                             <Activity className="h-5 w-5 text-green-600" />
                         </div>
-                        <h3 className="text-xl font-bold mb-3 text-gray-900">Real-Time Observability</h3>
-                        <p className="text-slate-500 text-sm leading-relaxed">Continuous, low-latency telemetry streams natively broadcasting compute flux, tensor allocations, and neural inference metrics via WebSockets.</p>
+                        <h3 className="text-xl font-bold mb-3 text-gray-900 text-left">System Telemetry</h3>
+                        <p className="text-slate-500 text-sm leading-relaxed text-left">Continuous, low-latency telemetry streams broadcasting real-time compute flux, memory allocation, and neural inference metrics via WebSockets.</p>
                     </div>
                   </ScrollReveal>
 
@@ -115,8 +115,8 @@ const Home = () => {
                         <div className="p-3 rounded-2xl bg-slate-50 w-fit mb-6 group-hover:bg-white transition-colors">
                             <Zap className="h-5 w-5 text-cyan-600" />
                         </div>
-                        <h3 className="text-xl font-bold mb-3 text-gray-900">Hardware Acceleration</h3>
-                        <p className="text-slate-500 text-sm leading-relaxed">Cloud-native architectures fully optimized for high-throughput concurrency leveraging parallelized, hardware-accelerated tensor inferencing.</p>
+                        <h3 className="text-xl font-bold mb-3 text-gray-900 text-left">Parallel Execution</h3>
+                        <p className="text-slate-500 text-sm leading-relaxed text-left">Cloud-native architectures fully optimized for high-throughput concurrency leveraging parallelized, hardware-accelerated tensor inferencing.</p>
                     </div>
                   </ScrollReveal>
               </div>

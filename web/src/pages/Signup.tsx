@@ -37,19 +37,19 @@ const Signup = () => {
         <NoiseTexture />
         
         <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10 text-center">
-          <h2 className="text-4xl font-bold tracking-tight text-gray-900 uppercase italic">Research Access</h2>
-          <p className="mt-2 text-slate-400 font-bold uppercase tracking-widest text-[10px]">Establish Researcher Credentials</p>
+          <h2 className="text-4xl font-bold tracking-tight text-gray-900 uppercase italic">Create Account</h2>
+          <p className="mt-2 text-slate-400 font-bold uppercase tracking-widest text-[10px]">Join Gunj — The Nepali Audio Standard</p>
         </div>
 
         <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md relative z-10">
           <div className="bg-white py-10 px-8 shadow-2xl rounded-[3rem] border border-slate-100">
             <form className="space-y-6" onSubmit={handleSignup}>
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-1 text-left">Academic Identity</label>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-1 text-left">Email Address</label>
                 <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-gray-900 focus:outline-none focus:border-arclogi-primary transition-all font-medium" placeholder="researcher@institute.edu" />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-1 text-left">Secure Passphrase</label>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-1 text-left">Secure Password</label>
                 <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-gray-900 focus:outline-none focus:border-arclogi-primary transition-all font-medium" placeholder="••••••••" />
                 <div className="mt-3 px-2 space-y-1">
                   <p className="text-[9px] font-bold text-slate-400 uppercase tracking-tight">Security Requirement Checklist:</p>
@@ -69,7 +69,7 @@ const Signup = () => {
                 </MagneticButton>
               </div>
               <div className="text-center pt-2">
-                <button onClick={() => navigate('/login')} className="text-[10px] font-bold text-slate-400 uppercase tracking-widest hover:text-arclogi-primary transition-colors">Already have an identity? Sign In</button>
+                <button onClick={() => navigate('/login')} className="text-[10px] font-bold text-slate-400 uppercase tracking-widest hover:text-arclogi-primary transition-colors">Already have an account? Sign In</button>
               </div>
             </form>
           </div>
