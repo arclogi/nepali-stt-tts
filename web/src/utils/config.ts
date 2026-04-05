@@ -1,16 +1,16 @@
 
-const API_HOST = typeof window !== 'undefined' ? window.location.hostname : "localhost";
-const API_PORT = typeof window !== 'undefined' ? window.location.port : "80";
-const API_PROTOCOL = typeof window !== 'undefined' ? window.location.protocol.slice(0, -1) : "http";
+const API_HOST = "gunj.arclogi.com";
+const API_PORT = ""; // Use port 80 (default)
+const API_PROTOCOL = "http";
 const API_VERSION = 'v1';
 
-// Resolve full API prefix (Internal Nginx proxy will handle the /api mapping)
-const base_prefix = API_PORT ? `\${API_PROTOCOL}://\${API_HOST}:\${API_PORT}` : `\${API_PROTOCOL}://\${API_HOST}`;
+// Resolve full API prefix
+const base_prefix = `\${API_PROTOCOL}://\${API_HOST}`;
 
 export const API_BASE_URL = `\${base_prefix}/api/\${API_VERSION}`;
 
 const WS_PROTOCOL = window.location.protocol === 'https:' ? 'wss' : 'ws';
-export const WS_TELEMETRY_URL = `\${WS_PROTOCOL}://\${API_HOST}\${API_PORT ? ':' + API_PORT : ''}/ws/telemetry\`;
+export const WS_TELEMETRY_URL = `\${WS_PROTOCOL}://\${API_HOST}/ws/telemetry\`;
 
 
 // API Health endpoints
