@@ -56,7 +56,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
 }
 
 function App() {
-  console.log("Arclogi Lab v1.0.0 initializing...");
+  console.log("Gunj v1.0.0 initializing...");
 
   useEffect(() => {
     const sendHeartbeat = async () => {
