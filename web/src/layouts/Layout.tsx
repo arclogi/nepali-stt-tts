@@ -15,7 +15,7 @@ const GunjLogo = () => (
             className="absolute -inset-2 md:-inset-3 bg-[#0891B2]/10 blur-xl rounded-full"
         />
         <img 
-            src="/header-logo.png?v=2" 
+            src="/header-logo.png?v=4" 
             alt="Gunj" 
             className="relative z-10 h-10 md:h-12 lg:h-14 w-auto object-contain drop-shadow-[0_0_8px_rgba(8,145,178,0.2)]"
         />
