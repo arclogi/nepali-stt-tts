@@ -1253,19 +1253,19 @@ const Admin = () => {
         <NeuralGrid />
         
         {/* Mobile View Toggle - Refined Top Bar for Mobile */}
-        <div className="lg:hidden flex bg-white/80 backdrop-blur-md border-b border-slate-100 p-3 overflow-x-auto no-scrollbar sticky top-28 z-[45] whitespace-nowrap space-x-2 shadow-sm">
+        <div className="lg:hidden flex bg-white/80 backdrop-blur-md border-b border-slate-100 px-4 py-3.5 overflow-x-auto no-scrollbar sticky top-28 z-[45] whitespace-nowrap space-x-3.5 shadow-md">
             {allowedSidebarItems.map(item => (
                 <button
                     key={item.id}
                     onClick={() => setActiveView(item.id)}
                     className={clsx(
-                        "px-4 py-2.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all flex items-center space-x-2 shrink-0 border",
+                        "px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center space-x-2.5 shrink-0 border",
                         activeView === item.id 
                             ? "bg-arclogi-primary text-white border-arclogi-primary shadow-lg shadow-arclogi-primary/20" 
                             : "bg-white text-slate-400 border-slate-100 hover:border-slate-300"
                     )}
                 >
-                    <item.icon className="h-3.5 w-3.5" />
+                    <item.icon className="h-4 w-4" />
                     <span>{item.label}</span>
                 </button>
             ))}
@@ -1299,26 +1299,26 @@ const Admin = () => {
           </button>
         </aside>
 
-        <main className="flex-grow p-4 md:p-6 lg:p-8 overflow-y-auto z-30 lg:ml-80 text-left">
-          <header className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
-            <div>
-              <h1 className="text-2xl lg:text-4xl font-bold tracking-tight text-gray-900 capitalize text-left">{activeView === 'mlops' ? 'MLOps Center' : activeView.replace('_', ' ')}</h1>
-              <div className={`inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] mt-2 ${isConnected ? 'bg-cyan-50 text-cyan-600' : 'bg-orange-50 text-orange-600'}`}>
+        <main className="flex-grow px-3 md:px-6 py-6 lg:p-8 overflow-y-auto z-30 lg:ml-80 text-left">
+          <header className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 gap-6">
+            <div className="w-full md:w-auto">
+              <h1 className="text-3xl lg:text-4xl font-bold tracking-tight text-gray-900 capitalize text-left">{activeView === 'mlops' ? 'MLOps Center' : activeView.replace('_', ' ')}</h1>
+              <div className={`inline-flex items-center px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] mt-3 ${isConnected ? 'bg-cyan-50 text-cyan-600' : 'bg-orange-50 text-orange-600'}`}>
                   <div className={`w-1.5 h-1.5 rounded-full mr-2 ${isConnected ? 'bg-cyan-500 animate-pulse' : 'bg-orange-500'}`} />
                   {isConnected ? (window.innerWidth < 640 ? 'Neural Active' : 'Neural Link Active') : 'Offline'}
               </div>
             </div>
             
-            <div className="flex flex-wrap gap-3">
-              <div className="bg-white border border-slate-100 p-3 rounded-2xl shadow-sm flex items-center space-x-3 shrink-0">
-                <div className="p-2 bg-slate-50 rounded-lg"><Cpu className="h-4 w-4 text-slate-400" /></div>
+            <div className="grid grid-cols-2 lg:flex lg:flex-row gap-3 w-full lg:w-auto">
+              <div className="bg-white border border-slate-100 p-4 rounded-2xl shadow-sm flex items-center space-x-3 shrink-0">
+                <div className="p-2 lg:p-3 bg-slate-50 rounded-lg"><Cpu className="h-4 w-4 text-slate-400" /></div>
                 <div>
                   <p className="text-[9px] font-bold text-slate-400 uppercase text-left">Process Load</p>
                   <p className="text-xs font-black text-gray-700 text-left">{currentStats?.cpu_usage || 0}%</p>
                 </div>
               </div>
-              <div className="bg-white border border-slate-100 p-3 rounded-2xl shadow-sm flex items-center space-x-3 shrink-0">
-                <div className="p-2 bg-slate-50 rounded-lg"><Server className="h-4 w-4 text-slate-400" /></div>
+              <div className="bg-white border border-slate-100 p-4 rounded-2xl shadow-sm flex items-center space-x-3 shrink-0">
+                <div className="p-2 lg:p-3 bg-slate-50 rounded-lg"><Server className="h-4 w-4 text-slate-400" /></div>
                 <div>
                   <p className="text-[9px] font-bold text-slate-400 uppercase text-left">VRAM Usage</p>
                   <p className="text-xs font-black text-gray-700 text-left">{vramDisplay} GB</p>
