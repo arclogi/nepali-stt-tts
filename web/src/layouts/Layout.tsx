@@ -7,19 +7,19 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { decodeUserFromToken } from '../utils/config';
 import type { DecodedUser } from '../utils/config';
 
-const ArclogiLogo = () => (
-    <a href="https://www.arclogi.com/" target="_blank" rel="noopener noreferrer" className="relative flex items-center justify-center h-12 hover:scale-105 transition-transform duration-300">
+const GunjLogo = () => (
+    <div className="relative flex items-center justify-center h-12 hover:scale-105 transition-transform duration-300">
         <motion.div 
             animate={{ opacity: [0.2, 0.4, 0.2] }}
             transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
             className="absolute -inset-2 bg-[#0891B2]/10 blur-xl rounded-full"
         />
         <img 
-            src="https://www.arclogi.com/arclogi-logo-full.png" 
-            alt="ArcLogi" 
-            className="relative z-10 h-8 w-auto object-contain brightness-100 contrast-110 drop-shadow-[0_0_8px_rgba(8,145,178,0.2)]"
+            src="/gunj-logo.png" 
+            alt="Gunj" 
+            className="relative z-10 h-10 w-auto object-contain drop-shadow-[0_0_8px_rgba(8,145,178,0.2)]"
         />
-    </a>
+    </div>
 );
 
 export const Layout = ({ children }: { children: React.ReactNode }) => {
@@ -44,11 +44,8 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
       <header className="fixed top-0 w-full z-50 px-4 py-6">
         <nav className="max-w-7xl mx-auto">
           <div className="bg-white/95 border border-gray-200/50 rounded-full px-6 py-2 flex justify-between items-center shadow-sm">
-            <Link to="/" className="flex items-center space-x-3 group">
-              <ArclogiLogo />
-              <span className="text-xl font-bold tracking-tight text-gray-900">
-                <span className="text-[#0891B2] font-black text-sm uppercase tracking-[0.2em] drop-shadow-[0_0_5px_rgba(8,145,178,0.1)]">Lab</span>
-              </span>
+            <Link to="/" className="flex items-center space-x-2 group">
+              <GunjLogo />
             </Link>
             
             <div className="hidden md:flex items-center space-x-1">
@@ -201,14 +198,11 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
           <div className="max-w-7xl mx-auto">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
                   <div className="col-span-1 md:col-span-2">
-                      <Link to="/" className="flex items-center space-x-3 mb-4">
-                          <ArclogiLogo />
-                          <span className="text-xl font-bold tracking-tight text-gray-900">
-                              <span className="text-[#0891B2] font-black text-sm uppercase tracking-[0.2em] drop-shadow-[0_0_5px_rgba(8,145,178,0.1)]">Lab</span>
-                          </span>
+                      <Link to="/" className="flex items-center space-x-2 mb-4">
+                          <GunjLogo />
                       </Link>
                       <p className="text-slate-500 max-w-sm text-sm leading-relaxed mb-6">
-                          ArcLogi blends bold innovation ('Arc') with rigorous engineering ('Logi') to ship reliable software, AI solutions, and skills programs for government and enterprises.
+                          Gunj is a neural voice intelligence platform for Nepali speech recognition and synthesis, built by ArcLogi for enterprise-grade accuracy.
                       </p>
                       <div className="flex space-x-4">
                           <a href="https://github.com/arclogi" target="_blank" rel="noopener noreferrer" className="p-3 rounded-full bg-slate-50 text-slate-400 hover:text-arclogi-primary hover:bg-arclogi-primary/5 transition-all">
@@ -245,7 +239,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
               <div className="pt-8 border-t border-slate-100 flex flex-col md:flex-row justify-between items-center gap-6">
                   <div className="flex flex-col items-center md:items-start gap-2">
                       <span className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">
-                          © Developed by{' '}
+                          © Gunj by{' '}
                           <a href="https://www.arclogi.com" target="_blank" rel="noopener noreferrer" className="text-cyan-500 hover:text-cyan-400 transition-colors">
                               ArcLogi Pvt Ltd
                           </a>
