@@ -4,7 +4,8 @@ import {
   Activity, Users, Mic, Volume2, BarChart3, Shield, Settings, 
   LogOut, Search, Plus, Trash2, Loader2,
   Cpu, Zap, Server, ShieldAlert, Database, 
-  RefreshCw, Terminal, BrainCircuit, Play, Archive, RotateCcw, Download
+  RefreshCw, Terminal, BrainCircuit, Play, Archive, RotateCcw, Download,
+  Menu, X
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -959,6 +960,7 @@ const Admin = () => {
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [systemLogs, setSystemLogs] = useState<SystemLog[]>([]);
   const [isCreatingUser, setIsCreatingUser] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [newUserEmail, setNewUserEmail] = useState("");
   const [newUserPassword, setNewUserPassword] = useState("");
   const [newUserRole, setNewUserRole] = useState("staff");
@@ -1252,24 +1254,61 @@ const Admin = () => {
       <div className="min-h-screen bg-[#FDFDFF] flex flex-col lg:flex-row overflow-hidden pt-28">
         <NeuralGrid />
         
-        {/* Mobile View Toggle - Refined Top Bar for Mobile */}
-        <div className="lg:hidden flex bg-white/80 backdrop-blur-md border-b border-slate-100 px-4 py-3.5 overflow-x-auto no-scrollbar sticky top-28 z-[45] whitespace-nowrap space-x-3.5 shadow-md">
-            {allowedSidebarItems.map(item => (
-                <button
-                    key={item.id}
-                    onClick={() => setActiveView(item.id)}
-                    className={clsx(
-                        "px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center space-x-2.5 shrink-0 border",
-                        activeView === item.id 
-                            ? "bg-arclogi-primary text-white border-arclogi-primary shadow-lg shadow-arclogi-primary/20" 
-                            : "bg-white text-slate-400 border-slate-100 hover:border-slate-300"
-                    )}
+        {/* Mobile Sidebar Overlay (Drawer) */}
+        <AnimatePresence>
+          {isMobileMenuOpen && (
+            <>
+              <motion.div 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] lg:hidden"
+              />
+              <motion.aside 
+                initial={{ x: '-100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '-100%' }}
+                transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+                className="fixed left-0 top-0 bottom-0 w-[280px] bg-white z-[70] lg:hidden flex flex-col shadow-2xl p-6"
+              >
+                <div className="mb-10 px-2 flex justify-between items-start">
+                  <div>
+                    <h2 className="text-2xl font-black text-gray-900 italic tracking-tighter">COMMAND DECK</h2>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Laboratory Governance</p>
+                  </div>
+                  <button onClick={() => setIsMobileMenuOpen(false)} className="p-2 bg-slate-50 rounded-xl text-slate-400 hover:text-slate-900 transition-colors">
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <nav className="flex-grow space-y-1.5 overflow-y-auto custom-scrollbar pr-2">
+                  {allowedSidebarItems.map(item => (
+                    <SidebarItem 
+                      key={item.id}
+                      icon={item.icon} 
+                      label={item.label} 
+                      id={item.id} 
+                      active={activeView === item.id} 
+                      onClick={(id) => {
+                        setActiveView(id);
+                        setIsMobileMenuOpen(false);
+                      }} 
+                    />
+                  ))}
+                </nav>
+
+                <button 
+                  onClick={handleLogout}
+                  className="mt-6 flex items-center space-x-3 px-6 py-4 text-red-500 hover:bg-red-50 rounded-2xl transition-all font-bold text-xs uppercase tracking-widest border border-red-50"
                 >
-                    <item.icon className="h-4 w-4" />
-                    <span>{item.label}</span>
+                  <LogOut className="h-5 w-5" />
+                  <span>Terminate Session</span>
                 </button>
-            ))}
-        </div>
+              </motion.aside>
+            </>
+          )}
+        </AnimatePresence>
 
         <aside className="hidden lg:flex w-80 border-r border-slate-100 bg-white/90 backdrop-blur-xl p-6 flex-col z-40 fixed left-0 top-28 bottom-0">
           <div className="mb-8 px-2 text-left">
@@ -1299,29 +1338,44 @@ const Admin = () => {
           </button>
         </aside>
 
-        <main className="flex-grow px-3 md:px-6 py-6 lg:p-8 overflow-y-auto z-30 lg:ml-80 text-left">
-          <header className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 gap-6">
-            <div className="w-full md:w-auto">
-              <h1 className="text-3xl lg:text-4xl font-bold tracking-tight text-gray-900 capitalize text-left">{activeView === 'mlops' ? 'MLOps Center' : activeView.replace('_', ' ')}</h1>
-              <div className={`inline-flex items-center px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] mt-3 ${isConnected ? 'bg-cyan-50 text-cyan-600' : 'bg-orange-50 text-orange-600'}`}>
-                  <div className={`w-1.5 h-1.5 rounded-full mr-2 ${isConnected ? 'bg-cyan-500 animate-pulse' : 'bg-orange-500'}`} />
-                  {isConnected ? (window.innerWidth < 640 ? 'Neural Active' : 'Neural Link Active') : 'Offline'}
+        <main className="flex-grow px-4 md:px-6 py-8 lg:px-8 lg:py-10 overflow-y-auto z-30 lg:ml-80 text-left">
+          <header className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-8">
+            <div className="w-full md:w-auto flex flex-col space-y-4">
+              <div className="flex items-center justify-between lg:hidden">
+                <div className="text-left">
+                  <p className="text-[10px] font-black text-arclogi-primary uppercase tracking-[0.3em] mb-1">Sector Control</p>
+                  <h2 className="text-xl font-black text-gray-900 italic tracking-tighter">COMMAND DECK</h2>
+                </div>
+                <button 
+                  onClick={() => setIsMobileMenuOpen(true)}
+                  className="p-3 bg-white border border-slate-100 rounded-2xl text-slate-900 shadow-sm hover:border-arclogi-primary transition-all flex items-center space-x-2 group"
+                >
+                  <Menu className="h-5 w-5 group-hover:scale-110 transition-transform" />
+                  <span className="text-[10px] font-black uppercase tracking-widest px-1">Menu</span>
+                </button>
+              </div>
+              <div>
+                <h1 className="text-3xl lg:text-4xl font-bold tracking-tight text-gray-900 capitalize text-left">{activeView === 'mlops' ? 'MLOps Center' : activeView.replace('_', ' ')}</h1>
+                <div className={`inline-flex items-center px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] mt-3 ${isConnected ? 'bg-cyan-50 text-cyan-600' : 'bg-orange-50 text-orange-600'}`}>
+                    <div className={`w-1.5 h-1.5 rounded-full mr-2 ${isConnected ? 'bg-cyan-500 animate-pulse' : 'bg-orange-500'}`} />
+                    {isConnected ? (window.innerWidth < 640 ? 'Neural Active' : 'Neural Link Active') : 'Offline'}
+                </div>
               </div>
             </div>
             
-            <div className="grid grid-cols-2 lg:flex lg:flex-row gap-3 w-full lg:w-auto">
-              <div className="bg-white border border-slate-100 p-4 rounded-2xl shadow-sm flex items-center space-x-3 shrink-0">
-                <div className="p-2 lg:p-3 bg-slate-50 rounded-lg"><Cpu className="h-4 w-4 text-slate-400" /></div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:flex lg:flex-row gap-4 w-full lg:w-auto">
+              <div className="bg-white border border-slate-100 p-5 lg:p-4 rounded-[2rem] shadow-sm flex items-center space-x-4 lg:space-x-3 shrink-0">
+                <div className="p-3 lg:p-2 bg-slate-50 rounded-xl"><Cpu className="h-5 w-5 lg:h-4 lg:w-4 text-slate-400" /></div>
                 <div>
-                  <p className="text-[9px] font-bold text-slate-400 uppercase text-left">Process Load</p>
-                  <p className="text-xs font-black text-gray-700 text-left">{currentStats?.cpu_usage || 0}%</p>
+                  <p className="text-[10px] lg:text-[9px] font-bold text-slate-400 uppercase text-left tracking-widest">Process Load</p>
+                  <p className="text-lg lg:text-xs font-black text-gray-700 text-left">{(currentStats?.cpu_usage || 0).toFixed(1)}%</p>
                 </div>
               </div>
-              <div className="bg-white border border-slate-100 p-4 rounded-2xl shadow-sm flex items-center space-x-3 shrink-0">
-                <div className="p-2 lg:p-3 bg-slate-50 rounded-lg"><Server className="h-4 w-4 text-slate-400" /></div>
+              <div className="bg-white border border-slate-100 p-5 lg:p-4 rounded-[2rem] shadow-sm flex items-center space-x-4 lg:space-x-3 shrink-0">
+                <div className="p-3 lg:p-2 bg-slate-50 rounded-xl"><Server className="h-5 w-5 lg:h-4 lg:w-4 text-slate-400" /></div>
                 <div>
-                  <p className="text-[9px] font-bold text-slate-400 uppercase text-left">VRAM Usage</p>
-                  <p className="text-xs font-black text-gray-700 text-left">{vramDisplay} GB</p>
+                  <p className="text-[10px] lg:text-[9px] font-bold text-slate-400 uppercase text-left tracking-widest">VRAM Usage</p>
+                  <p className="text-lg lg:text-xs font-black text-gray-700 text-left">{vramDisplay} GB</p>
                 </div>
               </div>
             </div>
