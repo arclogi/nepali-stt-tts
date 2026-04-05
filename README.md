@@ -279,4 +279,19 @@ pytest --cov=api        # with coverage report
 
 ---
 
-*© 2026 Arclogi Neural Infrastructure*
+*© 2026 ArcLogi Neural Infrastructure*
+
+---
+
+## Maintenance & Future Context
+
+For future developers and AI models maintaining this repository:
+
+- **Project Name**: Gunj (formerly Arclogi Lab)
+- **Brand**: ArcLogi (Nepali Voice Intelligence)
+- **Primary GitHub**: `https://github.com/arclogi/nepali-stt-tts`
+- **Production VM**: `40.76.248.27`
+- **VM Login**: `ssh -i ~/.ssh/id_ed25519 azureuser@40.76.248.27`
+- **Production Root**: `/opt/arclogi/app`
+- **Deployment Strategy**: Build locally, `tar` + `scp` to VM, `docker-compose up -d --build` on VM.
+
