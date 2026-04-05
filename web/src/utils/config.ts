@@ -1,5 +1,4 @@
 const API_HOST = "gunj.arclogi.com";
-const API_PORT = ""; // Use port 80 (default)
 const API_PROTOCOL = "http";
 const API_VERSION = 'v1';
 
