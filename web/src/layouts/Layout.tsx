@@ -8,16 +8,16 @@ import { decodeUserFromToken } from '../utils/config';
 import type { DecodedUser } from '../utils/config';
 
 const GunjLogo = () => (
-    <div className="relative flex items-center justify-center h-24 md:h-32 lg:h-40 hover:scale-105 transition-transform duration-300">
+    <div className="relative flex items-center justify-center h-12 w-20 md:w-28 hover:scale-105 transition-transform duration-300">
         <motion.div 
             animate={{ opacity: [0.2, 0.4, 0.2] }}
             transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute -inset-4 md:-inset-6 bg-[#0891B2]/10 blur-2xl rounded-full"
+            className="absolute -inset-2 md:-inset-4 bg-[#0891B2]/10 blur-xl rounded-full"
         />
         <img 
             src="/gunj-logo.png?v=3" 
             alt="Gunj" 
-            className="relative z-10 h-20 md:h-28 lg:h-36 w-auto object-contain drop-shadow-[0_0_12px_rgba(8,145,178,0.3)]"
+            className="absolute z-10 h-20 md:h-28 w-auto object-contain drop-shadow-[0_0_12px_rgba(8,145,178,0.3)] origin-center"
         />
     </div>
 );
