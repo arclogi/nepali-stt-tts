@@ -195,6 +195,8 @@ else:
 production_patterns = [
     "https://*.arclogi.com",
     "https://arclogi.com",
+    "https://gunj.arclogi.com",
+    "http://gunj.arclogi.com",
 ]
 
 # Merge if not explicitly set

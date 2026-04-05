@@ -1,65 +1,49 @@
-# STAGE 1: Neural Builder
+# STAGE 1: Neural Builder (Ultra-Lean for 30GB Disk)
 FROM python:3.10-slim-bookworm AS builder
 
 WORKDIR /app
 
-# Global settings for network resilience
+ENV PIP_NO_CACHE_DIR=1
 ENV PIP_DEFAULT_TIMEOUT=1000
 ENV CARGO_NET_GIT_FETCH_WITH_CLI=true
 
-# Install build-only dependencies
+COPY requirements.txt .
+
+# Consolidated into one layer to prevent disk-committing intermediate files
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential curl pkg-config ca-certificates git \
     && curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y \
-    && apt-get clean && rm -rf /var/lib/apt/lists/*
-
-ENV PATH="/root/.cargo/bin:${PATH}"
-
-# Create Virtual Environment
-RUN python -m venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH"
-
-# Upgrade build tools in the venv
-RUN pip install --no-cache-dir --upgrade pip setuptools wheel packaging typing-extensions
-
-# Pre-install heavy ML binaries
-RUN pip install --no-cache-dir torch>=2.1.0 torchaudio>=2.1.0 --index-url https://download.pytorch.org/whl/cpu
-
-# Install application requirements
-COPY requirements.txt .
-RUN grep -vE "pytest|pytest-asyncio|pytest-cov|httpx" requirements.txt > requirements.prod.txt && \
-    pip install --no-cache-dir --use-deprecated=legacy-resolver -r requirements.prod.txt
+    && export PATH="/root/.cargo/bin:$PATH" \
+    && python -m venv /opt/venv \
+    && /opt/venv/bin/pip install --upgrade pip setuptools wheel packaging typing-extensions \
+    && /opt/venv/bin/pip install torch>=2.1.0 torchaudio>=2.1.0 --index-url https://download.pytorch.org/whl/cpu \
+    && grep -vE "pytest|pytest-asyncio|pytest-cov|httpx" requirements.txt > requirements.prod.txt \
+    && /opt/venv/bin/pip install --use-deprecated=legacy-resolver -r requirements.prod.txt \
+    && apt-get purge -y --auto-remove build-essential curl pkg-config git \
+    && apt-get clean && rm -rf /var/lib/apt/lists/* /root/.cargo /tmp/*
 
 # STAGE 2: Production Runtime
 FROM python:3.10-slim-bookworm
 
 WORKDIR /app
 
-# Install only runtime system libraries (Surgical installation to avoid Mesa drivers)
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-    ffmpeg \
-    libsndfile1 \
-    espeak-ng \
-    tini \
+    ffmpeg libsndfile1 espeak-ng tini \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Copy the entire Virtual Environment from the builder
 COPY --from=builder /opt/venv /opt/venv
 
-# Ensure the app uses the venv
 ENV PATH="/opt/venv/bin:$PATH"
 ENV VIRTUAL_ENV="/opt/venv"
 ENV PYTHONUNBUFFERED=1
 ENV DEVICE=cpu
 ENV PYTHONPATH=/app
 
-# Create non-privileged user
 RUN useradd -m -u 1000 appuser && \
     mkdir -p /app/api/utils /app/database /app/asr/model /app/tts/model /app/logs && \
     chown -R appuser:appuser /app
 
-# Copy application code
 COPY api/ ./api/
 COPY scripts/ ./scripts/
 COPY asr/ ./asr/
@@ -71,5 +55,4 @@ USER appuser
 EXPOSE 8000
 
 ENTRYPOINT ["/usr/bin/tini", "--"]
-# Use the full path to uvicorn in the venv for absolute reliability
 CMD ["/opt/venv/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
