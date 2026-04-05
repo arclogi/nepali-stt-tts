@@ -12,10 +12,10 @@ services:
       dockerfile: Dockerfile.backend
     image: nepali-stt-tts-backend:latest
     command: >
-      sh -c "python scripts/migrate_db.py && 
-             python scripts/migrate_training.py && 
-             python scripts/migrate_mlops.py && 
-             python scripts/migrate_mlops_v2.py"
+      sh -c "/opt/venv/bin/python scripts/migrate_db.py && 
+             /opt/venv/bin/python scripts/migrate_training.py && 
+             /opt/venv/bin/python scripts/migrate_mlops.py && 
+             /opt/venv/bin/python scripts/migrate_mlops_v2.py"
     volumes:
       - "./api:/app/api"
       - "./database:/app/database"
@@ -29,8 +29,9 @@ services:
 
   backend:
     image: nepali-stt-tts-backend:latest
-    pull_policy: build # Forces use of local build from db_migration
-    # No ports mapping here - internal only
+    pull_policy: build
+    # Use full path to uvicorn in venv
+    command: ["/opt/venv/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
     volumes:
       - "./asr/model:/app/asr/model"
       - "./tts/model:/app/tts/model"
@@ -38,7 +39,7 @@ services:
       - "./database:/app/database"
       - "./datasets:/app/datasets"
     environment:
-      - DEVICE=auto
+      - DEVICE=cpu
       - REDIS_URL=redis://redis:6379/0
     depends_on:
       db_migration:
@@ -48,7 +49,7 @@ services:
   asr_worker:
     image: nepali-stt-tts-backend:latest
     pull_policy: build
-    command: celery -A api.celery_worker.celery worker -Q asr_queue --loglevel=info --concurrency=1
+    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q asr_queue --loglevel=info --concurrency=1
     volumes:
       - "./asr/model:/app/asr/model"
       - "./tts/model:/app/tts/model"
@@ -56,7 +57,7 @@ services:
       - "./database:/app/database"
       - "./datasets:/app/datasets"
     environment:
-      - DEVICE=auto
+      - DEVICE=cpu
       - REDIS_URL=redis://redis:6379/0
     depends_on:
       - backend
@@ -65,7 +66,7 @@ services:
   tts_worker:
     image: nepali-stt-tts-backend:latest
     pull_policy: build
-    command: celery -A api.celery_worker.celery worker -Q tts_queue --loglevel=info --concurrency=1
+    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q tts_queue --loglevel=info --concurrency=1
     volumes:
       - "./asr/model:/app/asr/model"
       - "./tts/model:/app/tts/model"
@@ -73,7 +74,7 @@ services:
       - "./database:/app/database"
       - "./datasets:/app/datasets"
     environment:
-      - DEVICE=auto
+      - DEVICE=cpu
       - REDIS_URL=redis://redis:6379/0
     depends_on:
       - backend
@@ -82,7 +83,7 @@ services:
   training_worker:
     image: nepali-stt-tts-backend:latest
     pull_policy: build
-    command: celery -A api.celery_worker.celery worker -Q training_queue,celery --loglevel=info --concurrency=1
+    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q training_queue,celery --loglevel=info --concurrency=1
     volumes:
       - "./asr/model:/app/asr/model"
       - "./tts/model:/app/tts/model"
@@ -90,7 +91,7 @@ services:
       - "./database:/app/database"
       - "./datasets:/app/datasets"
     environment:
-      - DEVICE=auto
+      - DEVICE=cpu
       - REDIS_URL=redis://redis:6379/0
       - MLFLOW_TRACKING_URI=http://mlflow:5000
     depends_on:
