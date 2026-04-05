@@ -29,14 +29,14 @@ const Home = () => {
 
             <ScrollReveal delay={0.1}>
               <h1 className="text-6xl md:text-8xl font-bold tracking-tight mb-6 leading-[1.1] text-gray-900">
-                Precision Nepali <br />
-                <span className="text-arclogi-primary">Speech Intelligence.</span>
+                Next-Generation <br />
+                <span className="text-arclogi-primary">Nepali Voice API.</span>
               </h1>
             </ScrollReveal>
 
             <ScrollReveal delay={0.2}>
               <p className="text-lg md:text-xl text-slate-500 max-w-2xl mx-auto mb-10 font-medium leading-relaxed">
-                Enterprise-grade Automatic Speech Recognition and Text-to-Speech built by ArcLogi — engineered to capture the full phonetic depth of the Nepali language with production-ready accuracy.
+                Experience state-of-the-art Nepali speech recognition and synthesis. Built by ArcLogi to empower enterprises with highly accurate, real-time neural voice capabilities at scale.
               </p>
             </ScrollReveal>
 
