@@ -21,4 +21,9 @@ logs/
 *.arpa
 *.docx
 *.db*
-*.rdb
+*.rdbbackend.tar.gz
+filtered.tsv
+utt_spk_text.tsv
+image.png
+dump.rdb
+update.tar.gz
