@@ -17,7 +17,6 @@ ENV PATH="/root/.cargo/bin:${PATH}"
 
 # Create Virtual Environment
 RUN python -m venv /opt/venv
-# Ensure venv is used for all subsequent commands in builder
 ENV PATH="/opt/venv/bin:$PATH"
 
 # Upgrade build tools in the venv
@@ -36,7 +35,7 @@ FROM python:3.10-slim-bookworm
 
 WORKDIR /app
 
-# Install only runtime system libraries
+# Install only runtime system libraries (Surgical installation to avoid Mesa drivers)
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     ffmpeg \
@@ -48,7 +47,7 @@ RUN apt-get update && \
 # Copy the entire Virtual Environment from the builder
 COPY --from=builder /opt/venv /opt/venv
 
-# PERMANENTLY set the PATH to use the virtual environment
+# Ensure the app uses the venv
 ENV PATH="/opt/venv/bin:$PATH"
 ENV VIRTUAL_ENV="/opt/venv"
 ENV PYTHONUNBUFFERED=1
@@ -72,5 +71,5 @@ USER appuser
 EXPOSE 8000
 
 ENTRYPOINT ["/usr/bin/tini", "--"]
-# Use the full path to uvicorn to ensure it uses the venv
+# Use the full path to uvicorn in the venv for absolute reliability
 CMD ["/opt/venv/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
