@@ -8,16 +8,16 @@ import { decodeUserFromToken } from '../utils/config';
 import type { DecodedUser } from '../utils/config';
 
 const GunjLogo = () => (
-    <div className="relative flex items-center justify-center h-12 md:h-14 lg:h-16 hover:scale-105 transition-transform duration-300">
+    <div className="relative flex items-center justify-center h-10 overflow-visible hover:scale-105 transition-transform duration-300 ml-2 md:ml-4">
         <motion.div 
             animate={{ opacity: [0.2, 0.4, 0.2] }}
             transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute -inset-2 md:-inset-3 bg-[#0891B2]/10 blur-xl rounded-full"
+            className="absolute -inset-4 bg-[#0891B2]/10 blur-xl rounded-full"
         />
         <img 
             src="/header-logo.png?v=4" 
             alt="Gunj" 
-            className="relative z-10 h-10 md:h-12 lg:h-14 w-auto object-contain drop-shadow-[0_0_8px_rgba(8,145,178,0.2)]"
+            className="relative z-10 h-20 md:h-28 w-auto object-contain drop-shadow-[0_0_8px_rgba(8,145,178,0.2)]"
         />
     </div>
 );
@@ -41,9 +41,9 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <div className="min-h-screen flex flex-col bg-arclogi-background text-arclogi-text selection:bg-arclogi-primary/10">
-      <header className="fixed top-0 w-full z-50 px-4 py-6">
+      <header className="fixed top-0 w-full z-50 px-3 md:px-4 py-4 md:py-6">
         <nav className="max-w-7xl mx-auto">
-          <div className="bg-white/95 border border-gray-200/50 rounded-full px-6 py-2 flex justify-between items-center shadow-sm">
+          <div className="bg-white/95 border border-gray-200/50 rounded-full px-4 md:px-6 py-2 flex justify-between items-center shadow-sm">
             <Link to="/" className="flex items-center space-x-2 group">
               <GunjLogo />
             </Link>
