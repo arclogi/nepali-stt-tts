@@ -1,17 +1,15 @@
-
 const API_HOST = "gunj.arclogi.com";
 const API_PORT = ""; // Use port 80 (default)
 const API_PROTOCOL = "http";
 const API_VERSION = 'v1';
 
 // Resolve full API prefix
-const base_prefix = `\${API_PROTOCOL}://\${API_HOST}`;
+const base_prefix = `${API_PROTOCOL}://${API_HOST}`;
 
-export const API_BASE_URL = `\${base_prefix}/api/\${API_VERSION}`;
+export const API_BASE_URL = `${base_prefix}/api/${API_VERSION}`;
 
 const WS_PROTOCOL = window.location.protocol === 'https:' ? 'wss' : 'ws';
-export const WS_TELEMETRY_URL = `\${WS_PROTOCOL}://\${API_HOST}/ws/telemetry\`;
-
+export const WS_TELEMETRY_URL = `${WS_PROTOCOL}://${API_HOST}/ws/telemetry`;
 
 // API Health endpoints
 export const HEALTH_CHECK_URL = `${base_prefix}/health`;
@@ -45,7 +43,6 @@ export function decodeUserFromToken(token: string): DecodedUser | null {
       auth_provider: payload.auth_provider || 'local',
     };
   } catch (e) {
-    console.error("Token decode error:", e);
     return null;
   }
 }
