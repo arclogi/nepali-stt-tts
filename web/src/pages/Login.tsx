@@ -70,10 +70,10 @@ const Login = () => {
         
         <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10 text-center">
           <h2 className="text-4xl font-bold tracking-tight text-gray-900 uppercase italic">
-            {mode === 'signin' ? 'Neural Gateway' : 'Security Verification'}
+            {mode === 'signin' ? 'Gunj Access' : 'Security Verification'}
           </h2>
           <p className="mt-2 text-slate-400 font-bold uppercase tracking-widest text-[10px]">
-            {mode === 'signin' ? 'Restricted Access Protocol' : 'Provide 2FA Multi-Factor Token'}
+            {mode === 'signin' ? 'Enterprise Voice Workspace' : 'Provide 2FA Multi-Factor Token'}
           </p>
         </div>
 
@@ -98,7 +98,7 @@ const Login = () => {
                     className="space-y-6"
                   >
                     <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-1 text-left">Laboratory Identity</label>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-1 text-left">Account Email</label>
                       <input 
                         type="email" 
                         required 
@@ -109,7 +109,7 @@ const Login = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-1 text-left">Access Key</label>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-1 text-left">Secure Password</label>
                       <div className="relative">
                         <input 
                           type={showPassword ? "text" : "password"} 
@@ -191,7 +191,7 @@ const Login = () => {
               <div className="text-center pt-2">
                 <button type="button" onClick={() => navigate('/signup')} className="text-[10px] font-bold text-slate-400 uppercase tracking-widest hover:text-arclogi-primary transition-colors flex items-center justify-center mx-auto">
                   <UserPlus className="h-3 w-3 mr-2" />
-                  <span>Request Laboratory Access</span>
+                  <span>Create Professional Account</span>
                 </button>
               </div>
             </form>
