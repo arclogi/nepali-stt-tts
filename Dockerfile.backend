@@ -17,6 +17,7 @@ ENV PATH="/root/.cargo/bin:${PATH}"
 
 # Create Virtual Environment
 RUN python -m venv /opt/venv
+# Ensure venv is used for all subsequent commands in builder
 ENV PATH="/opt/venv/bin:$PATH"
 
 # Upgrade build tools in the venv
@@ -35,7 +36,7 @@ FROM python:3.10-slim-bookworm
 
 WORKDIR /app
 
-# Install only runtime system libraries (Surgical installation to avoid Mesa drivers)
+# Install only runtime system libraries
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     ffmpeg \
@@ -47,13 +48,16 @@ RUN apt-get update && \
 # Copy the entire Virtual Environment from the builder
 COPY --from=builder /opt/venv /opt/venv
 
-# Ensure the app uses the venv
+# PERMANENTLY set the PATH to use the virtual environment
 ENV PATH="/opt/venv/bin:$PATH"
 ENV VIRTUAL_ENV="/opt/venv"
+ENV PYTHONUNBUFFERED=1
+ENV DEVICE=cpu
+ENV PYTHONPATH=/app
 
 # Create non-privileged user
 RUN useradd -m -u 1000 appuser && \
-    mkdir -p /app/api/utils /app/database /app/asr/model /app/tts/model && \
+    mkdir -p /app/api/utils /app/database /app/asr/model /app/tts/model /app/logs && \
     chown -R appuser:appuser /app
 
 # Copy application code
@@ -64,12 +68,9 @@ COPY tts/ ./tts/
 
 RUN chown -R appuser:appuser /app
 
-ENV PYTHONUNBUFFERED=1
-ENV DEVICE=cpu
-ENV PYTHONPATH=/app
-
 USER appuser
 EXPOSE 8000
 
 ENTRYPOINT ["/usr/bin/tini", "--"]
-CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Use the full path to uvicorn to ensure it uses the venv
+CMD ["/opt/venv/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
