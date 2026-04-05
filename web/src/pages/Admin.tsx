@@ -481,12 +481,12 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
 
 const DashboardStats = ({ telemetry, stats }: { telemetry: TelemetryStats[], stats: TelemetryStats | null }) => (
   <div className="grid grid-cols-1 gap-6 text-left">
-    <div className="bg-white border border-slate-100 rounded-[2.5rem] p-6 lg:p-8 shadow-sm h-64 lg:h-80">
-      <div className="flex justify-between items-center mb-6 text-left">
+    <div className="bg-white border border-slate-100 rounded-[2.5rem] p-6 lg:p-8 shadow-sm h-72 lg:h-80 flex flex-col">
+      <div className="flex justify-between items-center mb-6 text-left shrink-0">
         <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 text-left">Neural Flux History</h3>
         <RefreshCw className="h-4 w-4 text-slate-300" />
       </div>
-      <div className="h-full w-full">
+      <div className="flex-grow w-full min-h-0 text-left">
         <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={telemetry || []}>
             <defs>
