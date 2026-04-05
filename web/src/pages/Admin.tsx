@@ -186,8 +186,8 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                     {activeTab === 'datasets' && <DatasetManagement datasets={datasets} onRefresh={fetchData} />}
                     
                     {activeTab === 'workbench' && (
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                            <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 shadow-sm text-left">
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-left">
+                            <div className="bg-white border border-slate-100 rounded-[2.5rem] p-6 lg:p-8 shadow-sm text-left">
                                 <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center">
                                     <Play className="h-4 w-4 mr-2 text-arclogi-primary" /> Training Configuration
                                 </h3>
@@ -273,7 +273,7 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                                     </button>
                                 </div>
                             </div>
-                            <div className="bg-slate-900 rounded-[2.5rem] p-8 text-white shadow-xl flex flex-col justify-center text-left">
+                            <div className="bg-slate-900 rounded-[2.5rem] p-6 lg:p-8 text-white shadow-xl flex flex-col justify-center text-left">
                                 <h3 className="text-sm font-black uppercase tracking-widest text-slate-500 mb-4">Laboratory Directives</h3>
                                 <ul className="space-y-4 text-slate-400 text-xs font-bold uppercase tracking-widest list-disc pl-4">
                                     <li>Ensure dataset integrity before launch.</li>
@@ -480,7 +480,7 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
 
 const DashboardStats = ({ telemetry, stats }: { telemetry: TelemetryStats[], stats: TelemetryStats | null }) => (
   <div className="grid grid-cols-1 gap-6 text-left">
-    <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 shadow-sm h-80">
+    <div className="bg-white border border-slate-100 rounded-[2.5rem] p-6 lg:p-8 shadow-sm h-64 lg:h-80">
       <div className="flex justify-between items-center mb-6 text-left">
         <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 text-left">Neural Flux History</h3>
         <RefreshCw className="h-4 w-4 text-slate-300" />
@@ -500,7 +500,7 @@ const DashboardStats = ({ telemetry, stats }: { telemetry: TelemetryStats[], sta
         </ResponsiveContainer>
       </div>
     </div>
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 lg:gap-6 text-left">
         <div className="bg-slate-900 rounded-3xl p-6 text-white relative overflow-hidden group text-left">
             <Zap className="absolute -right-4 -bottom-4 h-24 w-24 opacity-5" />
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 text-left">Requests / Sec</p>
@@ -528,21 +528,21 @@ interface UserManagementProps {
 
 const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick }: UserManagementProps) => (
     <div className="bg-white border border-slate-100 rounded-[2.5rem] overflow-hidden shadow-sm text-left">
-        <div className="p-6 border-b border-slate-50 flex justify-between items-center bg-slate-50/50">
-            <div className="relative text-left">
+        <div className="p-4 lg:p-6 border-b border-slate-50 flex flex-col sm:flex-row justify-between items-stretch sm:items-center bg-slate-50/50 gap-4">
+            <div className="relative text-left flex-grow">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <input type="text" placeholder="Search Identity..." className="pl-12 pr-6 py-2 bg-white border border-slate-100 rounded-xl text-sm focus:outline-none w-80" />
+                <input type="text" placeholder="Search Identity..." className="pl-12 pr-6 py-2 bg-white border border-slate-100 rounded-xl text-sm focus:outline-none w-full sm:w-80" />
             </div>
             <button 
                 onClick={onCreateClick}
-                className="px-5 py-2 bg-arclogi-primary text-white rounded-xl text-xs font-bold uppercase tracking-widest flex items-center space-x-2"
+                className="px-5 py-3 sm:py-2 bg-arclogi-primary text-white rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center space-x-2 shrink-0 shadow-lg shadow-arclogi-primary/20"
             >
                 <Plus className="h-4 w-4" />
                 <span>Establish Account</span>
             </button>
         </div>
-        <div className="p-6 text-left">
-            <table className="w-full text-left">
+        <div className="p-0 overflow-x-auto text-left custom-scrollbar no-scrollbar-mobile">
+            <table className="w-full text-left min-w-[600px]">
                 <thead>
                     <tr className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100">
                         <th className="pb-4 px-4 text-left">User Identity</th>
@@ -667,9 +667,9 @@ interface MetricCardProps {
 }
 
 const MetricCard = ({ label, value, icon }: MetricCardProps) => (
-  <div className="bg-white border border-slate-100 p-6 rounded-3xl shadow-sm text-left">
+  <div className="bg-white border border-slate-100 p-4 lg:p-6 rounded-3xl shadow-sm text-left">
     <div className="flex justify-between items-start mb-4">
-      <div className="p-3 bg-slate-50 rounded-2xl text-slate-400">{icon}</div>
+      <div className="p-2 lg:p-3 bg-slate-50 rounded-2xl text-slate-400">{icon}</div>
     </div>
     <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">{label}</p>
     <p className="text-2xl font-black text-gray-900 tabular-nums">{value}</p>
@@ -678,15 +678,15 @@ const MetricCard = ({ label, value, icon }: MetricCardProps) => (
 
 const AnalyticsView = ({ analytics }: { analytics: Analytics | null }) => (
     <div className="space-y-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <MetricCard label="Laboratory Requests" value={analytics?.requests_today || 0} icon={<Activity className="h-4 w-4" />} />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+            <MetricCard label="Lab Requests" value={analytics?.requests_today || 0} icon={<Activity className="h-4 w-4" />} />
             <MetricCard label="Average WER" value={`${((analytics?.avg_wer || 0.11) * 100).toFixed(1)}%`} icon={<Zap className="h-4 w-4" />} />
             <MetricCard label="Active Personnel" value={analytics?.active_users || 0} icon={<Users className="h-4 w-4" />} />
             <MetricCard label="System Success" value={`${analytics?.success_rate || 99.8}%`} icon={<Shield className="h-4 w-4" />} />
         </div>
         
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 bg-white border border-slate-100 rounded-[2.5rem] p-8 shadow-sm">
+            <div className="lg:col-span-2 bg-white border border-slate-100 rounded-[2.5rem] p-6 lg:p-8 shadow-sm">
                 <div className="flex justify-between items-center mb-8 text-left">
                     <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 text-left">Neural Traffic Flow</h3>
                     <div className="flex space-x-2 text-left">
@@ -707,7 +707,7 @@ const AnalyticsView = ({ analytics }: { analytics: Analytics | null }) => (
                 </div>
             </div>
 
-            <div className="bg-slate-900 rounded-[2.5rem] p-8 text-white shadow-xl flex flex-col justify-between text-left">
+            <div className="bg-slate-900 rounded-[2.5rem] p-6 lg:p-8 text-white shadow-xl flex flex-col justify-between text-left">
                 <div>
                     <h3 className="text-sm font-black uppercase tracking-widest text-slate-500 mb-8 text-left">Model Performance</h3>
                     <div className="space-y-6 text-left">
@@ -1252,18 +1252,20 @@ const Admin = () => {
       <div className="min-h-screen bg-[#FDFDFF] flex flex-col lg:flex-row overflow-hidden pt-28">
         <NeuralGrid />
         
-        {/* Mobile View Toggle - Simple Top Bar for Mobile */}
-        <div className="lg:hidden flex bg-white border-b border-slate-100 p-2 overflow-x-auto no-scrollbar sticky top-28 z-[45] whitespace-nowrap space-x-2 shadow-sm">
+        {/* Mobile View Toggle - Refined Top Bar for Mobile */}
+        <div className="lg:hidden flex bg-white/80 backdrop-blur-md border-b border-slate-100 p-3 overflow-x-auto no-scrollbar sticky top-28 z-[45] whitespace-nowrap space-x-2 shadow-sm">
             {allowedSidebarItems.map(item => (
                 <button
                     key={item.id}
                     onClick={() => setActiveView(item.id)}
                     className={clsx(
-                        "px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all flex items-center space-x-2",
-                        activeView === item.id ? "bg-arclogi-primary text-white shadow-md" : "bg-slate-50 text-slate-400"
+                        "px-4 py-2.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all flex items-center space-x-2 shrink-0 border",
+                        activeView === item.id 
+                            ? "bg-arclogi-primary text-white border-arclogi-primary shadow-lg shadow-arclogi-primary/20" 
+                            : "bg-white text-slate-400 border-slate-100 hover:border-slate-300"
                     )}
                 >
-                    <item.icon className="h-3 w-3" />
+                    <item.icon className="h-3.5 w-3.5" />
                     <span>{item.label}</span>
                 </button>
             ))}
@@ -1297,13 +1299,13 @@ const Admin = () => {
           </button>
         </aside>
 
-        <main className="flex-grow p-4 lg:p-8 overflow-y-auto z-30 lg:ml-80 text-left">
+        <main className="flex-grow p-4 md:p-6 lg:p-8 overflow-y-auto z-30 lg:ml-80 text-left">
           <header className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
             <div>
               <h1 className="text-2xl lg:text-4xl font-bold tracking-tight text-gray-900 capitalize text-left">{activeView === 'mlops' ? 'MLOps Center' : activeView.replace('_', ' ')}</h1>
               <div className={`inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] mt-2 ${isConnected ? 'bg-cyan-50 text-cyan-600' : 'bg-orange-50 text-orange-600'}`}>
                   <div className={`w-1.5 h-1.5 rounded-full mr-2 ${isConnected ? 'bg-cyan-500 animate-pulse' : 'bg-orange-500'}`} />
-                  {isConnected ? 'Neural Link Active' : 'Offline'}
+                  {isConnected ? (window.innerWidth < 640 ? 'Neural Active' : 'Neural Link Active') : 'Offline'}
               </div>
             </div>
             
