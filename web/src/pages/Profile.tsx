@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
-import { ShieldCheck, ShieldAlert, Key, Smartphone, Loader2, CheckCircle2, User, Mail, Fingerprint, Camera } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, Smartphone, Loader2, CheckCircle2, User, Mail, Fingerprint, Camera } from 'lucide-react';
 import { PageTransition, MagneticButton, NeuralGrid, FloatingOrbs, NoiseTexture } from '../components/VisualElements';
 import { API_BASE_URL } from '../utils/config';
 
@@ -398,20 +398,7 @@ const Profile = () => {
                                         </AnimatePresence>
                                     </section>
 
-                                    <div className="h-px bg-slate-100" />
 
-                                    <section className="opacity-50 pointer-events-none">
-                                        <div className="flex items-center justify-between">
-                                            <div className="space-y-1">
-                                                <h3 className="text-lg font-bold text-gray-900 flex items-center">
-                                                    <Key className="h-5 w-5 mr-3 text-slate-400" />
-                                                    Session Governance
-                                                </h3>
-                                                <p className="text-sm text-slate-500">Revoke all active sessions except for this machine.</p>
-                                            </div>
-                                            <button className="px-6 py-2.5 text-xs font-bold text-slate-400 uppercase tracking-widest">Revoke Others</button>
-                                        </div>
-                                    </section>
                                 </div>
                             </motion.div>
                         </div>

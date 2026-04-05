@@ -50,10 +50,9 @@ const Contact = () => {
               <MessageSquare className="h-4 w-4 text-arclogi-primary" />
               <span className="text-xs font-bold tracking-wider text-arclogi-primary uppercase">Direct Support</span>
             </motion.div>
-            <h1 className="text-5xl md:text-7xl font-bold tracking-tight text-gray-900 mb-6">Contact Information.</h1>
+            <h1 className="text-5xl md:text-7xl font-bold tracking-tight text-gray-900 mb-6">Get In Touch.</h1>
             <p className="text-xl text-slate-500 max-w-2xl mx-auto font-medium leading-relaxed">
-              Reach out to us directly through any of the following channels. 
-              We respond to all inquiries promptly during business hours.
+              Have questions about Gunj or need enterprise support? Connect with ArcLogi directly — our team is ready to assist.
             </p>
           </div>
 
@@ -127,10 +126,9 @@ const Contact = () => {
           <div className="grid lg:grid-cols-12 gap-8 items-stretch">
             <div className="lg:col-span-7 p-12 lg:p-20 rounded-[3rem] bg-slate-900 text-white relative overflow-hidden flex flex-col justify-center">
                 <div className="relative z-10">
-                    <h2 className="text-4xl md:text-5xl font-bold mb-8 tracking-tight">Bold Innovation. <br/>Rigorous Engineering.</h2>
+                    <h2 className="text-4xl md:text-5xl font-bold mb-8 tracking-tight">Innovative Solutions. <br/>Global Reach.</h2>
                     <p className="text-lg text-slate-400 font-medium leading-relaxed mb-12">
-                        ArcLogi ships reliable software, AI solutions, and skills programs for government and enterprises. 
-                        Join our mission to reshape the technological landscape.
+                        ArcLogi delivers cutting-edge software solutions in AI, web & mobile development, and distributed engineering teams. Based in Nepal, serving clients worldwide.
                     </p>
                     <div className="flex space-x-6">
                         <a href="https://github.com/arclogi" target="_blank" rel="noopener noreferrer" className="flex items-center space-x-3 text-white hover:text-arclogi-primary transition-colors font-bold">
@@ -145,16 +143,16 @@ const Contact = () => {
                 </div>
             </div>
             <div className="lg:col-span-5 p-12 rounded-[3rem] bg-arclogi-primary/5 border border-arclogi-primary/10 flex flex-col justify-center">
-                <h3 className="text-2xl font-bold text-gray-900 mb-6 uppercase tracking-tighter italic">Regional HQ</h3>
+                <h3 className="text-2xl font-bold text-gray-900 mb-6 uppercase tracking-tighter italic">Headquarters</h3>
                 <div className="space-y-6">
                     <div>
                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Location</p>
-                        <p className="text-lg font-bold text-gray-700">Bagmati, Nepal</p>
+                        <p className="text-lg font-bold text-gray-700">Lalitpur, Bagmati, Nepal</p>
                     </div>
                     <div>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Verification</p>
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Organization</p>
                         <p className="text-sm font-bold text-arclogi-primary italic leading-snug">
-                            Official Development & Research Lab
+                            ArcLogi — Software, AI & Research
                         </p>
                     </div>
                 </div>

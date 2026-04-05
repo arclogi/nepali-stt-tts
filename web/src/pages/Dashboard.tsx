@@ -418,9 +418,9 @@ const Dashboard = () => {
           <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className="mb-8">
             <h1 className="text-4xl font-bold mb-2 tracking-tight text-gray-900 flex items-center">
                <Sparkles className="h-8 w-8 text-arclogi-primary mr-4" />
-               Neural Workspace
+               Gunj Workspace
             </h1>
-            <p className="text-slate-500 font-medium uppercase tracking-widest text-[10px]">Production-grade Nepali speech engine.</p>
+            <p className="text-slate-500 font-medium uppercase tracking-widest text-[10px]">Nepali ASR & TTS by ArcLogi.</p>
           </motion.div>
 
           <div className="grid lg:grid-cols-12 gap-6">
@@ -452,14 +452,14 @@ const Dashboard = () => {
                             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Model</p>
                             <div className="flex items-center text-sm font-bold text-gray-700">
                                 <Cpu className="h-4 w-4 mr-3 text-arclogi-primary" />
-                                {activeTab === 'asr' ? 'XLSR-53' : 'VITS-Neural'}
+                                {activeTab === 'asr' ? 'Wav2Vec2 XLSR' : 'VITS Neural'}
                             </div>
                         </div>
                         <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Priority</p>
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Status</p>
                             <div className="flex items-center text-sm font-bold text-green-600">
                                 <Zap className="h-4 w-4 mr-3" />
-                                Real-time Optimization
+                                Engine Ready
                             </div>
                         </div>
                     </div>
