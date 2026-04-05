@@ -30,8 +30,7 @@ services:
   backend:
     image: nepali-stt-tts-backend:latest
     pull_policy: build # Forces use of local build from db_migration
-    ports:
-      - "8000:8000"
+    # No ports mapping here - internal only
     volumes:
       - "./asr/model:/app/asr/model"
       - "./tts/model:/app/tts/model"

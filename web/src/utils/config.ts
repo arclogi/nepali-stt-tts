@@ -1,19 +1,17 @@
 
-const API_HOST = import.meta.env.VITE_API_HOST || (typeof window !== 'undefined' ? window.location.hostname : "localhost");
-const API_PORT = import.meta.env.VITE_API_PORT || "8000";
-const API_PROTOCOL = import.meta.env.VITE_API_PROTOCOL || "http";
-const API_VERSION = import.meta.env.VITE_API_VERSION || 'v1';
+const API_HOST = typeof window !== 'undefined' ? window.location.hostname : "localhost";
+const API_PORT = typeof window !== 'undefined' ? window.location.port : "80";
+const API_PROTOCOL = typeof window !== 'undefined' ? window.location.protocol.slice(0, -1) : "http";
+const API_VERSION = 'v1';
 
-// Resolve full API prefix
-const base_prefix = `${API_PROTOCOL}://${API_HOST}:${API_PORT}`;
+// Resolve full API prefix (Internal Nginx proxy will handle the /api mapping)
+const base_prefix = API_PORT ? `\${API_PROTOCOL}://\${API_HOST}:\${API_PORT}` : `\${API_PROTOCOL}://\${API_HOST}`;
 
-export const API_BASE_URL = `${base_prefix}/api/${API_VERSION}`;
+export const API_BASE_URL = `\${base_prefix}/api/\${API_VERSION}`;
 
-const WS_PROTOCOL = import.meta.env.VITE_WS_PROTOCOL || (window.location.protocol === 'https:' ? 'wss' : 'ws');
-const WS_HOST = API_HOST;
-const WS_PORT = API_PORT;
+const WS_PROTOCOL = window.location.protocol === 'https:' ? 'wss' : 'ws';
+export const WS_TELEMETRY_URL = `\${WS_PROTOCOL}://\${API_HOST}\${API_PORT ? ':' + API_PORT : ''}/ws/telemetry\`;
 
-export const WS_TELEMETRY_URL = `${WS_PROTOCOL}://${WS_HOST}:${WS_PORT}/ws/telemetry`;
 
 // API Health endpoints
 export const HEALTH_CHECK_URL = `${base_prefix}/health`;
