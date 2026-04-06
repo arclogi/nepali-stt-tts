@@ -4,8 +4,59 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Mail, Phone, MapPin, Clock, Github, Twitter, MessageSquare, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
 import { NeuralGrid, FloatingOrbs, PageTransition } from '../components/VisualElements';
 
+const FaqItem = ({ question, answer }: { question: string, answer: string }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <div className="border border-slate-100 rounded-2xl bg-white overflow-hidden transition-all hover:border-arclogi-primary/20">
+      <button 
+        onClick={() => setIsOpen(!isOpen)} 
+        className="w-full flex items-center justify-between p-6 text-left focus:outline-none"
+      >
+        <span className="font-bold text-gray-900">{question}</span>
+        {isOpen ? <ChevronUp className="h-5 w-5 text-arclogi-primary flex-shrink-0 ml-4" /> : <ChevronDown className="h-5 w-5 text-slate-400 flex-shrink-0 ml-4" />}
+      </button>
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+          >
+            <div className="px-6 pb-6 text-slate-500 text-sm leading-relaxed border-t border-slate-50 pt-4">
+              {answer}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
 const Contact = () => {
   const [showMap, setShowMap] = useState(false);
+
+  const faqs = [
+    {
+      question: "What is Gunj?",
+      answer: "Gunj is a neural voice intelligence platform designed for Nepali speech recognition (ASR) and text-to-speech synthesis (TTS). It provides enterprise-grade accuracy using advanced AI models."
+    },
+    {
+      question: "Can I use the generated audio for commercial purposes?",
+      answer: "Yes, you can use the audio generated from our platform for commercial and professional purposes depending on your pricing tier. Please contact us for enterprise licensing."
+    },
+    {
+      question: "What audio formats does the Text to Speech support?",
+      answer: "Currently, our Text-to-Speech engine allows you to download synthesized audio in high-quality WAV format."
+    },
+    {
+      question: "How long does it take to create a Nepali audio file?",
+      answer: "Our neural engine processes requests in near real-time. For most standard sentences, audio is generated within milliseconds."
+    },
+    {
+      question: "Is there an API available?",
+      answer: "Yes, we offer robust REST APIs for both Speech-to-Text and Text-to-Speech capabilities. You can integrate Gunj directly into your web, mobile, or telephony applications."
+    }
+  ];
 
   const contactMethods = [
     {
@@ -158,6 +209,25 @@ const Contact = () => {
                 </div>
             </div>
           </div>
+
+          {/* FAQ Section */}
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="mt-32 max-w-4xl mx-auto"
+          >
+             <div className="text-center mb-12">
+               <h2 className="text-3xl md:text-5xl font-bold mb-4 tracking-tight text-gray-900">Frequently Asked Questions</h2>
+               <p className="text-lg text-slate-500 font-medium">Have questions? We're here to help.</p>
+             </div>
+             <div className="space-y-4">
+               {faqs.map((faq, i) => (
+                 <FaqItem key={i} question={faq.question} answer={faq.answer} />
+               ))}
+             </div>
+          </motion.div>
+
         </div>
       </div>
     </PageTransition>
