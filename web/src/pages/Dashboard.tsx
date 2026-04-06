@@ -171,7 +171,6 @@ const Dashboard = () => {
       const recordedFile = new File([recordedBlob], "recorded_audio.wav", { type: "audio/wav" });
       
       setFile(recordedFile);
-      handleTranscribe(recordedFile);
     }
     
     stopRecordingResources();
@@ -471,7 +470,7 @@ const Dashboard = () => {
                     <div className="p-8 flex-grow">
                         <AnimatePresence mode="wait">
                         {activeTab === 'asr' ? (
-                            settings && !settings.asr_enabled ? (
+                            settings && settings.asr_enabled === false ? (
                                 <MaintenanceView key="asr-m" type="ASR" />
                             ) : (
                                 <motion.div key="asr" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-6 md:space-y-8">
@@ -532,19 +531,31 @@ const Dashboard = () => {
                                         </div>
                                     )}
 
-                                    <div className="flex justify-center">
-                                        <MagneticButton 
-                                            onClick={() => handleTranscribe()} 
-                                            disabled={!file || isLoading || isRecording} 
-                                            className="px-12 py-4 bg-gray-900 text-white rounded-full font-bold text-base hover:bg-arclogi-primary transition-all shadow-xl flex items-center justify-center"
-                                        >
-                                            {isLoading ? (
-                                                <div className="flex items-center justify-center whitespace-nowrap"><Loader2 className="h-5 w-5 animate-spin mr-4" /><span>Processing...</span></div>
-                                            ) : (
-                                                <div className="flex items-center justify-center whitespace-nowrap"><Play className="h-5 w-5 mr-4 fill-current" /><span>Transcribe Audio</span></div>
-                                            )}
-                                        </MagneticButton>
-                                    </div>
+                                    {file && !isRecording && (
+                                        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+                                            <div className="p-4 bg-white border border-slate-200 rounded-3xl shadow-sm">
+                                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 text-center">Audio Preview</p>
+                                                <audio src={URL.createObjectURL(file)} controls className="w-full outline-none h-10" />
+                                            </div>
+
+                                            <div className="flex justify-center">
+                                                <MagneticButton 
+                                                    onClick={() => handleTranscribe()} 
+                                                    disabled={isLoading} 
+                                                    className={clsx(
+                                                        "px-12 py-4 rounded-full font-bold text-base transition-all shadow-xl flex items-center justify-center",
+                                                        isLoading ? "bg-slate-300 text-slate-500 cursor-wait" : "bg-gray-900 text-white hover:bg-arclogi-primary cursor-pointer"
+                                                    )}
+                                                >
+                                                    {isLoading ? (
+                                                        <div className="flex items-center justify-center whitespace-nowrap"><Loader2 className="h-5 w-5 animate-spin mr-4" /><span>Processing...</span></div>
+                                                    ) : (
+                                                        <div className="flex items-center justify-center whitespace-nowrap"><Play className="h-5 w-5 mr-4 fill-current" /><span>Transcribe Audio</span></div>
+                                                    )}
+                                                </MagneticButton>
+                                            </div>
+                                        </motion.div>
+                                    )}
 
                                     {result && (
                                         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="relative p-6 bg-slate-50 rounded-3xl border border-slate-100">
@@ -567,7 +578,7 @@ const Dashboard = () => {
                                 </motion.div>
                             )
                         ) : (
-                            settings && !settings.tts_enabled ? (
+                            settings && settings.tts_enabled === false ? (
                                 <MaintenanceView key="tts-m" type="TTS" />
                             ) : (
                                 <motion.div key="tts" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-6 flex flex-col h-full">

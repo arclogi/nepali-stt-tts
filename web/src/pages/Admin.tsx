@@ -1122,7 +1122,7 @@ const Admin = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-8 text-center">
+      <div className="h-[100dvh] bg-[#FDFDFF] flex flex-col items-center justify-center p-8 text-center">
         <NeuralGrid />
         <Loader2 className="h-12 w-12 text-arclogi-primary animate-spin mb-4" />
         <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">Verifying Clearance...</p>
@@ -1132,7 +1132,7 @@ const Admin = () => {
 
   if (userRole === 'user') {
     return (
-      <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-8 text-center">
+      <div className="h-[100dvh] bg-slate-900 flex flex-col items-center justify-center p-8 text-center">
         <NeuralGrid />
         <div className="z-50 bg-white/5 backdrop-blur-2xl p-12 rounded-[3rem] border border-white/10 shadow-2xl max-w-md">
           <ShieldAlert className="h-20 w-20 text-red-500 mx-auto mb-6 animate-pulse" />
@@ -1251,7 +1251,7 @@ const Admin = () => {
 
   return (
     <PageTransition>
-      <div className="min-h-screen bg-[#FDFDFF] flex flex-col lg:flex-row overflow-hidden pt-28">
+      <div className="h-[100dvh] bg-[#FDFDFF] flex flex-col lg:flex-row overflow-hidden pt-28">
         <NeuralGrid />
         
         {/* Mobile Sidebar Overlay (Drawer) */}
