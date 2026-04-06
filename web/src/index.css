@@ -16,6 +16,7 @@
   html {
     scroll-behavior: smooth;
     background-color: var(--color-arclogi-background);
+    overscroll-behavior: none;
   }
   
   body {
@@ -23,7 +24,8 @@
     background-image: 
       radial-gradient(circle at 2px 2px, rgba(8, 145, 178, 0.08) 1px, transparent 0);
     background-size: 48px 48px;
-    background-attachment: scroll;
+    background-attachment: fixed;
+    overscroll-behavior: none;
   }
 
   #root {
