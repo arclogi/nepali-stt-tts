@@ -8,6 +8,7 @@
   --color-arclogi-surface: #FFFFFF;
   --color-arclogi-text: #0F172A;
   --color-arclogi-muted: #475569; /* Darker muted text */
+  --arclogi-primary-rgb: 8, 145, 178;
   
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }

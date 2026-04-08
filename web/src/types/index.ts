@@ -100,3 +100,21 @@ export interface TelemetryStats {
     avg_latency: number;
     timestamp: number;
 }
+
+export interface UserActivity {
+    user_email: string;
+    service: 'asr' | 'tts';
+    method: string;
+    path: string;
+    timestamp: string;
+    is_anonymous: boolean;
+}
+
+export interface UserTrackingData {
+    asr_anonymous: number;
+    asr_registered: number;
+    tts_anonymous: number;
+    tts_registered: number;
+    total_active: number;
+    recent_activity: UserActivity[];
+}

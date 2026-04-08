@@ -119,11 +119,25 @@ class VITSProvider(TTSProvider):
             return {"audio_content": None, "latency_ms": 0, "error": "Invalid text or model unloaded."}
 
         try:
-            wav = self.synthesizer.tts(sanitized_text, split_sentences=False)
+            # Configure naturalness parameters for Sagar (VTLN optimization)
+            # 0.72 is the 'naturalness' sweet spot to prevent robotic ringing
+            is_sagar = voice == "Deep-Voice-v2"
+            ns = 0.72 if is_sagar else 0.667
+            nsw = 0.75 if is_sagar else 0.8
+            ls = 1.05 if is_sagar else tempo 
+
+            wav = self.synthesizer.tts(
+                sanitized_text, 
+                split_sentences=False,
+                noise_scale=ns,
+                noise_scale_w=nsw,
+                length_scale=ls
+            )
             wav = np.array(wav).astype(np.float32)
             sr = self.synthesizer.output_sample_rate
 
-            if abs(tempo - 1.0) > 0.01:
+            # Secondary time stretch if tempo is significantly adjusted via UI
+            if abs(tempo - 1.0) > 0.05 and not is_sagar:
                 wav = librosa.effects.time_stretch(y=wav, rate=tempo)
             
             if abs(pitch) > 0.01:
@@ -135,26 +149,44 @@ class VITSProvider(TTSProvider):
 
             if len(wav) > 0:
                 nyq = 0.5 * sr
-                normal_cutoff = 80 / nyq
+                
+                # --- Advanced Post-Processing (VTLN Style) ---
+                # 1. Fundamental cleanup
+                normal_cutoff = 65 / nyq # Lower cutoff for richer male lows
                 b, a = butter(5, normal_cutoff, btype='high', analog=False)
                 wav = lfilter(b, a, wav)
 
-                exciter_cutoff = 5000 / nyq
-                be, ae = butter(2, exciter_cutoff, btype='high')
-                high_freq = lfilter(be, ae, wav)
-                wav = wav + (0.15 * np.tanh(high_freq * 2.0))
+                if is_sagar:
+                    # 2. Broad Masculine Warmth (Low Shelf Filter)
+                    # Boosts low-mids (up to 400Hz) broadly instead of a single peak
+                    from scipy.signal import butter, lfilter
+                    b_s, a_s = butter(2, 400 / nyq, btype='lowshelf')
+                    # Simulating a shelf boost by adding filtered signal
+                    wav = wav + (0.35 * lfilter(b_s, a_s, wav))
+                    
+                    # 3. High-Fidelity Male Projection
+                    # Using a moderated pitch shift that preserves more formants
+                    wav_cont = np.ascontiguousarray(wav, dtype=np.float32)
+                    wav = librosa.effects.pitch_shift(y=wav_cont, sr=sr, n_steps=-2.5, res_type='soxr_vhq')
+                    
+                    # 4. De-Esser (Reduce harshness in shifted sibilance)
+                    # Smooths out high-freq spikes above 6kHz
+                    b_h, a_h = butter(2, 6000 / nyq, btype='high')
+                    highs = lfilter(b_h, a_h, wav)
+                    wav = wav - (0.1 * highs) # Gentle reduction
+                else:
+                    # Original Exciter for female voice (Kriti)
+                    exciter_cutoff = 5000 / nyq
+                    be, ae = butter(2, exciter_cutoff, btype='high')
+                    high_freq = lfilter(be, ae, wav)
+                    wav = wav + (0.15 * np.tanh(high_freq * 2.0))
 
+                # Final Normalize and Warmth
                 max_val = np.max(np.abs(wav))
                 if max_val > 0:
                     wav = wav / max_val
                 
-                wav = np.tanh(wav * 1.1) 
-
-                if voice == "Deep-Voice-v2":
-                    # Ensure array is contiguous and float32 for librosa
-                    wav_cont = np.ascontiguousarray(wav, dtype=np.float32)
-                    wav = librosa.effects.pitch_shift(y=wav_cont, sr=sr, n_steps=-4.0, res_type='soxr_vhq')
-                
+                wav = np.tanh(wav * 1.02) # Subtle analog warming
                 wav = wav * 0.9 
             
             buffer = io.BytesIO()

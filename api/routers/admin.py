@@ -467,3 +467,62 @@ async def get_model_metrics(model_id: str):
     with get_db_connection() as conn:
         metrics = conn.execute("SELECT * FROM model_metrics WHERE model_id = ? ORDER BY created_at DESC", (model_id,)).fetchall()
     return [dict(m) for m in metrics]
+
+@router.get("/user-tracking", dependencies=[Depends(check_role(["super_admin", "researcher", "staff"]))])
+async def get_user_tracking():
+    with get_db_connection() as conn:
+        # ASR anonymous users (last 5 min)
+        asr_anon = conn.execute(
+            "SELECT COUNT(DISTINCT ip_address) FROM api_requests WHERE (path LIKE '%/asr/%') AND (user_email = 'anonymous' OR user_email IS NULL) AND timestamp > datetime('now', '-5 minutes')"
+        ).fetchone()[0]
+
+        # ASR registered users (last 5 min)
+        asr_reg = conn.execute(
+            "SELECT COUNT(DISTINCT user_email) FROM api_requests WHERE (path LIKE '%/asr/%') AND user_email != 'anonymous' AND user_email IS NOT NULL AND timestamp > datetime('now', '-5 minutes')"
+        ).fetchone()[0]
+
+        # TTS anonymous users (last 5 min)
+        tts_anon = conn.execute(
+            "SELECT COUNT(DISTINCT ip_address) FROM api_requests WHERE (path LIKE '%/tts/%') AND (user_email = 'anonymous' OR user_email IS NULL) AND timestamp > datetime('now', '-5 minutes')"
+        ).fetchone()[0]
+
+        # TTS registered users (last 5 min)
+        tts_reg = conn.execute(
+            "SELECT COUNT(DISTINCT user_email) FROM api_requests WHERE (path LIKE '%/tts/%') AND user_email != 'anonymous' AND user_email IS NOT NULL AND timestamp > datetime('now', '-5 minutes')"
+        ).fetchone()[0]
+
+        # Total active (all services, last 5 min)
+        total_active = conn.execute(
+            "SELECT COUNT(DISTINCT CASE WHEN user_email = 'anonymous' OR user_email IS NULL THEN ip_address ELSE user_email END) FROM api_requests WHERE timestamp > datetime('now', '-5 minutes')"
+        ).fetchone()[0]
+
+        # Recent activity (last 20 ASR/TTS requests)
+        recent = conn.execute(
+            """SELECT user_email, method, path, timestamp, ip_address
+               FROM api_requests
+               WHERE path LIKE '%/asr/%' OR path LIKE '%/tts/%'
+               ORDER BY timestamp DESC LIMIT 20"""
+        ).fetchall()
+
+        recent_activity = []
+        for r in recent:
+            row = dict(r)
+            is_asr = '/asr/' in row['path']
+            recent_activity.append({
+                "user_email": row['user_email'] if row['user_email'] != 'anonymous' else f"anon_{row.get('ip_address', 'unknown')[:8]}",
+                "service": "asr" if is_asr else "tts",
+                "method": row['method'],
+                "path": row['path'],
+                "timestamp": row['timestamp'],
+                "is_anonymous": row['user_email'] == 'anonymous' or row['user_email'] is None
+            })
+
+        return {
+            "asr_anonymous": asr_anon,
+            "asr_registered": asr_reg,
+            "tts_anonymous": tts_anon,
+            "tts_registered": tts_reg,
+            "total_active": total_active,
+            "recent_activity": recent_activity
+        }
+
