@@ -57,7 +57,7 @@ async def synthesize_text(request: Request, data: SynthesizeRequest):
         raise HTTPException(status_code=400, detail="Text exceeds safety limit (2000 chars).")
 
     try:
-        task = tts_synthesize_task.delay(data.text, data.voice, data.tempo, data.pitch)
+        task = tts_synthesize_task.delay(data.text, data.voice, data.tempo, data.pitch, user_identity)
         return {"status": "enqueued", "job_id": task.id}
     except Exception as e:
         logger.error(f"TTS Task failed: {e}")

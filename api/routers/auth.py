@@ -332,6 +332,17 @@ async def update_profile_picture(request: Request, user: dict = Depends(get_curr
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Image synchronization failure: {str(e)}")
 
+@router.get("/me/history")
+async def get_user_history(user: dict = Depends(get_current_user)):
+    """Return the transcription and synthesis history for the current user"""
+    with get_db_connection() as conn:
+        cursor = conn.execute(
+            "SELECT id, service, content, timestamp FROM user_history WHERE user_email = ? ORDER BY timestamp DESC LIMIT 50",
+            (user["email"],)
+        )
+        history = [dict(row) for row in cursor.fetchall()]
+    return history
+
 @router.post("/logout")
 async def logout(request: Request):
     """

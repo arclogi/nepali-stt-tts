@@ -129,7 +129,7 @@ async def transcribe_audio(request: Request, file: UploadFile = File(...)):
 
     try:
         audio_b64 = base64.b64encode(contents).decode("utf-8")
-        task = asr_transcribe_task.delay(audio_b64)
+        task = asr_transcribe_task.delay(audio_b64, user_identity)
         
         # Record latency for telemetry
         enqueue_latency = (time.time() - start_time) * 1000

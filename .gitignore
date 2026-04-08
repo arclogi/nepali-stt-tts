@@ -27,3 +27,9 @@ utt_spk_text.tsv
 image.png
 dump.rdb
 update.tar.gz
+*.tar.gz
+*.zip
+*.dmg
+*.dmg.block
+*.dmg.part
+*.dmg.block.part

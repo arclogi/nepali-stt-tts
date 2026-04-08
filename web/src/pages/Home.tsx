@@ -40,10 +40,10 @@ const Home = () => {
 
             <ScrollReveal delay={0.3}>
               <div className="flex flex-col sm:flex-row justify-center items-center gap-6">
-                <Link to="/dashboard">
+                <Link to="/dashboard" className="block cursor-pointer">
                   <MagneticButton 
                     as="div"
-                    className="group relative px-12 py-5 bg-gray-900 text-white rounded-full font-bold text-lg overflow-hidden shadow-lg hover:bg-arclogi-primary transition-all active:scale-95 flex items-center justify-center"
+                    className="group relative px-12 py-5 bg-gray-900 text-white rounded-full font-bold text-lg overflow-hidden shadow-lg hover:bg-arclogi-primary transition-all active:scale-95 flex items-center justify-center cursor-pointer"
                   >
                     <span className="relative z-10 flex items-center justify-center whitespace-nowrap">
                       Enter Workspace <ArrowRight className="ml-3 h-6 w-6" />
@@ -52,9 +52,9 @@ const Home = () => {
                 </Link>
                 <button 
                   onClick={scrollToTech}
-                  className="group flex items-center text-sm font-bold text-slate-500 hover:text-arclogi-primary transition-all"
+                  className="group flex items-center px-8 py-5 rounded-full bg-white border border-slate-200 text-lg font-bold text-slate-700 hover:text-arclogi-primary hover:border-arclogi-primary/30 hover:shadow-lg transition-all cursor-pointer"
                 >
-                  <div className="mr-4 p-3 rounded-full bg-slate-100 border border-slate-200 group-hover:bg-arclogi-primary/10 transition-all">
+                  <div className="mr-3 p-2 rounded-full bg-slate-100 group-hover:bg-arclogi-primary/10 transition-all">
                       <Play className="h-4 w-4 fill-current text-slate-600 group-hover:text-arclogi-primary" />
                   </div>
                   Architecture Details
@@ -81,8 +81,8 @@ const Home = () => {
                 {
                   step: 1,
                   icon: <Mic className="h-7 w-7 text-arclogi-primary" />,
-                  title: "Upload or Record Audio",
-                  desc: "Upload a WAV, MP3, or FLAC file — or record directly from your microphone with real-time 16kHz capture."
+                  title: "Upload, Record, or Type",
+                  desc: "Upload a WAV, MP3, or FLAC file, record directly from your microphone—or input your text to synthesize professional Nepali speech."
                 },
                 {
                   step: 2,
@@ -129,17 +129,18 @@ const Home = () => {
 
               <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
                  {[
-                   { icon: <Cpu className="h-5 w-5 text-arclogi-primary" />, title: "High-Precision ASR", desc: "Self-supervised representations fine-tuned on diverse Nepali speech corpuses to achieve leading Word Error Rate mitigation." },
-                   { icon: <Waves className="h-5 w-5 text-arclogi-secondary" />, title: "Neural TTS Engine", desc: "Conditional adversarial autoencoders synthesize natural, human-like Nepali prosody and dynamic emotional inflection." },
-                   { icon: <Activity className="h-5 w-5 text-green-600" />, title: "System Telemetry", desc: "Low-latency telemetry streams broadcasting real-time compute flux, memory allocation, and neural inference metrics." },
-                   { icon: <Zap className="h-5 w-5 text-cyan-600" />, title: "Parallel Execution", desc: "Cloud-native architectures optimized for high-throughput concurrency with parallelized tensor inferencing." },
+                   { icon: <Cpu className="h-5 w-5 text-arclogi-primary" />, title: "Model Architecture", subtitle: "Wav2Vec2 XLSR", desc: "Our core foundation utilizes the Wav2Vec2 XLSR neural architecture, extensively fine-tuned specifically on Nepali speech for high-precision, robust ASR." },
+                   { icon: <Zap className="h-5 w-5 text-cyan-600" />, title: "Real-time Processing", subtitle: "Low Latency", desc: "Built with cloud-native, high-throughput concurrency and parallelized tensor inferencing to ensure near-instantaneous audio transcription and generation." },
+                   { icon: <Waves className="h-5 w-5 text-arclogi-secondary" />, title: "Studio Quality Input", subtitle: "16kHz Audio", desc: "All incoming audio is automatically and optimally resampled at 16kHz natively within the pipeline to maintain studio-grade fidelity prior to neural inferencing." },
+                   { icon: <Activity className="h-5 w-5 text-green-600" />, title: "System Telemetry", subtitle: "Live Metrics", desc: "Low-latency telemetry streams broadcasting real-time compute flux, memory allocation, and neural inference metrics." },
                  ].map((feature, i) => (
                    <ScrollReveal key={i} delay={i * 0.1}>
                     <div className="p-8 rounded-3xl bg-white border border-slate-100 hover:border-arclogi-primary/20 hover:shadow-xl transition-all h-full group">
                         <div className="p-3 rounded-2xl bg-slate-50 w-fit mb-6 group-hover:bg-white transition-colors">
                             {feature.icon}
                         </div>
-                        <h3 className="text-xl font-bold mb-3 text-gray-900 text-left">{feature.title}</h3>
+                        <h3 className="text-xl font-bold mb-1 text-gray-900 text-left">{feature.title}</h3>
+                        <p className="text-[10px] font-bold text-arclogi-primary uppercase tracking-widest mb-3 text-left">{feature.subtitle}</p>
                         <p className="text-slate-500 text-sm leading-relaxed text-left">{feature.desc}</p>
                     </div>
                   </ScrollReveal>

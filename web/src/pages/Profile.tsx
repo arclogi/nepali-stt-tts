@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
-import { ShieldCheck, ShieldAlert, Smartphone, Loader2, CheckCircle2, User, Mail, Fingerprint, Camera } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, Smartphone, Loader2, CheckCircle2, User, Mail, Fingerprint, Camera, Mic, Volume2 } from 'lucide-react';
 import { PageTransition, MagneticButton, NeuralGrid, FloatingOrbs, NoiseTexture } from '../components/VisualElements';
 import { API_BASE_URL } from '../utils/config';
 
@@ -30,6 +30,8 @@ const Profile = () => {
     const [verificationToken, setVerificationToken] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
+    const [history, setHistory] = useState<any[]>([]);
+    const [isHistoryLoading, setIsHistoryLoading] = useState(false);
 
     const fetchProfile = async () => {
         try {
@@ -46,6 +48,21 @@ const Profile = () => {
             setError("Session expired or laboratory connection lost.");
         } finally {
             setIsLoading(false);
+        }
+    };
+
+    const fetchHistory = async () => {
+        setIsHistoryLoading(true);
+        try {
+            const token = localStorage.getItem('arclogi_token');
+            const response = await axios.get(`${API_BASE_URL}/auth/me/history`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setHistory(response.data);
+        } catch (err) {
+            console.error("Failed to fetch history", err);
+        } finally {
+            setIsHistoryLoading(false);
         }
     };
 
@@ -113,6 +130,7 @@ const Profile = () => {
 
     useEffect(() => {
         fetchProfile();
+        fetchHistory();
     }, []);
 
     const initiate2faSetup = async () => {
@@ -352,43 +370,63 @@ const Profile = () => {
                                                     className="mt-8 p-8 bg-slate-50 rounded-[2rem] border border-slate-100 border-dashed relative overflow-hidden"
                                                 >
                                                     <div className="grid md:grid-cols-2 gap-8 items-center">
-                                                        <div className="flex flex-col items-center space-y-4">
-                                                            <div className="bg-white p-4 rounded-3xl shadow-md border border-slate-200">
-                                                                <img src={setupData.qr_code} alt="QR Code" className="w-40 h-40" />
+                                                        <div className="flex flex-col items-center space-y-6">
+                                                            <div className="relative group">
+                                                                <div className="bg-white p-5 rounded-[2.5rem] shadow-2xl border border-slate-100 relative z-10">
+                                                                    <img src={setupData.qr_code} alt="QR Code" className="w-48 h-48 rounded-2xl" />
+                                                                </div>
+                                                                <div className="absolute inset-0 bg-arclogi-primary/20 blur-3xl -z-10 group-hover:bg-arclogi-primary/30 transition-colors" />
                                                             </div>
-                                                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Scan with Authenticator</p>
+                                                            <div className="text-center">
+                                                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-1">Step 1</p>
+                                                                <p className="text-xs font-bold text-gray-700">Scan with Authenticator App</p>
+                                                            </div>
                                                         </div>
-                                                        <div className="space-y-6">
-                                                            <div>
-                                                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Manual Entry Key</p>
-                                                                <code className="block p-3 bg-white border border-slate-200 rounded-xl text-xs font-mono font-bold text-arclogi-primary select-all">
-                                                                    {setupData.manual_secret}
-                                                                </code>
-                                                            </div>
+                                                        <div className="space-y-8">
                                                             <div className="space-y-3">
-                                                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Verify Verification Code</p>
+                                                                <div className="flex items-center justify-between px-1">
+                                                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Manual Entry Key</p>
+                                                                    <button 
+                                                                        onClick={() => {
+                                                                            navigator.clipboard.writeText(setupData.manual_secret);
+                                                                            setSuccess("Neural key copied to clipboard.");
+                                                                            setTimeout(() => setSuccess(null), 3000);
+                                                                        }}
+                                                                        className="text-[10px] font-bold text-arclogi-primary hover:underline"
+                                                                    >
+                                                                        Copy Key
+                                                                    </button>
+                                                                </div>
+                                                                <div className="block p-4 bg-white border border-slate-200 rounded-2xl text-sm font-mono font-black text-gray-900 shadow-sm text-center tracking-wider">
+                                                                    {setupData.manual_secret}
+                                                                </div>
+                                                            </div>
+                                                            <div className="space-y-4">
+                                                                <div className="text-center">
+                                                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4">Step 2: Verification</p>
+                                                                </div>
                                                                 <input 
                                                                     type="text" 
                                                                     value={verificationToken}
-                                                                    onChange={(e) => setVerificationToken(e.target.value)}
-                                                                    placeholder="000000"
+                                                                    onChange={(e) => setVerificationToken(e.target.value.replace(/\D/g, ''))}
+                                                                    placeholder="000 000"
                                                                     maxLength={6}
-                                                                    className="w-full px-5 py-3 bg-white border border-slate-200 rounded-xl text-center text-xl font-bold tracking-[0.5em] focus:outline-none focus:border-arclogi-primary"
+                                                                    className="w-full px-5 py-5 bg-white border-2 border-slate-100 rounded-3xl text-center text-3xl font-black tracking-[0.3em] text-arclogi-primary focus:outline-none focus:border-arclogi-primary shadow-inner"
                                                                 />
-                                                                <div className="flex gap-3 pt-2">
+                                                                <div className="flex gap-4 pt-2">
                                                                     <button 
                                                                         onClick={() => setSetup2faData(null)}
-                                                                        className="flex-1 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest hover:text-slate-600"
+                                                                        className="flex-1 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-red-500 transition-colors"
                                                                     >
-                                                                        Cancel
+                                                                        Abort Protocol
                                                                     </button>
-                                                                    <button 
+                                                                    <MagneticButton 
                                                                         onClick={confirm2fa}
                                                                         disabled={verificationToken.length !== 6 || is2faLoading}
-                                                                        className="flex-1 py-3 bg-arclogi-primary text-white rounded-xl text-xs font-bold uppercase tracking-widest shadow-lg disabled:opacity-50"
+                                                                        className="flex-[2] py-4 bg-gray-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl disabled:opacity-30 disabled:cursor-not-allowed hover:bg-arclogi-primary"
                                                                     >
-                                                                        Confirm Setup
-                                                                    </button>
+                                                                        {is2faLoading ? "Verifying..." : "Establish Security"}
+                                                                    </MagneticButton>
                                                                 </div>
                                                             </div>
                                                         </div>
@@ -399,6 +437,62 @@ const Profile = () => {
                                     </section>
 
 
+                                </div>
+                            </motion.div>
+
+                            <motion.div 
+                                initial={{ opacity: 0, y: 20 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ delay: 0.2 }}
+                                className="bg-white border border-slate-200 rounded-[2.5rem] p-10 shadow-xl overflow-hidden"
+                            >
+                                <div className="flex items-center justify-between mb-8">
+                                    <div>
+                                        <h2 className="text-2xl font-black text-gray-900 uppercase italic tracking-tighter">Neural Archive</h2>
+                                        <p className="text-slate-500 font-medium text-xs mt-1">Past transcription and synthesis history.</p>
+                                    </div>
+                                    <div className="flex items-center space-x-2 text-slate-400">
+                                        <Loader2 className={clsx("h-4 w-4", isHistoryLoading ? "animate-spin" : "hidden")} />
+                                        <span className="text-[10px] font-bold uppercase tracking-widest">{history.length} Records</span>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
+                                    {history.length === 0 && !isHistoryLoading ? (
+                                        <div className="py-20 text-center border-2 border-dashed border-slate-100 rounded-3xl">
+                                            <p className="text-[10px] font-bold text-slate-300 uppercase tracking-[0.2em]">Archival vaults empty</p>
+                                        </div>
+                                    ) : (
+                                        history.map((record, idx) => (
+                                            <motion.div 
+                                                initial={{ opacity: 0, x: -10 }}
+                                                animate={{ opacity: 1, x: 0 }}
+                                                transition={{ delay: idx * 0.05 }}
+                                                key={record.id}
+                                                className="group p-5 bg-slate-50 hover:bg-white border border-slate-100 hover:border-arclogi-primary/20 rounded-2xl transition-all shadow-sm hover:shadow-md"
+                                            >
+                                                <div className="flex items-start justify-between mb-3">
+                                                    <div className="flex items-center">
+                                                        <div className={clsx(
+                                                            "p-2 rounded-xl mr-3",
+                                                            record.service === 'asr' ? "bg-blue-50 text-blue-500" : "bg-purple-50 text-purple-500"
+                                                        )}>
+                                                            {record.service === 'asr' ? <Mic className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                                                        </div>
+                                                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                                                            {record.service === 'asr' ? "Speech to Text" : "Neural Synthesis"}
+                                                        </span>
+                                                    </div>
+                                                    <span className="text-[8px] font-bold text-slate-300 uppercase tracking-widest">
+                                                        {new Date(record.timestamp).toLocaleString()}
+                                                    </span>
+                                                </div>
+                                                <p className="text-sm font-bold text-gray-700 leading-relaxed italic">
+                                                    "{record.content}"
+                                                </p>
+                                            </motion.div>
+                                        ))
+                                    )}
                                 </div>
                             </motion.div>
                         </div>

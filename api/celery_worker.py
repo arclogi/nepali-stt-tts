@@ -81,11 +81,12 @@ def preload_models(sender, **kwargs):
 
 # Import tasks after initialization to avoid circular imports
 @celery.task(name="asr_transcribe_task")
-def asr_transcribe_task(audio_data_b64: str):
+def asr_transcribe_task(audio_data_b64: str, user_email: str = None):
     import base64
     from api.services.asr_service import asr_service
     from api.utils.logger import neural_logger
     from api.ml.registry import registry
+    from api.utils.db import get_db_connection
     import time
 
     start = time.time()
@@ -96,17 +97,29 @@ def asr_transcribe_task(audio_data_b64: str):
     audio_data = base64.b64decode(audio_data_b64)
     result = asr_service.transcribe(audio_data)
 
+    if user_email and user_email != 'anonymous' and result and result.get('text'):
+        try:
+            with get_db_connection() as conn:
+                conn.execute(
+                    "INSERT INTO user_history (user_email, service, content) VALUES (?, ?, ?)",
+                    (user_email, 'asr', result.get('text'))
+                )
+                conn.commit()
+        except Exception as e:
+            logger.error(f"Failed to record ASR history for {user_email}: {e}")
+
     duration = (time.time() - start) * 1000
     neural_logger.info(f"ASR_INFERENCE_COMPLETE LATENCY:{duration:.2f}ms")
     return result
 
 
 @celery.task(name="tts_synthesize_task")
-def tts_synthesize_task(text: str, voice: str, tempo: float = 1.0, pitch: float = 0.0):
+def tts_synthesize_task(text: str, voice: str, tempo: float = 1.0, pitch: float = 0.0, user_email: str = None):
     import base64
     from api.services.tts_service import tts_service
     from api.utils.logger import neural_logger
     from api.ml.registry import registry
+    from api.utils.db import get_db_connection
     import time
 
     start = time.time()
@@ -119,6 +132,17 @@ def tts_synthesize_task(text: str, voice: str, tempo: float = 1.0, pitch: float 
     if result.get("audio_content") is not None:
         # Base64 encode the binary audio content for JSON serialization
         result["audio_content"] = base64.b64encode(result["audio_content"]).decode("utf-8")
+        
+    if user_email and user_email != 'anonymous':
+        try:
+            with get_db_connection() as conn:
+                conn.execute(
+                    "INSERT INTO user_history (user_email, service, content) VALUES (?, ?, ?)",
+                    (user_email, 'tts', text)
+                )
+                conn.commit()
+        except Exception as e:
+            logger.error(f"Failed to record TTS history for {user_email}: {e}")
 
     duration = (time.time() - start) * 1000
     tts_msg = f"TTS_INFERENCE_COMPLETE VOICE:{voice} TEXT_LEN:{len(text)} LATENCY:{duration:.2f}ms"

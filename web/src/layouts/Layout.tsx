@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Github, Twitter, Mail, Phone, MapPin } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import clsx from 'clsx';
 import { motion, AnimatePresence } from 'framer-motion';
 import { decodeUserFromToken } from '../utils/config';
@@ -194,62 +194,22 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
       </main>
 
       {location.pathname !== '/admin' && (
-        <footer className="py-8 md:py-10 px-4 border-t border-gray-100 bg-white">
-          <div className="max-w-7xl mx-auto">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
-                  <div className="col-span-1 md:col-span-2">
-                      <Link to="/" className="flex items-center space-x-2 mb-3">
-                          <GunjLogo />
-                      </Link>
-                      <p className="text-slate-500 max-w-sm text-sm leading-relaxed mb-4">
-                          Gunj is a neural voice intelligence platform for Nepali speech recognition and synthesis, built by ArcLogi for enterprise-grade accuracy.
-                      </p>
-                      <div className="flex space-x-4">
-                          <a href="https://github.com/arclogi" target="_blank" rel="noopener noreferrer" className="p-3 rounded-full bg-slate-50 text-slate-400 hover:text-arclogi-primary hover:bg-arclogi-primary/5 transition-all">
-                              <Github className="h-5 w-5" />
-                          </a>
-                          <a href="https://x.com/arc_logi" target="_blank" rel="noopener noreferrer" className="p-2.5 rounded-full bg-slate-50 text-slate-400 hover:text-arclogi-primary hover:bg-arclogi-primary/5 transition-all">
-                              <Twitter className="h-5 w-5" />
-                          </a>
-                      </div>
-                  </div>
-                  <div>
-                      <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 mb-2">Contact</h4>
-                      <ul className="space-y-3 text-sm font-medium text-slate-600">
-                          <li className="flex items-center space-x-3">
-                              <Mail className="h-4 w-4 text-arclogi-primary" />
-                              <a href="mailto:info@arclogi.com" className="hover:text-arclogi-primary transition-colors">info@arclogi.com</a>
-                          </li>
-                          <li className="flex items-center space-x-3">
-                              <Phone className="h-4 w-4 text-arclogi-primary" />
-                              <a href="tel:+9779818916544" className="hover:text-arclogi-primary transition-colors">+977-9818916544</a>
-                          </li>
-                          <li className="flex items-start space-x-3">
-                              <MapPin className="h-4 w-4 text-arclogi-primary mt-1 flex-shrink-0" />
-                              <span className="leading-snug">Sanepa 2, Jhamsikhel<br/>Lalitpur, Nepal 44600</span>
-                          </li>
-                      </ul>
-                  </div>
-                  <div>
-                      <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 mb-2">Hours</h4>
-                      <p className="text-sm font-bold text-slate-700 mb-1">Mon - Fri</p>
-                      <p className="text-sm text-slate-500 mb-4">9:00 AM - 5:00 PM</p>
-                  </div>
+        <footer className="py-6 px-4 border-t border-gray-100 bg-white">
+          <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+              <div className="flex flex-col md:flex-row items-center gap-4 md:gap-6">
+                  <p className="text-slate-400 text-xs font-medium text-center md:text-left leading-relaxed max-w-md">
+                      Gunj: The Voice of Nepali Intelligence.<br className="hidden md:block" />
+                      High-fidelity neural ASR and TTS engineered for precision and scale.
+                  </p>
               </div>
-              <div className="pt-6 border-t border-slate-100 flex flex-col md:flex-row justify-between items-center gap-4">
-                  <div className="flex flex-col items-center md:items-start gap-2">
-                      <span className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">
-                          © Gunj by{' '}
-                          <a href="https://www.arclogi.com" target="_blank" rel="noopener noreferrer" className="text-cyan-500 hover:text-cyan-400 transition-colors">
-                              ArcLogi Pvt Ltd
-                          </a>
-                          . All rights reserved
-                      </span>
+              <div className="flex flex-col md:flex-row items-center gap-4 md:gap-6 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                  <div className="flex space-x-6">
+                      <a href="https://www.arclogi.com/terms" target="_blank" rel="noopener noreferrer" className="hover:text-arclogi-primary transition-colors">Terms</a>
+                      <a href="https://www.arclogi.com/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-arclogi-primary transition-colors">Privacy</a>
                   </div>
-                  <div className="flex space-x-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                      <a href="https://www.arclogi.com/terms" target="_blank" rel="noopener noreferrer" className="hover:text-arclogi-primary transition-colors">Terms & Conditions</a>
-                      <a href="https://www.arclogi.com/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-arclogi-primary transition-colors">Privacy Policy</a>
-                  </div>
+                  <span className="md:border-l border-slate-200 md:pl-6">
+                      © Gunj by <a href="https://www.arclogi.com" target="_blank" rel="noopener noreferrer" className="text-cyan-500 hover:text-cyan-400 transition-colors">ArcLogi</a>
+                  </span>
               </div>
           </div>
         </footer>

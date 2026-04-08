@@ -15,7 +15,8 @@ services:
       sh -c "/opt/venv/bin/python scripts/migrate_db.py && 
              /opt/venv/bin/python scripts/migrate_training.py && 
              /opt/venv/bin/python scripts/migrate_mlops.py && 
-             /opt/venv/bin/python scripts/migrate_mlops_v2.py"
+             /opt/venv/bin/python scripts/migrate_mlops_v2.py && 
+             /opt/venv/bin/python scripts/migrate_user_history.py"
     volumes:
       - "./api:/app/api"
       - "./database:/app/database"

@@ -1,0 +1,42 @@
+import sqlite3
+import os
+
+def migrate():
+    # Path to database relative to project root
+    db_path = "database/arclogi.db"
+    
+    if not os.path.exists(db_path):
+        print(f"Database not found at {db_path}")
+        return
+
+    conn = sqlite3.connect(db_path)
+    cursor = conn.cursor()
+
+    try:
+        # 1. Create user_history table
+        print("Creating user_history table...")
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS user_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_email TEXT NOT NULL,
+                service TEXT NOT NULL, -- 'asr' or 'tts'
+                content TEXT NOT NULL,
+                timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+        
+        # 2. Add indexes for performance
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_history_user ON user_history(user_email)')
+        cursor.execute('CREATE INDEX IF NOT EXISTS idx_history_timestamp ON user_history(timestamp)')
+        
+        conn.commit()
+        print("Migration COMPLETED: user_history table established.")
+        
+    except Exception as e:
+        print(f"Migration FAILED: {e}")
+        conn.rollback()
+    finally:
+        conn.close()
+
+if __name__ == "__main__":
+    migrate()

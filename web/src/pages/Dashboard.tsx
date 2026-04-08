@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
-import { Upload, Play, Pause, Loader2, Sparkles, Zap, Cpu, AlertCircle, Download, Waves, Copy, Check, Mic, Square, ShieldAlert, Volume2, ArrowRight } from 'lucide-react';
+import { Upload, Play, Pause, Loader2, Sparkles, Zap, Cpu, AlertCircle, Download, Waves, Copy, Check, Mic, Square, ShieldAlert, Volume2, ArrowRight, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
 import { NeuralGrid, FloatingOrbs, NoiseTexture, MagneticButton, PageTransition, ScrollReveal } from '../components/VisualElements';
@@ -13,6 +13,13 @@ interface DashboardResult {
   latency_ms: number;
   audioBlob?: Blob;
   confidence?: number;
+}
+
+interface QueueItem {
+  id: string;
+  file: File;
+  name: string;
+  addedAt: number;
 }
 
 const MaintenanceView = ({ type }: { type: 'ASR' | 'TTS' }) => (
@@ -60,8 +67,8 @@ const StepConnector = ({ active = false }: { active?: boolean }) => (
 );
 
 /* ─── Voice Card ─── */
-const VoiceCard = ({ name, subtitle, badge, selected, onClick }: {
-  id: string; name: string; subtitle: string; badge: string; selected: boolean; onClick: () => void;
+const VoiceCard = ({ name, subtitle, badge, selected, modelInfo, onClick }: {
+  id: string; name: string; subtitle: string; badge: string; selected: boolean; modelInfo?: string; onClick: () => void;
 }) => (
   <button
     onClick={onClick}
@@ -96,7 +103,12 @@ const VoiceCard = ({ name, subtitle, badge, selected, onClick }: {
     </div>
 
     <h3 className={clsx("text-lg font-bold mb-1", selected ? "text-arclogi-primary" : "text-gray-900")}>{name}</h3>
-    <p className={clsx("text-xs font-medium", selected ? "text-arclogi-primary/60" : "text-slate-400")}>{subtitle}</p>
+    <p className={clsx("text-xs font-medium mb-3", selected ? "text-arclogi-primary/60" : "text-slate-400")}>{subtitle}</p>
+    {modelInfo && (
+      <div className={clsx("mt-1 px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest inline-block", selected ? "bg-arclogi-primary/20 text-arclogi-primary" : "bg-slate-50 text-slate-400")}>
+        {modelInfo}
+      </div>
+    )}
   </button>
 );
 
@@ -107,7 +119,7 @@ const Dashboard = () => {
   const [result, setResult] = useState<DashboardResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [waveform, setWaveform] = useState<number[]>([]);
+
   const [isCopied, setIsCopied] = useState(false);
   const [settings, setSettings] = useState<SystemSettings | null>(null);
   
@@ -125,6 +137,104 @@ const Dashboard = () => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  
+  // Audio Analyzer for Waveform
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const dataArrayRef = useRef<Uint8Array | null>(null);
+  const sourceRef = useRef<MediaElementAudioSourceNode | null>(null);
+  const animationRef = useRef<number | null>(null);
+  const [frequencyBars, setFrequencyBars] = useState<number[]>(new Array(64).fill(0));
+
+  const initAudioAnalyzer = () => {
+    if (!audioRef.current || analyserRef.current) return;
+
+    try {
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      const ctx = new AudioContextClass();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256; // Increased from 128 for better resolution
+      
+      const source = ctx.createMediaElementSource(audioRef.current);
+      source.connect(analyser);
+      analyser.connect(ctx.destination);
+      
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+      
+      analyserRef.current = analyser;
+      dataArrayRef.current = dataArray;
+      sourceRef.current = source;
+      audioContextRef.current = ctx;
+    } catch (err) {
+      console.error("Failed to initialize audio analyzer:", err);
+    }
+  };
+
+  const playAudio = async () => {
+    if (!audioRef.current) return;
+    
+    if (!analyserRef.current) initAudioAnalyzer();
+    
+    if (audioContextRef.current?.state === 'suspended') {
+      await audioContextRef.current.resume();
+    }
+    
+    try {
+      await audioRef.current.play();
+      setIsPlaying(true);
+    } catch (err) {
+      console.error("Playback failed:", err);
+    }
+  };
+
+  const updateWaveform = () => {
+    if (!analyserRef.current || !dataArrayRef.current || !isPlaying) return;
+    
+    // Use any cast to bypass strict Uint8Array variant mismatch in some TS configs
+    (analyserRef.current as any).getByteFrequencyData(dataArrayRef.current);
+    
+    // Create a symmetric/mirrored waveform for a more premium centered look
+    const samples = [];
+    const binCount = dataArrayRef.current.length;
+    
+    // Focus on the core speech frequencies (approx 100Hz - 4kHz)
+    // Most energy is in the first 25-30% of the bins for a 256 fftSize
+    const activeBins = Math.floor(binCount * 0.4); 
+    const step = activeBins / 32;
+    
+    for (let i = 0; i < 32; i++) {
+        const startBin = Math.floor(i * step);
+        const endBin = Math.floor((i + 1) * step);
+        let sum = 0;
+        for (let j = startBin; j < endBin; j++) sum += dataArrayRef.current[j];
+        const avg = sum / (endBin - startBin || 1);
+        
+        // Intensity scaling for more organic-looking motion
+        const intensity = (avg / 255) * 100;
+        samples.push(Math.max(8, intensity * 1.5));
+    }
+    
+    // Mirror the 32 samples to create 64 bars (left mirrors right)
+    const mirroredBars = [...[...samples].reverse(), ...samples];
+    setFrequencyBars(mirroredBars);
+    
+    animationRef.current = requestAnimationFrame(updateWaveform);
+  };
+
+  useEffect(() => {
+    if (isPlaying) {
+        animationRef.current = requestAnimationFrame(updateWaveform);
+    } else {
+        if (animationRef.current) cancelAnimationFrame(animationRef.current);
+        setFrequencyBars(new Array(64).fill(6));
+    }
+    return () => {
+        if (animationRef.current) cancelAnimationFrame(animationRef.current);
+    };
+  }, [isPlaying]);
+  // Audio queue for batch processing
+  const [audioQueue, setAudioQueue] = useState<QueueItem[]>([]);
+  const [processingFileName, setProcessingFileName] = useState<string | null>(null);
 
   // Determine current step for ASR
   const asrStep = result ? 3 : file ? 2 : 1;
@@ -164,27 +274,57 @@ const Dashboard = () => {
     chunksRef.current = [];
   };
 
+
+
+  // Auto-process queue when current transcription completes
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval> | undefined;
-    if (file || isRecording) {
-        const generate = () => Array.from({ length: 40 }, () => Math.random() * 100);
-        setWaveform(generate());
-        if (isRecording) {
-            interval = setInterval(() => setWaveform(generate()), 100);
+    if (!isLoading && result && audioQueue.length > 0 && activeTab === 'asr') {
+      const timer = setTimeout(async () => {
+        const nextItem = audioQueue[0];
+        setAudioQueue(prev => prev.slice(1));
+        setFile(nextItem.file);
+        setProcessingFileName(nextItem.name);
+        setResult(null);
+        setError(null);
+        setIsLoading(true);
+        const formData = new FormData();
+        formData.append('file', nextItem.file);
+        try {
+          const token = localStorage.getItem('token');
+          const response = await axios.post(`${API_BASE_URL}/asr/transcribe`, formData, {
+            headers: { 
+              'Content-Type': 'multipart/form-data',
+              ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+            },
+          });
+          if (response.data.job_id) pollTaskStatus(response.data.job_id, 'asr');
+        } catch (err) {
+          if (axios.isAxiosError(err)) setError(err.response?.data?.detail || "An error occurred.");
+          else setError("An unexpected error occurred.");
+          setIsLoading(false);
         }
-    } else {
-        setWaveform([]);
+      }, 2000);
+      return () => clearTimeout(timer);
     }
-    return () => {
-        if (interval) clearInterval(interval);
-    };
-  }, [file, isRecording]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoading, result, audioQueue.length, activeTab]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0]);
-      setResult(null);
-      setError(null);
+      const newFile = e.target.files[0];
+      if (isLoading) {
+        setAudioQueue(prev => [...prev, {
+          id: Date.now().toString(),
+          file: newFile,
+          name: newFile.name,
+          addedAt: Date.now()
+        }]);
+      } else {
+        setFile(newFile);
+        setProcessingFileName(null);
+        setResult(null);
+        setError(null);
+      }
     }
   };
 
@@ -227,7 +367,19 @@ const Dashboard = () => {
     if (processorRef.current) {
       const recordedBlob = encodeWAV(chunksRef.current, 16000);
       const recordedFile = new File([recordedBlob], "recorded_audio.wav", { type: "audio/wav" });
-      setFile(recordedFile);
+      if (isLoading) {
+        setAudioQueue(prev => [...prev, {
+          id: Date.now().toString(),
+          file: recordedFile,
+          name: "recorded_audio.wav",
+          addedAt: Date.now()
+        }]);
+      } else {
+        setFile(recordedFile);
+        setProcessingFileName(null);
+        setResult(null);
+        setError(null);
+      }
     }
     stopRecordingResources();
     setIsRecording(false);
@@ -273,11 +425,16 @@ const Dashboard = () => {
     if (!targetFile) { setError("Please select or record an audio file first."); return; }
     setIsLoading(true);
     setError(null);
+    setProcessingFileName(targetFile.name);
     const formData = new FormData();
     formData.append('file', targetFile);
     try {
+      const token = localStorage.getItem('token');
       const response = await axios.post(`${API_BASE_URL}/asr/transcribe`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
+        headers: { 
+          'Content-Type': 'multipart/form-data',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        },
       });
       if (response.data.job_id) pollTaskStatus(response.data.job_id, 'asr');
     } catch (err) {
@@ -291,16 +448,22 @@ const Dashboard = () => {
     const endpoint = type === 'asr' ? 'asr/status' : 'tts/status';
     const poll = async () => {
         try {
-            const res = await axios.get(`${API_BASE_URL}/${endpoint}/${jobId}`, 
-                type === 'tts' ? { responseType: 'blob' } : {}
-            );
+            const token = localStorage.getItem('token');
+            const res = await axios.get(`${API_BASE_URL}/${endpoint}/${jobId}`, {
+                ...(type === 'tts' ? { responseType: 'blob' } : {}),
+                headers: { ...(token ? { 'Authorization': `Bearer ${token}` } : {}) }
+            });
             const contentType = res.headers['content-type'];
             if (type === 'tts' && contentType === 'audio/wav') {
                 const audioBlob = res.data;
                 const audioUrl = URL.createObjectURL(audioBlob);
                 const latency = res.headers['x-latency-ms'];
                 setResult({ transcription: `Neural synthesis complete. Profile: ${selectedVoice}`, latency_ms: parseInt(latency || "0"), audioBlob });
-                if (audioRef.current) { audioRef.current.src = audioUrl; audioRef.current.play(); setIsPlaying(true); }
+                if (audioRef.current) { 
+                  audioRef.current.src = audioUrl; 
+                  // Use playAudio helper to ensure visualizer starts correctly
+                  playAudio();
+                }
                 setIsLoading(false);
                 return;
             }
@@ -322,7 +485,10 @@ const Dashboard = () => {
     setIsLoading(true); setError(null);
     if (audioRef.current) { audioRef.current.pause(); setIsPlaying(false); }
     try {
-      const response = await axios.post(`${API_BASE_URL}/tts/synthesize`, { text: ttsText, voice: selectedVoice, tempo: 1.0, pitch: 0.0 });
+      const token = localStorage.getItem('token');
+      const response = await axios.post(`${API_BASE_URL}/tts/synthesize`, { text: ttsText, voice: selectedVoice, tempo: 1.0, pitch: 0.0 }, {
+        headers: { ...(token ? { 'Authorization': `Bearer ${token}` } : {}) }
+      });
       if (response.data.job_id) pollTaskStatus(response.data.job_id, 'tts');
     } catch (err) {
       if (axios.isAxiosError(err)) setError(err.response?.data?.detail || "An error occurred during synthesis.");
@@ -337,8 +503,12 @@ const Dashboard = () => {
 
   const togglePlayPause = () => {
     if (audioRef.current) {
-      if (isPlaying) audioRef.current.pause(); else audioRef.current.play();
-      setIsPlaying(!isPlaying);
+      if (isPlaying) {
+        audioRef.current.pause();
+        setIsPlaying(false);
+      } else {
+        playAudio();
+      }
     }
   };
 
@@ -371,6 +541,7 @@ const Dashboard = () => {
         
         <audio 
             ref={audioRef} 
+            crossOrigin="anonymous"
             onTimeUpdate={() => setCurrentTime(audioRef.current?.currentTime || 0)}
             onLoadedMetadata={() => setDuration(audioRef.current?.duration || 0)}
             onEnded={() => setIsPlaying(false)}
@@ -451,14 +622,10 @@ const Dashboard = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {/* File Upload */}
-                      <div className="relative">
-                        <input type="file" accept="audio/*" onChange={handleFileChange} className="hidden" id="audio-upload" />
+                      <div className={clsx("relative", isLoading && "opacity-50 pointer-events-none")}>
+                        <input type="file" accept="audio/*" onChange={handleFileChange} className="hidden" id="audio-upload" disabled={isLoading} />
                         <label htmlFor="audio-upload" className="relative flex flex-col h-44 items-center justify-center border-2 border-dashed border-slate-200 rounded-2xl p-6 cursor-pointer overflow-hidden transition-all hover:bg-slate-50 hover:border-arclogi-primary/30 group">
-                          <div className="absolute inset-0 opacity-[0.03] flex items-center justify-center space-x-1 px-12 pointer-events-none">
-                            {waveform.map((h, i) => (
-                              <motion.div key={i} animate={{ height: `${h}%` }} className="w-1 bg-arclogi-primary rounded-full" />
-                            ))}
-                          </div>
+
                           <div className="relative z-10 text-center">
                             <div className="bg-arclogi-primary/10 p-3.5 rounded-xl inline-block mb-3 group-hover:bg-arclogi-primary/20 transition-colors">
                               <Upload className="h-6 w-6 text-arclogi-primary" />
@@ -472,9 +639,11 @@ const Dashboard = () => {
                       {/* Microphone */}
                       <button 
                         onClick={isRecording ? stopRecording : startRecording}
+                        disabled={isLoading}
                         className={clsx(
                           "relative flex flex-col h-44 w-full items-center justify-center border-2 border-dashed rounded-2xl p-6 transition-all overflow-hidden group",
-                          isRecording ? "border-red-400 bg-red-50/30" : "border-slate-200 hover:bg-slate-50 hover:border-arclogi-primary/30"
+                          isRecording ? "border-red-400 bg-red-50/30" : "border-slate-200 hover:bg-slate-50 hover:border-arclogi-primary/30",
+                          isLoading && "opacity-50 pointer-events-none cursor-not-allowed"
                         )}
                       >
                         {isRecording && (
@@ -494,6 +663,51 @@ const Dashboard = () => {
                         </div>
                       </button>
                     </div>
+
+                    {/* Processing Status & Queue */}
+                    {(isLoading || audioQueue.length > 0) && (
+                      <div className="mt-6 space-y-3">
+                        {/* Currently Processing */}
+                        {isLoading && processingFileName && (
+                          <div className="flex items-center space-x-3 p-4 bg-arclogi-primary/5 border border-arclogi-primary/10 rounded-2xl">
+                            <div className="relative flex-shrink-0">
+                              <div className="w-3 h-3 rounded-full bg-arclogi-primary animate-pulse" />
+                              <div className="absolute inset-0 w-3 h-3 rounded-full bg-arclogi-primary animate-ping opacity-30" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[10px] font-bold text-arclogi-primary uppercase tracking-widest">Currently Processing</p>
+                              <p className="text-sm font-bold text-gray-900 truncate">{processingFileName}</p>
+                            </div>
+                            <Loader2 className="h-4 w-4 text-arclogi-primary animate-spin flex-shrink-0" />
+                          </div>
+                        )}
+
+                        {/* Queue */}
+                        {audioQueue.length > 0 && (
+                          <div className="space-y-2">
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-1">Queue — {audioQueue.length} pending</p>
+                            {audioQueue.map((item, idx) => (
+                              <div key={item.id} className="flex items-center space-x-3 p-3 bg-slate-50 border border-slate-100 rounded-xl">
+                                <div className="w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center text-[9px] font-black text-slate-500 flex-shrink-0">
+                                  {idx + 1}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-xs font-bold text-gray-700 truncate">{item.name}</p>
+                                  <p className="text-[9px] text-slate-400 font-medium">Waiting in queue</p>
+                                </div>
+                                <button
+                                  onClick={() => setAudioQueue(prev => prev.filter(q => q.id !== item.id))}
+                                  className="p-1.5 text-slate-300 hover:text-red-500 transition-colors flex-shrink-0"
+                                  title="Remove from queue"
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Error */}
@@ -602,6 +816,7 @@ const Dashboard = () => {
                         name="Hemkala"
                         subtitle="Soft, natural female Nepali voice"
                         badge="Neural Female"
+                        modelInfo="VITS Neural TTS • 150M Params"
                         selected={selectedVoice === "Kriti-Neural-v1"}
                         onClick={() => setSelectedVoice("Kriti-Neural-v1")}
                       />
@@ -610,6 +825,7 @@ const Dashboard = () => {
                         name="Sagar"
                         subtitle="Deep, resonant male Nepali voice"
                         badge="Neural Male"
+                        modelInfo="VITS Neural TTS • 150M Params"
                         selected={selectedVoice === "Deep-Voice-v2"}
                         onClick={() => setSelectedVoice("Deep-Voice-v2")}
                       />
@@ -649,9 +865,9 @@ const Dashboard = () => {
                     </div>
                   </div>
 
-                  {/* Error */}
+                  {/* Error display */}
                   {error && (
-                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-4 rounded-2xl bg-red-50 border border-red-100 text-red-600 flex items-center font-bold text-sm mb-6">
+                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-4 rounded-2xl bg-red-50 border border-red-100 text-red-600 flex items-center font-bold text-sm mt-6 mb-6">
                       <AlertCircle className="h-5 w-5 mr-3 flex-shrink-0" />
                       {error}
                     </motion.div>
@@ -659,7 +875,7 @@ const Dashboard = () => {
 
                   {/* Step 3: Audio Result */}
                   {result && result.audioBlob && (
-                    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-[2rem] border border-slate-200 shadow-sm overflow-hidden">
+                    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-[2rem] border border-slate-200 shadow-sm overflow-hidden mt-6">
                       <div className="p-6 md:p-8">
                         <div className="flex items-center justify-between mb-6">
                           <div className="flex items-center space-x-3">
@@ -676,26 +892,45 @@ const Dashboard = () => {
                         {/* Audio Player */}
                         <div className="bg-slate-900 rounded-2xl p-6 text-white">
                           <div className="flex items-center space-x-2 mb-4">
-                            <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Audio Ready</span>
+                            <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Neural Stream Ready</span>
+                          </div>
+
+                          {/* Dedicated Waveform Visualization Area (Fixed Overlap) */}
+                          <div className="h-24 mb-6 flex items-center justify-between px-1 opacity-90 pointer-events-none gap-[2px] bg-white/5 rounded-xl border border-white/5 overflow-hidden">
+                            {frequencyBars.map((height, i) => (
+                              <motion.div
+                                key={i}
+                                className="flex-1 bg-gradient-to-t from-arclogi-primary via-arclogi-accent to-white rounded-full"
+                                animate={{ 
+                                  height: `${Math.min(100, Math.max(8, height))}%`,
+                                  opacity: 0.3 + (height / 100) * 0.7
+                                }}
+                                transition={{ type: "spring", stiffness: 350, damping: 25 }}
+                                style={{ 
+                                    originY: 0.5,
+                                    boxShadow: height > 35 ? `0 0 20px rgba(8, 145, 178, ${height/250})` : 'none'
+                                }}
+                              />
+                            ))}
                           </div>
 
                           <div className="flex items-center space-x-5">
-                            <button onClick={togglePlayPause} className="p-3.5 bg-white text-slate-900 rounded-full hover:scale-110 active:scale-95 transition-all shadow-lg">
-                              {isPlaying ? <Pause className="h-5 w-5 fill-current" /> : <Play className="h-5 w-5 fill-current" />}
+                            <button onClick={togglePlayPause} className="p-4 bg-white text-slate-900 rounded-full hover:scale-110 active:scale-95 transition-all shadow-xl flex-shrink-0">
+                              {isPlaying ? <Pause className="h-6 w-6 fill-current" /> : <Play className="h-6 w-6 fill-current" />}
                             </button>
                             
                             <div className="flex-grow space-y-2">
-                              <div className="flex justify-between text-[10px] font-bold text-slate-500 tabular-nums">
-                                <span>{formatTime(currentTime)}</span>
+                              <div className="flex justify-between text-[11px] font-black text-slate-400 tabular-nums">
+                                <span className={isPlaying ? "text-arclogi-primary" : ""}>{formatTime(currentTime)}</span>
                                 <span>{formatTime(duration)}</span>
                               </div>
                               <input type="range" min="0" max={duration || 0} step="0.01" value={currentTime} onChange={handleSeek}
-                                className="w-full h-1.5 bg-white/10 rounded-full appearance-none cursor-pointer accent-arclogi-primary"
+                                className="w-full h-2 bg-white/10 rounded-full appearance-none cursor-pointer accent-arclogi-primary"
                               />
                             </div>
 
-                            <button onClick={downloadAudio} className="p-3 bg-white/10 border border-white/10 rounded-full text-white hover:bg-white/20 transition-all" title="Download WAV">
+                            <button onClick={downloadAudio} className="p-3 bg-white/5 border border-white/10 rounded-full text-white hover:bg-white/20 transition-all flex-shrink-0" title="Download WAV">
                               <Download className="h-4 w-4" />
                             </button>
                           </div>
