@@ -290,8 +290,49 @@ For future developers and AI models maintaining this repository:
 - **Project Name**: Gunj (formerly Arclogi Lab)
 - **Brand**: ArcLogi (Nepali Voice Intelligence)
 - **Primary GitHub**: `https://github.com/arclogi/nepali-stt-tts`
-- **Production VM**: `40.76.248.27`
-- **VM Login**: `ssh -i ~/.ssh/id_ed25519 azureuser@40.76.248.27`
-- **Production Root**: `/opt/arclogi/app`
-- **Deployment Strategy**: Build locally, `tar` + `scp` to VM, `docker-compose up -d --build` on VM.
+
+---
+
+## Azure VPS Deployment
+
+Follow these steps to deploy the neural gateway to the production Azure Virtual Machine (`48.217.84.155`):
+
+### 1. Build and Prepare (Local Machine)
+Ensure all frontend assets are compiled and local changes are committed:
+```bash
+# Build frontend
+cd web && npm run build && cd ..
+
+# Update requirements if necessary
+pip freeze > requirements.txt
+```
+
+### 2. Transfer Files to VPS
+Use `rsync` or `scp` to transfer the updated codebase (excluding heavy models and node_modules if already present, to save time):
+```bash
+# Sync your local directory to the VM
+rsync -avz --exclude 'node_modules' --exclude '.git' --exclude 'web/dist' -e "ssh -i ~/.ssh/id_ed25519" ./ azureuser@48.217.84.155:/opt/arclogi/app/
+```
+
+### 3. Server-Side Execution (SSH into VM)
+Connect to the server and rebuild the containers:
+```bash
+ssh -i ~/.ssh/id_ed25519 azureuser@48.217.84.155
+
+# Navigate to project directory
+cd /opt/arclogi/app
+
+# Pull down old containers
+docker-compose down
+
+# Rebuild and start in detached mode
+docker-compose up -d --build
+
+# Run database migrations / updates if any schema changed
+# e.g., sqlite3 database/arclogi.db "CREATE TABLE IF NOT EXISTS user_history (id INTEGER PRIMARY KEY...);"
+```
+
+### 4. Verify External Access
+- Navigate to `http://48.217.84.155` to verify the frontend is live and the backend API is reachable.
+- Test the `/admin` panel route to ensure routing is properly handled by Nginx.
 

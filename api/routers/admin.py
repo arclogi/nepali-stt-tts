@@ -6,6 +6,8 @@ from jose import jwt, JWTError
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from typing import List, Optional, Union
+from datetime import datetime, timedelta
+import time as _time
 
 router = APIRouter()
 
@@ -23,6 +25,11 @@ def governance_key_func(request: Request):
 
 limiter = Limiter(key_func=governance_key_func)
 
+# Simple in-memory cache for system settings
+_settings_cache = {"data": None, "expires_at": 0}
+_SETTINGS_TTL = 60  # seconds
+
+
 def load_system_settings():
     # Architectural Defaults
     defaults = {
@@ -33,6 +40,11 @@ def load_system_settings():
         "ip_blocking_enabled": True,
         "file_validation_enabled": True
     }
+
+    # Return cached copy if still fresh
+    now = _time.monotonic()
+    if _settings_cache["data"] is not None and now < _settings_cache["expires_at"]:
+        return _settings_cache["data"]
 
     try:
         with get_db_connection() as conn:
@@ -49,12 +61,16 @@ def load_system_settings():
                     elif v.lower() == "false": defaults[k] = False
                 else:
                     defaults[k] = bool(v)
+
+        _settings_cache["data"] = defaults
+        _settings_cache["expires_at"] = now + _SETTINGS_TTL
         return defaults
     except Exception as e:
         print(f"Settings Load Error: {e}")
         return defaults
 
 def update_setting_in_db(key: str, value: Union[str, bool, int, float]):
+    global _settings_cache
     with get_db_connection() as conn:
         cursor = conn.cursor()
         val_str = str(value).lower() if isinstance(value, bool) else str(value)
@@ -63,6 +79,9 @@ def update_setting_in_db(key: str, value: Union[str, bool, int, float]):
             (key, val_str)
         )
         conn.commit()
+    # Invalidate cache after any update
+    _settings_cache["data"] = None
+    _settings_cache["expires_at"] = 0
 
 def save_audit_log_to_db(admin_id, action, old_val, new_val, ip):
     with get_db_connection() as conn:
@@ -471,50 +490,94 @@ async def get_model_metrics(model_id: str):
 @router.get("/user-tracking", dependencies=[Depends(check_role(["super_admin", "researcher", "staff"]))])
 async def get_user_tracking():
     with get_db_connection() as conn:
-        # ASR anonymous users (last 5 min)
+        # ── Last 1 hour counts (increased from 5min to capture realistic usage) ──
+
+        # ASR anonymous users (last 1 hour)
         asr_anon = conn.execute(
-            "SELECT COUNT(DISTINCT ip_address) FROM api_requests WHERE (path LIKE '%/asr/%') AND (user_email = 'anonymous' OR user_email IS NULL) AND timestamp > datetime('now', '-5 minutes')"
+            "SELECT COUNT(DISTINCT ip_address) FROM api_requests "
+            "WHERE (path LIKE '%/asr/%') "
+            "AND (user_email = 'anonymous' OR user_email IS NULL) "
+            "AND timestamp > datetime('now', '-1 hour')"
         ).fetchone()[0]
 
-        # ASR registered users (last 5 min)
+        # ASR registered users (last 1 hour)
         asr_reg = conn.execute(
-            "SELECT COUNT(DISTINCT user_email) FROM api_requests WHERE (path LIKE '%/asr/%') AND user_email != 'anonymous' AND user_email IS NOT NULL AND timestamp > datetime('now', '-5 minutes')"
+            "SELECT COUNT(DISTINCT user_email) FROM api_requests "
+            "WHERE (path LIKE '%/asr/%') "
+            "AND user_email != 'anonymous' AND user_email IS NOT NULL AND user_email != '' "
+            "AND timestamp > datetime('now', '-1 hour')"
         ).fetchone()[0]
 
-        # TTS anonymous users (last 5 min)
+        # TTS anonymous users (last 1 hour)
         tts_anon = conn.execute(
-            "SELECT COUNT(DISTINCT ip_address) FROM api_requests WHERE (path LIKE '%/tts/%') AND (user_email = 'anonymous' OR user_email IS NULL) AND timestamp > datetime('now', '-5 minutes')"
+            "SELECT COUNT(DISTINCT ip_address) FROM api_requests "
+            "WHERE (path LIKE '%/tts/%') "
+            "AND (user_email = 'anonymous' OR user_email IS NULL) "
+            "AND timestamp > datetime('now', '-1 hour')"
         ).fetchone()[0]
 
-        # TTS registered users (last 5 min)
+        # TTS registered users (last 1 hour)
         tts_reg = conn.execute(
-            "SELECT COUNT(DISTINCT user_email) FROM api_requests WHERE (path LIKE '%/tts/%') AND user_email != 'anonymous' AND user_email IS NOT NULL AND timestamp > datetime('now', '-5 minutes')"
+            "SELECT COUNT(DISTINCT user_email) FROM api_requests "
+            "WHERE (path LIKE '%/tts/%') "
+            "AND user_email != 'anonymous' AND user_email IS NOT NULL AND user_email != '' "
+            "AND timestamp > datetime('now', '-1 hour')"
         ).fetchone()[0]
 
-        # Total active (all services, last 5 min)
+        # Total active (all services, last 1 hour)
         total_active = conn.execute(
-            "SELECT COUNT(DISTINCT CASE WHEN user_email = 'anonymous' OR user_email IS NULL THEN ip_address ELSE user_email END) FROM api_requests WHERE timestamp > datetime('now', '-5 minutes')"
+            "SELECT COUNT(DISTINCT CASE "
+            "  WHEN user_email = 'anonymous' OR user_email IS NULL OR user_email = '' "
+            "    THEN ip_address "
+            "  ELSE user_email "
+            "END) FROM api_requests WHERE timestamp > datetime('now', '-1 hour')"
         ).fetchone()[0]
 
-        # Recent activity (last 20 ASR/TTS requests)
+        # ── All-time totals ──
+        asr_anon_total = conn.execute(
+            "SELECT COUNT(*) FROM api_requests "
+            "WHERE path LIKE '%/asr/transcribe%' "
+            "AND (user_email = 'anonymous' OR user_email IS NULL)"
+        ).fetchone()[0]
+
+        asr_reg_total = conn.execute(
+            "SELECT COUNT(*) FROM api_requests "
+            "WHERE path LIKE '%/asr/transcribe%' "
+            "AND user_email != 'anonymous' AND user_email IS NOT NULL AND user_email != ''"
+        ).fetchone()[0]
+
+        tts_anon_total = conn.execute(
+            "SELECT COUNT(*) FROM api_requests "
+            "WHERE path LIKE '%/tts/synthesize%' "
+            "AND (user_email = 'anonymous' OR user_email IS NULL)"
+        ).fetchone()[0]
+
+        tts_reg_total = conn.execute(
+            "SELECT COUNT(*) FROM api_requests "
+            "WHERE path LIKE '%/tts/synthesize%' "
+            "AND user_email != 'anonymous' AND user_email IS NOT NULL AND user_email != ''"
+        ).fetchone()[0]
+
+        # ── Recent activity (last 50 ASR/TTS requests) ──
         recent = conn.execute(
-            """SELECT user_email, method, path, timestamp, ip_address
-               FROM api_requests
-               WHERE path LIKE '%/asr/%' OR path LIKE '%/tts/%'
-               ORDER BY timestamp DESC LIMIT 20"""
+            "SELECT user_email, method, path, timestamp, ip_address "
+            "FROM api_requests "
+            "WHERE path LIKE '%/asr/%' OR path LIKE '%/tts/%' "
+            "ORDER BY timestamp DESC LIMIT 50"
         ).fetchall()
 
         recent_activity = []
         for r in recent:
             row = dict(r)
             is_asr = '/asr/' in row['path']
+            is_anon = (not row['user_email']) or row['user_email'] == 'anonymous'
             recent_activity.append({
-                "user_email": row['user_email'] if row['user_email'] != 'anonymous' else f"anon_{row.get('ip_address', 'unknown')[:8]}",
+                "user_email": row['user_email'] if not is_anon else f"anon_{row.get('ip_address', 'unknown')[:8]}",
                 "service": "asr" if is_asr else "tts",
                 "method": row['method'],
                 "path": row['path'],
                 "timestamp": row['timestamp'],
-                "is_anonymous": row['user_email'] == 'anonymous' or row['user_email'] is None
+                "is_anonymous": is_anon
             })
 
         return {
@@ -523,6 +586,13 @@ async def get_user_tracking():
             "tts_anonymous": tts_anon,
             "tts_registered": tts_reg,
             "total_active": total_active,
-            "recent_activity": recent_activity
+            "total_stats": {
+                "asr_anonymous_total": asr_anon_total,
+                "asr_registered_total": asr_reg_total,
+                "tts_anonymous_total": tts_anon_total,
+                "tts_registered_total": tts_reg_total,
+            },
+            "recent_activity": recent_activity,
+            "window_hours": 1
         }
 

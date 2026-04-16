@@ -1070,6 +1070,12 @@ const getReadableActivity = (service: string, _method: string, path: string) => 
 
 const UserTrackingView = ({ data }: { data: UserTrackingData | null }) => (
     <div className="space-y-6 text-left">
+        {/* Window label */}
+        <div className="flex items-center space-x-2 text-slate-400 text-[10px] font-bold uppercase tracking-widest">
+            <Clock className="h-3.5 w-3.5" />
+            <span>Active window: Last {data?.window_hours ?? 1} hour</span>
+        </div>
+
         {/* Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {/* Total Active */}
@@ -1082,7 +1088,7 @@ const UserTrackingView = ({ data }: { data: UserTrackingData | null }) => (
                     <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Active Users</p>
                 </div>
                 <p className="text-4xl font-black tabular-nums">{data?.total_active || 0}</p>
-                <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mt-2">Last 5 minutes</p>
+                <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mt-2">Last {data?.window_hours ?? 1} hour</p>
             </div>
 
             {/* ASR Users */}
@@ -1128,7 +1134,30 @@ const UserTrackingView = ({ data }: { data: UserTrackingData | null }) => (
             </div>
         </div>
 
+        {/* All-Time Totals */}
+        {data?.total_stats && (
+            <div className="bg-white border border-slate-100 rounded-[2.5rem] p-6 lg:p-8 shadow-sm">
+                <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center">
+                    <Database className="h-4 w-4 mr-2" /> All-Time Request Totals
+                </h3>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    {[
+                        { label: 'ASR · Registered', value: data.total_stats.asr_registered_total, icon: <UserCheck className="h-4 w-4 text-green-500" /> },
+                        { label: 'ASR · Anonymous', value: data.total_stats.asr_anonymous_total, icon: <UserX className="h-4 w-4 text-slate-400" /> },
+                        { label: 'TTS · Registered', value: data.total_stats.tts_registered_total, icon: <UserCheck className="h-4 w-4 text-green-500" /> },
+                        { label: 'TTS · Anonymous', value: data.total_stats.tts_anonymous_total, icon: <UserX className="h-4 w-4 text-slate-400" /> },
+                    ].map((stat, i) => (
+                        <div key={i} className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                            <div className="flex items-center space-x-2 mb-2">{stat.icon}<p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{stat.label}</p></div>
+                            <p className="text-2xl font-black text-gray-900 tabular-nums">{stat.value}</p>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        )}
+
         {/* Activity Timeline */}
+
         <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 shadow-sm">
             <div className="flex justify-between items-center mb-6">
                 <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 flex items-center">
@@ -1355,7 +1384,7 @@ const Admin = () => {
 
     const interval = setInterval(() => {
         sync();
-    }, 5000);
+    }, 30000); // Reduced from 5s to 30s — telemetry is via WebSocket, bulk data doesn't need 5s polling
 
     return () => {
         if (ws.current) ws.current.close();

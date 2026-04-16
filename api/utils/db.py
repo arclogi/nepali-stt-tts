@@ -6,8 +6,8 @@ from queue import Queue, Empty
 from threading import Lock
 from typing import Optional
 
-# Connection pool configuration
-POOL_SIZE = 10
+# Connection pool configuration — configurable via env var for VM scaling
+POOL_SIZE = int(os.environ.get("DB_POOL_SIZE", "10"))
 POOL_TIMEOUT = 5.0  # seconds
 
 
