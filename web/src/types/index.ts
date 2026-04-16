@@ -63,13 +63,13 @@ export interface Analytics {
 }
 
 export interface SystemSettings {
-    [key: string]: boolean | string;
     asr_enabled: boolean;
     tts_enabled: boolean;
     maintenance_mode: boolean;
     rate_limiting_enabled: boolean;
     ip_blocking_enabled: boolean;
     file_validation_enabled: boolean;
+    [key: string]: boolean | string | undefined;
 }
 
 export interface AuditLog {
