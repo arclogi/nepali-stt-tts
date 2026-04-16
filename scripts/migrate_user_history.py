@@ -1,13 +1,15 @@
 import sqlite3
 import os
+import sys
+
+sys.path.append(os.getcwd())
+from api.utils.config import settings
 
 def migrate():
-    # Path to database relative to project root
-    db_path = "database/arclogi.db"
+    db_path = settings.DATABASE_PATH
     
-    if not os.path.exists(db_path):
-        print(f"Database not found at {db_path}")
-        return
+    # Ensure database directory exists
+    os.makedirs(os.path.dirname(db_path), exist_ok=True)
 
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()

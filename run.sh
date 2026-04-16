@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# ArcLogi Lab - Local Bootstrap Script (Hardened)
+# Gunj Neural Engine - Local Bootstrap Script (Hardened)
 
 # --- Pre-Flight Checks ---
 echo "🔍 Performing Laboratory Pre-Flight Checks..."
@@ -54,7 +54,7 @@ if [ $? -ne 0 ]; then
 fi
 
 # --- Initialization ---
-echo "🚀 Initializing ArcLogi Lab Local Environment..."
+echo "🚀 Initializing Gunj Neural Engine Local Environment..."
 mkdir -p logs
 
 # 1. Start Redis
@@ -67,11 +67,12 @@ else
 fi
 
 # 2. Database Migration
-echo "🗄️ Verifying Laboratory Database..."
+echo "🗄️ Verifying Gunj Database..."
 $PYTHON_CMD scripts/migrate_db.py > /dev/null 2>&1
 $PYTHON_CMD scripts/migrate_training.py > /dev/null 2>&1
 $PYTHON_CMD scripts/migrate_mlops.py > /dev/null 2>&1
 $PYTHON_CMD scripts/migrate_mlops_v2.py > /dev/null 2>&1
+$PYTHON_CMD scripts/migrate_user_history.py > /dev/null 2>&1
 
 # --- Launch Services ---
 

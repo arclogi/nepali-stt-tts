@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 class ModelRegistry:
     """Central Orchestrator for Dynamic Model Activation and Shadow Deployments."""
     _instance = None
-    _lock = threading.Lock()
+    _lock = threading.RLock()
 
     def __new__(cls):
         with cls._lock:

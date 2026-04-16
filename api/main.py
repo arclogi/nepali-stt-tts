@@ -191,9 +191,8 @@ else:
         "http://localhost:3000",
     ]
 
-# Add common production patterns
-production_patterns = [
-    "https://*.arclogi.com",
+# Add common production patterns (exact origins only — wildcards not supported by CORSMiddleware)
+production_origins = [
     "https://arclogi.com",
     "https://gunj.arclogi.com",
     "http://gunj.arclogi.com",
@@ -201,11 +200,12 @@ production_patterns = [
 
 # Merge if not explicitly set
 if not allowed_origins_env:
-    origins.extend(production_patterns)
+    origins.extend(production_origins)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
+    allow_origin_regex=r"https://.*\.arclogi\.com",
     allow_credentials=True,
     allow_methods=["GET", "POST", "DELETE", "PUT", "PATCH", "OPTIONS"],
     allow_headers=["*"],
@@ -220,7 +220,8 @@ app.add_middleware(
 async def websocket_endpoint(websocket: WebSocket):
     # Check IP blocking before accepting connection
     client_ip = get_real_ip(websocket)
-    is_blocked = check_ip_blocking(client_ip)
+    loop = asyncio.get_event_loop()
+    is_blocked = await loop.run_in_executor(None, check_ip_blocking, client_ip)
 
     if is_blocked:
         await websocket.close(code=1008)
@@ -265,7 +266,8 @@ async def health_check():
     return {
         "status": "healthy",
         "timestamp": time.time(),
-        "version": settings.API_VERSION
+        "version": settings.API_VERSION,
+        "checks": {"api": "ok"}
     }
 
 
@@ -296,8 +298,8 @@ async def readiness_check():
         
     # Check Redis
     try:
-        redis_client_obj = redis.from_url(settings.REDIS_URL)
-        redis_client_obj.ping()
+        from api.utils.redis_client import get_redis_client
+        get_redis_client().ping()
     except Exception as e:
         checks["redis"] = f"error: {str(e)}"
 
@@ -340,11 +342,8 @@ async def api_version_redirect(request: Request, call_next):
         if len(parts) >= 3:
             service = parts[2]
             if service in ["asr", "tts", "admin", "auth", "training", "mlops"]:
-                from starlette.responses import RedirectResponse
-                new_path = path.replace(f"/api/{service}", f"/api/v1/{service}", 1)
-                if request.url.query:
-                    new_path += f"?{request.url.query}"
-                return RedirectResponse(url=new_path, status_code=307)
+                # Rewrite path internally instead of 307 redirect to preserve request body
+                request.scope["path"] = path.replace(f"/api/{service}", f"/api/v1/{service}", 1)
     return await call_next(request)
 
 
@@ -353,7 +352,7 @@ async def root(request: Request):
     # If we are in production (Docker/Nginx), FRONTEND_URL is http://localhost:80
     # If the request is coming to the backend port directly, we redirect to frontend.
     # If we are ALREADY at the frontend (proxied), we shouldn't be hitting this unless it's a direct API call to root.
-    if settings.FRONTEND_URL == "http://localhost:80" or settings.FRONTEND_URL == "/":
-         # In many cases in Docker, we just want to go to the main UI
-         return RedirectResponse(url="/")
+    if settings.FRONTEND_URL in ("http://localhost:80", "/", ""):
+         # Avoid infinite self-redirect; point to API docs instead
+         return RedirectResponse(url="/api/docs")
     return RedirectResponse(url=settings.FRONTEND_URL)
