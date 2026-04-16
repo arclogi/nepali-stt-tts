@@ -251,7 +251,8 @@ const Dashboard = () => {
       }
     };
     fetchSettings();
-    const interval = setInterval(fetchSettings, 5000);
+    // Poll every 60s instead of 5s — settings rarely change and this was causing 400+ requests
+    const interval = setInterval(fetchSettings, 60000);
     return () => {
         clearInterval(interval);
         stopRecordingResources();
@@ -290,7 +291,7 @@ const Dashboard = () => {
         const formData = new FormData();
         formData.append('file', nextItem.file);
         try {
-          const token = localStorage.getItem('token');
+          const token = localStorage.getItem('arclogi_token');
           const response = await axios.post(`${API_BASE_URL}/asr/transcribe`, formData, {
             headers: { 
               'Content-Type': 'multipart/form-data',
@@ -429,7 +430,7 @@ const Dashboard = () => {
     const formData = new FormData();
     formData.append('file', targetFile);
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('arclogi_token');
       const response = await axios.post(`${API_BASE_URL}/asr/transcribe`, formData, {
         headers: { 
           'Content-Type': 'multipart/form-data',
@@ -448,7 +449,7 @@ const Dashboard = () => {
     const endpoint = type === 'asr' ? 'asr/status' : 'tts/status';
     const poll = async () => {
         try {
-            const token = localStorage.getItem('token');
+            const token = localStorage.getItem('arclogi_token');
             const res = await axios.get(`${API_BASE_URL}/${endpoint}/${jobId}`, {
                 ...(type === 'tts' ? { responseType: 'blob' } : {}),
                 headers: { ...(token ? { 'Authorization': `Bearer ${token}` } : {}) }
@@ -485,7 +486,7 @@ const Dashboard = () => {
     setIsLoading(true); setError(null);
     if (audioRef.current) { audioRef.current.pause(); setIsPlaying(false); }
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('arclogi_token');
       const response = await axios.post(`${API_BASE_URL}/tts/synthesize`, { text: ttsText, voice: selectedVoice, tempo: 1.0, pitch: 0.0 }, {
         headers: { ...(token ? { 'Authorization': `Bearer ${token}` } : {}) }
       });

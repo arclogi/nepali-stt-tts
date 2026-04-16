@@ -116,5 +116,12 @@ export interface UserTrackingData {
     tts_anonymous: number;
     tts_registered: number;
     total_active: number;
+    total_stats?: {
+        asr_anonymous_total: number;
+        asr_registered_total: number;
+        tts_anonymous_total: number;
+        tts_registered_total: number;
+    };
     recent_activity: UserActivity[];
+    window_hours?: number;
 }

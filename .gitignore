@@ -33,3 +33,4 @@ update.tar.gz
 *.dmg.block
 *.dmg.part
 *.dmg.block.part
+backend.tar.gz
