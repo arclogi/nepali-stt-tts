@@ -97,12 +97,12 @@ def asr_transcribe_task(audio_data_b64: str, user_email: str = None):
     audio_data = base64.b64decode(audio_data_b64)
     result = asr_service.transcribe(audio_data)
 
-    if user_email and user_email != 'anonymous' and result and result.get('text'):
+    if user_email and user_email != 'anonymous' and result and result.get('transcription'):
         try:
             with get_db_connection() as conn:
                 conn.execute(
                     "INSERT INTO user_history (user_email, service, content) VALUES (?, ?, ?)",
-                    (user_email, 'asr', result.get('text'))
+                    (user_email, 'asr', result.get('transcription'))
                 )
                 conn.commit()
         except Exception as e:
