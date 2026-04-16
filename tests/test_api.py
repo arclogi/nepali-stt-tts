@@ -103,7 +103,7 @@ class TestRateLimiting:
     def test_rate_limit_headers(self, client):
         """Rate limit headers should be present on limited endpoints."""
         # Login endpoint has rate limiting
-        response = client.post("/api/auth/login", json={
+        response = client.post("/api/v1/auth/login", json={
             "email": "test@example.com",
             "password": "Test123!"
         })

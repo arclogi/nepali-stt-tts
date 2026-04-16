@@ -1,10 +1,12 @@
 import asyncio
 import time
 import logging
+import threading
 import psutil
 import torch
 from typing import List, Dict
 from fastapi import WebSocket
+from starlette.websockets import WebSocketState
 from api.utils.redis_client import get_redis_client
 
 logger = logging.getLogger(__name__)
@@ -16,6 +18,7 @@ class TelemetryService:
     def __init__(self):
         self.active_connections: List[WebSocket] = []
         self._lock = asyncio.Lock()
+        self._counter_lock = threading.Lock()
         self._request_count = 0
         self._latency_samples: List[float] = []
         self._last_reset = time.time()
@@ -33,18 +36,19 @@ class TelemetryService:
         
         # Ensure WebSocket is actually closed
         try:
-            if not websocket.client_state.DISCONNECTED:
+            if websocket.client_state != WebSocketState.DISCONNECTED:
                 await websocket.close()
         except Exception:
             pass  # Already closed or closing
 
     def record_request(self, latency_ms: float):
         """Record a request for telemetry aggregation."""
-        self._request_count += 1
-        self._latency_samples.append(latency_ms)
-        # Keep only last 1000 samples to prevent memory bloat
-        if len(self._latency_samples) > 1000:
-            self._latency_samples = self._latency_samples[-1000:]
+        with self._counter_lock:
+            self._request_count += 1
+            self._latency_samples.append(latency_ms)
+            # Keep only last 1000 samples to prevent memory bloat
+            if len(self._latency_samples) > 1000:
+                self._latency_samples = self._latency_samples[-1000:]
 
     def _get_gpu_metrics(self) -> Dict[str, int]:
         """Get real GPU metrics if available, fallback to zeros."""
@@ -130,9 +134,10 @@ class TelemetryService:
 
                 # Reset counters every 60 seconds (even if no active connections)
                 if elapsed > 60:
-                    self._request_count = 0
-                    self._latency_samples = []
-                    self._last_reset = current_time
+                    with self._counter_lock:
+                        self._request_count = 0
+                        self._latency_samples = []
+                        self._last_reset = current_time
 
                 await asyncio.sleep(1)
             except Exception as e:
