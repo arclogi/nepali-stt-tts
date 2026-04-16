@@ -12,6 +12,7 @@ import io
 import base64
 import re
 import logging
+import sqlite3
 
 logger = logging.getLogger(__name__)
 
@@ -214,6 +215,21 @@ async def verify_2fa(request: Request, data: Verify2FA):
     )
 
     return {"status": "success", "access_token": token, "role": user["role"]}
+
+@router.get("/history")
+async def get_user_history(user: dict = Depends(get_current_user)):
+    try:
+        with get_db_connection() as conn:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.execute(
+                "SELECT service, content, timestamp FROM user_history WHERE user_email = ? ORDER BY timestamp DESC LIMIT 50",
+                (user["email"],)
+            )
+            rows = cursor.fetchall()
+            return {"history": [dict(r) for r in rows]}
+    except Exception as e:
+        logger.error(f"Error fetching history for {user['email']}: {e}")
+        return {"history": []}
 
 @router.post("/heartbeat")
 async def heartbeat(request: Request):

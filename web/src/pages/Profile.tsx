@@ -55,10 +55,10 @@ const Profile = () => {
         setIsHistoryLoading(true);
         try {
             const token = localStorage.getItem('arclogi_token');
-            const response = await axios.get(`${API_BASE_URL}/auth/me/history`, {
+            const response = await axios.get(`${API_BASE_URL}/auth/history`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            setHistory(response.data);
+            setHistory(response.data.history || []);
         } catch (err) {
             console.error("Failed to fetch history", err);
         } finally {
