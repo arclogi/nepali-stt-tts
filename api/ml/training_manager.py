@@ -125,26 +125,10 @@ class TrainingManager:
         except Exception as e:
             self.log_event(job_id, f"TRAIN_WARNING: Hardware compute check failed: {e}")
 
-        # Use provided hyperparams or default
-        if not hyperparams:
-            batch_size = self.auto_adjust_batch_size(32)
-            hyperparams = {"batch_size": batch_size, "epochs": epochs, "learning_rate": 0.0002, "optimizer": "adamw"}
-        else:
-            # Still validate batch size vs RAM
-            hyperparams["batch_size"] = self.auto_adjust_batch_size(hyperparams.get("batch_size", 32))
-        
         hyperparams["job_id"] = job_id
         hyperparams["dataset_path"] = dataset_path
         hyperparams["device"] = str(self.device)
         hyperparams["log_callback"] = self.log_event
-
-        # Simulate loading provider
-        if model_type == 'asr':
-             from api.ml.providers.wav2vec2 import Wav2Vec2Provider
-             provider = Wav2Vec2Provider()
-        else:
-             from api.ml.providers.vits import VITSProvider
-             provider = VITSProvider()
              
         try:
             # EXECUTE ACTUAL TRAINING
