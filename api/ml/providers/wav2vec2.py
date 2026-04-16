@@ -253,8 +253,8 @@ class Wav2Vec2Provider(ASRProvider):
                         # Process speech
                         input_values = processor(speech, sampling_rate=16000, return_tensors="pt").input_values
                         # Process text
-                        with processor.as_target_processor():
-                            labels = processor(text).input_ids
+                        # Process text labels
+                        labels = processor.tokenizer(text).input_ids
                         
                         batch_inputs.append(input_values.squeeze(0))
                         batch_labels.append(torch.tensor(labels))
@@ -287,9 +287,9 @@ class Wav2Vec2Provider(ASRProvider):
                     stream_log("Warning: NaN loss detected. Skipping step.")
                     continue
 
+                optimizer.zero_grad()
                 loss.backward()
                 optimizer.step()
-                optimizer.zero_grad()
                 
                 total_epoch_loss += loss.item()
                 if (i // batch_size) % 5 == 0:
@@ -297,7 +297,8 @@ class Wav2Vec2Provider(ASRProvider):
                 
                 clear_device_cache()
 
-            avg_loss = total_epoch_loss / (len(mapped_data) / batch_size)
+            num_batches = max(1, len(mapped_data) // batch_size)
+            avg_loss = total_epoch_loss / num_batches
             stream_log(f"Completed Epoch {epoch+1}/{epochs} | Avg Epoch Loss: {avg_loss:.4f}")
                 
         # 5. Save Artifacts

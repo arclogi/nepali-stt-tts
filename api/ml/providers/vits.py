@@ -27,12 +27,10 @@ class VITSProvider(TTSProvider):
         logger.info(f"VITSProvider: Loading model from {model_path} onto {self.device}")
 
         if not os.path.exists(model_path):
-            logger.error(f"VITSProvider: Model file {model_path} does not exist.")
-            return
+            raise FileNotFoundError(f"VITSProvider: Model file {model_path} does not exist.")
 
         if not os.path.exists(config_path):
-            logger.error(f"VITSProvider: Config file {config_path} does not exist.")
-            return
+            raise FileNotFoundError(f"VITSProvider: Config file {config_path} does not exist.")
 
         _original_torch_load = torch.load
 
@@ -157,10 +155,9 @@ class VITSProvider(TTSProvider):
                 wav = lfilter(b, a, wav)
 
                 if is_sagar:
-                    # 2. Broad Masculine Warmth (Low Shelf Filter)
+                    # 2. Broad Masculine Warmth (Low-Pass Filter for warmth)
                     # Boosts low-mids (up to 400Hz) broadly instead of a single peak
-                    from scipy.signal import butter, lfilter
-                    b_s, a_s = butter(2, 400 / nyq, btype='lowshelf')
+                    b_s, a_s = butter(2, 400 / nyq, btype='low')
                     # Simulating a shelf boost by adding filtered signal
                     wav = wav + (0.35 * lfilter(b_s, a_s, wav))
                     
