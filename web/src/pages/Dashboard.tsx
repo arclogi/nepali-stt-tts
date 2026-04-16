@@ -432,9 +432,11 @@ const Dashboard = () => {
     try {
       const token = localStorage.getItem('arclogi_token');
       const response = await axios.post(`${API_BASE_URL}/asr/transcribe`, formData, {
-        headers: { 
+        headers: token ? { 
           'Content-Type': 'multipart/form-data',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          'Authorization': `Bearer ${token}`
+        } : {
+          'Content-Type': 'multipart/form-data'
         },
       });
       if (response.data.job_id) pollTaskStatus(response.data.job_id, 'asr');
@@ -452,7 +454,7 @@ const Dashboard = () => {
             const token = localStorage.getItem('arclogi_token');
             const res = await axios.get(`${API_BASE_URL}/${endpoint}/${jobId}`, {
                 ...(type === 'tts' ? { responseType: 'blob' } : {}),
-                headers: { ...(token ? { 'Authorization': `Bearer ${token}` } : {}) }
+                headers: token ? { 'Authorization': `Bearer ${token}` } : undefined
             });
             const contentType = res.headers['content-type'];
             if (type === 'tts' && contentType === 'audio/wav') {
@@ -488,7 +490,7 @@ const Dashboard = () => {
     try {
       const token = localStorage.getItem('arclogi_token');
       const response = await axios.post(`${API_BASE_URL}/tts/synthesize`, { text: ttsText, voice: selectedVoice, tempo: 1.0, pitch: 0.0 }, {
-        headers: { ...(token ? { 'Authorization': `Bearer ${token}` } : {}) }
+        headers: token ? { 'Authorization': `Bearer ${token}` } : undefined
       });
       if (response.data.job_id) pollTaskStatus(response.data.job_id, 'tts');
     } catch (err) {
