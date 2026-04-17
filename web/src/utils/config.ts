@@ -41,7 +41,7 @@ export function decodeUserFromToken(token: string): DecodedUser | null {
       position: payload.role || 'user',
       auth_provider: payload.auth_provider || 'local',
     };
-  } catch (e) {
+  } catch {
     return null;
   }
 }

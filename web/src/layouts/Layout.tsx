@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
@@ -8,18 +7,18 @@ import { decodeUserFromToken } from '../utils/config';
 import type { DecodedUser } from '../utils/config';
 
 const GunjLogo = () => (
-    <div className="relative flex items-center justify-center h-10 overflow-visible hover:scale-105 transition-transform duration-300 ml-2 md:ml-4">
-        <motion.div 
-            animate={{ opacity: [0.2, 0.4, 0.2] }}
-            transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute -inset-4 bg-[#0891B2]/10 blur-xl rounded-full"
-        />
-        <img 
-            src="/header-logo.png?v=4" 
-            alt="Gunj" 
-            className="relative z-10 h-20 md:h-28 w-auto object-contain drop-shadow-[0_0_8px_rgba(8,145,178,0.2)]"
-        />
+  <div className="flex h-12 items-center gap-3">
+    <div className="grid h-8 w-8 grid-cols-2 gap-0.5 bg-white p-1">
+      <span className="bg-arclogi-primary" />
+      <span className="bg-white" />
+      <span className="bg-white" />
+      <span className="bg-arclogi-primary" />
     </div>
+    <div className="leading-none">
+      <div className="text-base font-semibold tracking-normal text-white">Gunj</div>
+      <div className="mt-1 text-[11px] font-normal tracking-[0.32px] text-[#c6c6c6]">Nepali speech AI</div>
+    </div>
+  </div>
 );
 
 export const Layout = ({ children }: { children: React.ReactNode }) => {
@@ -40,146 +39,120 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-arclogi-background text-arclogi-text selection:bg-arclogi-primary/10">
-      <header className="fixed top-0 w-full z-50 px-3 md:px-4 py-4 md:py-6">
-        <nav className="max-w-7xl mx-auto">
-          <div className="bg-white/95 border border-gray-200/50 rounded-full px-4 md:px-6 py-2 flex justify-between items-center shadow-sm">
-            <Link to="/" className="flex items-center space-x-2 group">
-              <GunjLogo />
-            </Link>
-            
-            <div className="hidden md:flex items-center space-x-1">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.path}
-                  to={link.path}
-                  className={clsx(
-                    "px-5 py-2 rounded-full text-xs font-semibold uppercase tracking-wider transition-all",
-                    location.pathname === link.path ? "text-arclogi-primary bg-arclogi-primary/5" : "text-gray-500 hover:text-arclogi-primary"
-                  )}
-                >
-                  {link.name}
-                </Link>
-              ))}
-              {token ? (
-                <>
-                  {user && (
-                    <Link to="/profile" className="flex items-center space-x-3 px-4 py-1.5 bg-slate-50 rounded-full border border-slate-100 hover:bg-slate-100 transition-all group">
-                      {user.profile_picture ? (
-                        <img src={user.profile_picture} alt={user.full_name || user.name} className="w-6 h-6 rounded-full border border-arclogi-primary/20 object-cover" />
-                      ) : (
-                        <div className="w-6 h-6 rounded-full bg-arclogi-primary/10 flex items-center justify-center text-[10px] font-bold text-arclogi-primary uppercase">
-                          {(user.full_name || user.name || 'U').charAt(0)}
-                        </div>
-                      )}
-                      <div className="flex flex-col">
-                        <span className="text-[10px] font-bold text-gray-900 leading-none group-hover:text-arclogi-primary transition-colors">{user.full_name || user.name}</span>
-                        <span className="text-[8px] font-black text-arclogi-primary uppercase tracking-tighter leading-none mt-0.5">{user.position || user.role}</span>
-                      </div>
-                    </Link>
-                  )}
-                  <Link
-                    to="/admin"
-                    className="ml-2 px-5 py-2 rounded-full text-xs font-bold uppercase tracking-wider text-cyan-600 bg-cyan-50 hover:bg-cyan-100 transition-all"
-                  >
-                    Command Deck
-                  </Link>
-                  <button
-                    onClick={handleSignOut}
-                    className="ml-2 px-6 py-2 rounded-full bg-red-50 text-red-600 text-xs font-bold uppercase tracking-widest hover:bg-red-600 hover:text-white transition-all active:scale-95"
-                  >
-                    Sign Out
-                  </button>
-                </>
-              ) : (
-                <div className="flex items-center space-x-3 ml-6">
-                  <Link
-                    to="/signup"
-                    className="px-6 py-2 rounded-full border border-gray-200 text-gray-900 text-xs font-bold uppercase tracking-widest hover:bg-slate-50 transition-all active:scale-95"
-                  >
-                    Register
-                  </Link>
-                  <Link
-                    to="/login"
-                    className="px-6 py-2 rounded-full bg-gray-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-arclogi-primary transition-all active:scale-95"
-                  >
-                    Sign In
-                  </Link>
-                </div>
-              )}
-            </div>
+    <div className="min-h-screen bg-arclogi-background text-arclogi-text selection:bg-arclogi-primary/20">
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-[#393939] bg-[#161616]">
+        <nav className="carbon-container flex min-h-14 items-center justify-between">
+          <Link to="/" className="flex items-center">
+            <GunjLogo />
+          </Link>
 
-            <div className="md:hidden flex items-center space-x-2">
-              {!token && (
-                <Link
-                  to="/login"
-                  className="px-4 py-1.5 rounded-full bg-gray-900 text-white text-[10px] font-bold uppercase tracking-widest hover:bg-arclogi-primary transition-all active:scale-95"
-                >
-                  Sign In
+          <div className="hidden items-stretch md:flex">
+            {navLinks.map((link) => (
+              <Link
+                key={link.path}
+                to={link.path}
+                className={clsx(
+                  "flex h-14 items-center border-b-2 px-5 text-sm font-normal text-[#c6c6c6] transition-colors hover:text-white",
+                  location.pathname === link.path ? "border-arclogi-primary text-white" : "border-transparent"
+                )}
+              >
+                {link.name}
+              </Link>
+            ))}
+          </div>
+
+          <div className="hidden items-center md:flex">
+            {token ? (
+              <>
+                {user && (
+                  <Link to="/profile" className="flex h-14 items-center gap-3 border-l border-[#393939] px-4 text-left transition-colors hover:bg-[#262626]">
+                    {user.profile_picture ? (
+                      <img src={user.profile_picture} alt={user.full_name || user.name} className="h-7 w-7 rounded-full object-cover" />
+                    ) : (
+                      <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#393939] text-xs font-semibold text-white">
+                        {(user.full_name || user.name || 'U').charAt(0)}
+                      </div>
+                    )}
+                    <div>
+                      <div className="max-w-32 truncate text-xs font-semibold text-white">{user.full_name || user.name}</div>
+                      <div className="text-[11px] font-normal tracking-[0.32px] text-[#c6c6c6]">{user.position || user.role}</div>
+                    </div>
+                  </Link>
+                )}
+                <Link to="/admin" className="carbon-button h-14 min-h-14 px-4">
+                  Command Deck
                 </Link>
-              )}
-              <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="p-2 text-gray-500 hover:text-gray-900 bg-slate-50 rounded-xl border border-slate-100">
-                {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-              </button>
-            </div>
+                <button
+                  onClick={handleSignOut}
+                  className="h-14 border-l border-[#393939] px-4 text-sm font-semibold text-[#ffb3b8] transition-colors hover:bg-[#262626] hover:text-white"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <div className="flex items-center">
+                <Link to="/signup" className="carbon-button-ghost h-14 min-h-14 px-4 text-[#78a9ff] hover:bg-[#262626] hover:text-white">
+                  Register
+                </Link>
+                <Link to="/login" className="carbon-button h-14 min-h-14 px-5">
+                  Sign in
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center md:hidden">
+            {!token && (
+              <Link to="/login" className="carbon-button mr-2 min-h-10 px-3 py-2 text-xs">
+                Sign in
+              </Link>
+            )}
+            <button
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              className="flex h-12 w-12 items-center justify-center border-l border-[#393939] text-white"
+              aria-label="Toggle navigation"
+            >
+              {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
           </div>
         </nav>
 
         <AnimatePresence>
           {isMenuOpen && (
-            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="md:hidden mt-4 px-4">
-              <div className="bg-white border border-gray-200 rounded-3xl p-8 space-y-6 shadow-xl">
+            <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="border-t border-[#393939] bg-[#161616] md:hidden">
+              <div className="carbon-container py-2">
                 {navLinks.map((link) => (
                   <Link
                     key={link.path}
                     to={link.path}
                     onClick={() => setIsMenuOpen(false)}
                     className={clsx(
-                      "block text-2xl font-bold",
-                      location.pathname === link.path ? "text-arclogi-primary" : "text-gray-400"
+                      "flex h-12 items-center border-l-2 px-4 text-sm",
+                      location.pathname === link.path ? "border-arclogi-primary bg-[#262626] text-white" : "border-transparent text-[#c6c6c6]"
                     )}
                   >
                     {link.name}
                   </Link>
                 ))}
                 {localStorage.getItem('arclogi_token') ? (
-                  <div className="pt-6 border-t border-gray-100 space-y-4">
-                    <Link 
-                      to="/profile" 
-                      onClick={() => setIsMenuOpen(false)} 
-                      className="block w-full py-5 bg-slate-50 text-gray-900 text-center font-bold rounded-2xl border border-slate-100"
-                    >
-                      My Profile
+                  <div className="mt-2 border-t border-[#393939] pt-2">
+                    <Link to="/profile" onClick={() => setIsMenuOpen(false)} className="flex h-12 items-center px-4 text-sm text-[#c6c6c6]">
+                      My profile
                     </Link>
-                    <Link 
-                      to="/admin" 
-                      onClick={() => setIsMenuOpen(false)} 
-                      className="block w-full py-5 bg-cyan-600 text-white text-center font-bold rounded-2xl"
-                    >
+                    <Link to="/admin" onClick={() => setIsMenuOpen(false)} className="flex h-12 items-center bg-arclogi-primary px-4 text-sm font-semibold text-white">
                       Command Deck
                     </Link>
-                    <button 
-                      onClick={handleSignOut}
-                      className="block w-full py-5 bg-red-50 text-red-600 text-center font-bold rounded-2xl"
-                    >
-                      Sign Out
+                    <button onClick={handleSignOut} className="flex h-12 w-full items-center px-4 text-left text-sm text-[#ffb3b8]">
+                      Sign out
                     </button>
                   </div>
                 ) : (
-                  <div className="pt-6 border-t border-gray-100 space-y-4">
-                    <Link 
-                      to="/signup" 
-                      onClick={() => setIsMenuOpen(false)} 
-                      className="block w-full py-5 border border-gray-200 text-gray-900 text-center font-bold rounded-2xl"
-                    >
+                  <div className="mt-2 border-t border-[#393939] pt-2">
+                    <Link to="/signup" onClick={() => setIsMenuOpen(false)} className="flex h-12 items-center px-4 text-sm text-[#c6c6c6]">
                       Register
                     </Link>
-                    <Link 
-                      to="/login" 
-                      onClick={() => setIsMenuOpen(false)} 
-                      className="block w-full py-5 bg-gray-900 text-white text-center font-bold rounded-2xl"
-                    >
-                      Sign In
+                    <Link to="/login" onClick={() => setIsMenuOpen(false)} className="flex h-12 items-center bg-arclogi-primary px-4 text-sm font-semibold text-white">
+                      Sign in
                     </Link>
                   </div>
                 )}
@@ -189,28 +162,21 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
         </AnimatePresence>
       </header>
 
-      <main className="flex-grow">
+      <main className="min-h-screen pt-14">
         {children}
       </main>
 
       {location.pathname !== '/admin' && (
-        <footer className="py-6 px-4 border-t border-gray-100 bg-white">
-          <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
-              <div className="flex flex-col md:flex-row items-center gap-4 md:gap-6">
-                  <p className="text-slate-400 text-xs font-medium text-center md:text-left leading-relaxed max-w-md">
-                      Gunj: The Voice of Nepali Intelligence.<br className="hidden md:block" />
-                      High-fidelity neural ASR and TTS engineered for precision and scale.
-                  </p>
-              </div>
-              <div className="flex flex-col md:flex-row items-center gap-4 md:gap-6 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                  <div className="flex space-x-6">
-                      <a href="https://www.arclogi.com/terms" target="_blank" rel="noopener noreferrer" className="hover:text-arclogi-primary transition-colors">Terms</a>
-                      <a href="https://www.arclogi.com/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-arclogi-primary transition-colors">Privacy</a>
-                  </div>
-                  <span className="md:border-l border-slate-200 md:pl-6">
-                      © Gunj by <a href="https://www.arclogi.com" target="_blank" rel="noopener noreferrer" className="text-cyan-500 hover:text-cyan-400 transition-colors">ArcLogi</a>
-                  </span>
-              </div>
+        <footer className="border-t border-[#e0e0e0] bg-[#f4f4f4] py-8">
+          <div className="carbon-container flex flex-col justify-between gap-6 md:flex-row md:items-center">
+            <p className="max-w-xl text-sm leading-6 text-[#525252]">
+              Gunj is ArcLogi's Nepali speech intelligence platform for high-fidelity ASR, TTS, and model operations.
+            </p>
+            <div className="flex flex-wrap items-center gap-5 text-xs font-normal tracking-[0.32px] text-[#525252]">
+              <a href="https://www.arclogi.com/terms" target="_blank" rel="noopener noreferrer" className="text-arclogi-primary hover:underline">Terms</a>
+              <a href="https://www.arclogi.com/privacy" target="_blank" rel="noopener noreferrer" className="text-arclogi-primary hover:underline">Privacy</a>
+              <span>Gunj by <a href="https://www.arclogi.com" target="_blank" rel="noopener noreferrer" className="text-arclogi-primary hover:underline">ArcLogi</a></span>
+            </div>
           </div>
         </footer>
       )}

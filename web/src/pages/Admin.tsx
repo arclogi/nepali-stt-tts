@@ -1,25 +1,25 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
-import { 
-  Activity, Users, Mic, Volume2, BarChart3, Shield, Settings, 
+import {
+  Activity, Users, Mic, Volume2, BarChart3, Shield, Settings,
   LogOut, Search, Plus, Trash2, Loader2,
-  Cpu, Zap, Server, ShieldAlert, Database, 
+  Cpu, Zap, Server, ShieldAlert, Database,
   RefreshCw, Terminal, BrainCircuit, Play, Archive, RotateCcw, Download,
   Menu, X, Eye, Clock, UserCheck, UserX
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, 
+import {
+  AreaChart, Area, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, BarChart, Bar,
   LineChart, Line
 } from 'recharts';
 import { NeuralGrid, PageTransition } from '../components/VisualElements';
 import { DatasetManagement } from '../components/DatasetManagement';
 import { API_BASE_URL, WS_TELEMETRY_URL } from '../utils/config';
-import type { 
-  User, AsrModel, TtsModel, TrainingJob, 
-  Analytics, SystemSettings, AuditLog, SystemLog, TelemetryStats, UserTrackingData 
+import type {
+  User, AsrModel, TtsModel, TrainingJob,
+  Analytics, SystemSettings, AuditLog, SystemLog, TelemetryStats, UserTrackingData
 } from '../types';
 import clsx from 'clsx';
 
@@ -36,13 +36,13 @@ const SidebarItem = ({ icon: Icon, label, id, active, onClick }: SidebarItemProp
     onClick={() => onClick(id)}
     className={clsx(
       "w-full flex items-center space-x-3 px-6 py-3 rounded-2xl transition-all duration-300 group",
-      active 
-        ? "bg-arclogi-primary text-white shadow-lg shadow-arclogi-primary/20" 
-        : "text-slate-500 hover:bg-slate-50 hover:text-arclogi-primary"
+      active
+        ? "bg-arclogi-primary text-white shadow-lg shadow-arclogi-primary/20"
+        : "text-[#525252] hover:bg-[#f4f4f4] hover:text-arclogi-primary"
     )}
   >
     <Icon className={clsx("h-5 w-5", active ? "text-white" : "group-hover:scale-110 transition-transform")} />
-    <span className="text-sm font-bold tracking-wide uppercase">{label}</span>
+    <span className="text-sm font-semibold tracking-wide uppercase">{label}</span>
   </button>
 );
 
@@ -57,11 +57,11 @@ interface Dataset {
 }
 
 const MLOpsTab = ({ id, label, icon: Icon, activeTab, setActiveTab }: { id:string, label: string, icon: LucideIcon, activeTab: string, setActiveTab: (id: string) => void }) => (
-    <button 
+    <button
         onClick={() => setActiveTab(id)}
         className={clsx(
-            "flex items-center space-x-2 px-6 py-3 border-b-2 transition-all font-black text-[10px] uppercase tracking-widest",
-            activeTab === id ? "border-arclogi-primary text-arclogi-primary bg-arclogi-primary/5" : "border-transparent text-slate-400 hover:text-slate-600 hover:bg-slate-50"
+            "flex items-center space-x-2 px-6 py-3 border-b-2 transition-all font-semibold text-[10px] uppercase tracking-widest",
+            activeTab === id ? "border-arclogi-primary text-arclogi-primary bg-arclogi-primary/5" : "border-transparent text-[#6f6f6f] hover:text-[#525252] hover:bg-[#f4f4f4]"
         )}
     >
         <Icon className="h-4 w-4" />
@@ -79,7 +79,7 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
     const [learningRate, setLearningRate] = useState(0.0002);
     const [optimizer, setOptimizer] = useState('adamw');
     const [device, setDevice] = useState('auto');
-    
+
     const [logs, setLogs] = useState<string[]>([]);
     const [selectedJob, setSelectedJob] = useState<string | null>(null);
     const [versions, setVersions] = useState<AsrModel[] | TtsModel[]>([]);
@@ -87,7 +87,8 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
 
     useEffect(() => {
         if (datasets.length > 0 && !datasetPath) {
-            setDatasetPath(datasets[0].path);
+            const timer = window.setTimeout(() => setDatasetPath(datasets[0].path), 0);
+            return () => window.clearTimeout(timer);
         }
     }, [datasets, datasetPath]);
 
@@ -117,7 +118,10 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
     }, [modelType, token]);
 
     useEffect(() => {
-        fetchVersions();
+        const timer = window.setTimeout(() => {
+            void fetchVersions();
+        }, 0);
+        return () => window.clearTimeout(timer);
     }, [fetchVersions]);
 
     const handleAction = async (id: string, action: string, extra: Record<string, unknown> = {}) => {
@@ -164,12 +168,12 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
         try {
             const losses = JSON.parse(job.logs);
             return losses.map((l: number, i: number) => ({ epoch: i + 1, loss: l }));
-        } catch (e) { return []; }
+        } catch { return []; }
     };
 
     return (
         <div className="space-y-6">
-            <div className="flex bg-white border border-slate-100 rounded-2xl overflow-x-auto no-scrollbar whitespace-nowrap mb-6 shadow-sm">
+            <div className="flex bg-white border border-[#e0e0e0] rounded-2xl overflow-x-auto no-scrollbar whitespace-nowrap mb-6 shadow-sm">
                 <MLOpsTab id="datasets" label="Datasets" icon={Database} activeTab={activeTab} setActiveTab={setActiveTab} />
                 <MLOpsTab id="workbench" label="Workbench" icon={Play} activeTab={activeTab} setActiveTab={setActiveTab} />
                 <MLOpsTab id="monitoring" label="Monitoring" icon={Activity} activeTab={activeTab} setActiveTab={setActiveTab} />
@@ -185,24 +189,24 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                     transition={{ duration: 0.2 }}
                 >
                     {activeTab === 'datasets' && <DatasetManagement datasets={datasets} onRefresh={fetchData} />}
-                    
+
                     {activeTab === 'workbench' && (
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-left">
-                            <div className="bg-white border border-slate-100 rounded-[2.5rem] p-6 lg:p-8 shadow-sm text-left">
-                                <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center">
+                            <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-6 lg:p-8 shadow-sm text-left">
+                                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] mb-6 flex items-center">
                                     <Play className="h-4 w-4 mr-2 text-arclogi-primary" /> Training Configuration
                                 </h3>
                                 <div className="space-y-4">
                                     <div>
-                                        <label className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Target Architecture</label>
+                                        <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Target Architecture</label>
                                         <div className="grid grid-cols-2 gap-2">
                                             {['asr', 'tts'].map(t => (
                                                 <button
                                                     key={t}
                                                     onClick={() => setModelType(t)}
                                                     className={clsx(
-                                                        "py-3 rounded-xl text-xs font-black uppercase transition-all",
-                                                        modelType === t ? "bg-slate-900 text-white" : "bg-slate-50 text-slate-400 hover:bg-slate-100"
+                                                        "py-3 rounded-xl text-xs font-semibold uppercase transition-all",
+                                                        modelType === t ? "bg-[#161616] text-white" : "bg-[#f4f4f4] text-[#6f6f6f] hover:bg-[#e0e0e0]"
                                                     )}
                                                 >
                                                     {t.toUpperCase()}
@@ -211,11 +215,11 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                                         </div>
                                     </div>
                                     <div>
-                                        <label className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Dataset Source</label>
-                                        <select 
+                                        <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Dataset Source</label>
+                                        <select
                                             value={datasetPath}
                                             onChange={(e) => setDatasetPath(e.target.value)}
-                                            className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-xs font-bold focus:outline-none focus:border-arclogi-primary"
+                                            className="w-full px-4 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-xs font-semibold focus:outline-none focus:border-arclogi-primary"
                                         >
                                             {datasets.map((d, i) => (
                                                 <option key={i} value={d.path}>{d.name}</option>
@@ -225,14 +229,14 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
                                         <div>
-                                            <label className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Batch Size</label>
-                                            <select value={batchSize} onChange={e => setBatchSize(parseInt(e.target.value))} className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-xs font-bold focus:outline-none">
+                                            <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Batch Size</label>
+                                            <select value={batchSize} onChange={e => setBatchSize(parseInt(e.target.value))} className="w-full px-4 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-xs font-semibold focus:outline-none">
                                                 {[1, 2, 4, 8, 16, 32].map(v => <option key={v} value={v}>{v}</option>)}
                                             </select>
                                         </div>
                                         <div>
-                                            <label className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Hardware</label>
-                                            <select value={device} onChange={e => setDevice(e.target.value)} className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-xs font-bold focus:outline-none">
+                                            <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Hardware</label>
+                                            <select value={device} onChange={e => setDevice(e.target.value)} className="w-full px-4 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-xs font-semibold focus:outline-none">
                                                 <option value="auto">Auto Detect</option>
                                                 <option value="mps">MPS (Metal)</option>
                                                 <option value="cuda">CUDA (NVIDIA)</option>
@@ -242,14 +246,14 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
                                         <div>
-                                            <label className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Learning Rate</label>
-                                            <select value={learningRate} onChange={e => setLearningRate(parseFloat(e.target.value))} className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-xs font-bold focus:outline-none">
+                                            <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Learning Rate</label>
+                                            <select value={learningRate} onChange={e => setLearningRate(parseFloat(e.target.value))} className="w-full px-4 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-xs font-semibold focus:outline-none">
                                                 {[0.001, 0.0005, 0.0002, 0.0001, 0.00005].map(v => <option key={v} value={v}>{v}</option>)}
                                             </select>
                                         </div>
                                         <div>
-                                            <label className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Optimizer</label>
-                                            <select value={optimizer} onChange={e => setOptimizer(e.target.value)} className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-xs font-bold focus:outline-none">
+                                            <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Optimizer</label>
+                                            <select value={optimizer} onChange={e => setOptimizer(e.target.value)} className="w-full px-4 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-xs font-semibold focus:outline-none">
                                                 <option value="adamw">AdamW</option>
                                                 <option value="adam">Adam</option>
                                                 <option value="sgd">SGD</option>
@@ -257,26 +261,26 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                                         </div>
                                     </div>
                                     <div>
-                                        <label className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Training Epochs: {epochs}</label>
-                                        <input 
+                                        <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Training Epochs: {epochs}</label>
+                                        <input
                                             type="range" min="10" max="200" step="10"
                                             value={epochs}
                                             onChange={(e) => setEpochs(parseInt(e.target.value))}
-                                            className="w-full h-2 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-arclogi-primary"
+                                            className="w-full h-2 bg-[#e0e0e0] rounded-lg appearance-none cursor-pointer accent-arclogi-primary"
                                         />
                                     </div>
-                                    <button 
+                                    <button
                                         onClick={() => { onStart(modelType, datasetPath, epochs, { batch_size: batchSize, learning_rate: learningRate, optimizer, device }); setActiveTab('monitoring'); }}
                                         disabled={!datasetPath}
-                                        className="w-full py-4 bg-arclogi-primary text-white rounded-xl font-black uppercase tracking-widest text-xs hover:bg-cyan-600 transition-all shadow-lg shadow-arclogi-primary/30 mt-4 disabled:bg-slate-300"
+                                        className="w-full py-4 bg-arclogi-primary text-white rounded-xl font-semibold uppercase tracking-widest text-xs hover:bg-[#0353e9] transition-all shadow-lg shadow-arclogi-primary/30 mt-4 disabled:bg-[#c6c6c6]"
                                     >
                                         Launch Neural Sequence
                                     </button>
                                 </div>
                             </div>
-                            <div className="bg-slate-900 rounded-[2.5rem] p-6 lg:p-8 text-white shadow-xl flex flex-col justify-center text-left">
-                                <h3 className="text-sm font-black uppercase tracking-widest text-slate-500 mb-4">Laboratory Directives</h3>
-                                <ul className="space-y-4 text-slate-400 text-xs font-bold uppercase tracking-widest list-disc pl-4">
+                            <div className="bg-[#161616] rounded-[2.5rem] p-6 lg:p-8 text-white shadow-xl flex flex-col justify-center text-left">
+                                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#525252] mb-4">Laboratory Directives</h3>
+                                <ul className="space-y-4 text-[#6f6f6f] text-xs font-semibold uppercase tracking-widest list-disc pl-4">
                                     <li>Ensure dataset integrity before launch.</li>
                                     <li>MPS acceleration is preferred for 16GB deployments.</li>
                                     <li>Batch size &gt; 16 may cause VRAM overflow.</li>
@@ -289,49 +293,49 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                     {activeTab === 'monitoring' && (
                         <div className="space-y-6">
                             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                                <div className="lg:col-span-2 bg-slate-900 rounded-[2.5rem] p-8 text-white shadow-xl text-left h-[400px] flex flex-col">
-                                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-500 mb-6 flex items-center">
+                                <div className="lg:col-span-2 bg-[#161616] rounded-[2.5rem] p-8 text-white shadow-xl text-left h-[400px] flex flex-col">
+                                    <h3 className="text-sm font-semibold uppercase tracking-widest text-[#525252] mb-6 flex items-center">
                                         <Terminal className="h-4 w-4 mr-2" /> Training telemetry
                                     </h3>
                                     <div className="flex-grow bg-black/30 rounded-xl p-4 overflow-y-auto font-mono text-[10px] custom-scrollbar space-y-1">
                                         {selectedJob ? (
-                                            logs.length > 0 ? logs.map((l, i) => <div key={i} className="text-emerald-400">{l}</div>) : <span className="text-slate-600 italic">Waiting for log stream...</span>
+                                            logs.length > 0 ? logs.map((l, i) => <div key={i} className="text-[#42be65]">{l}</div>) : <span className="text-[#6f6f6f]">Waiting for log stream...</span>
                                         ) : (
-                                            <span className="text-slate-600 italic">Select an active job below to view telemetry.</span>
+                                            <span className="text-[#6f6f6f]">Select an active job below to view telemetry.</span>
                                         )}
                                     </div>
                                 </div>
-                                <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 shadow-sm flex flex-col items-center justify-center text-center">
+                                <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-8 shadow-sm flex flex-col items-center justify-center text-center">
                                     <div className="w-16 h-16 bg-arclogi-primary/10 rounded-full flex items-center justify-center mb-4">
                                         <Activity className="h-8 w-8 text-arclogi-primary animate-pulse" />
                                     </div>
-                                    <h4 className="font-black uppercase text-sm text-gray-900">Live Observation</h4>
-                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-2 max-w-[200px]">
+                                    <h4 className="font-semibold uppercase text-sm text-[#161616]">Live Observation</h4>
+                                    <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mt-2 max-w-[200px]">
                                         Monitoring neural convergence in real-time via Redis streams.
                                     </p>
                                 </div>
                             </div>
-                            
-                            <div className="bg-slate-900 rounded-[2.5rem] p-8 text-white shadow-xl text-left">
-                                <h3 className="text-sm font-black uppercase tracking-widest text-slate-500 mb-6">Process Queue</h3>
+
+                            <div className="bg-[#161616] rounded-[2.5rem] p-8 text-white shadow-xl text-left">
+                                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#525252] mb-6">Process Queue</h3>
                                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                                     {jobs.map((job, i) => (
                                         <div key={i} onClick={() => setSelectedJob(job.id)} className={clsx("bg-white/5 border border-white/5 p-6 rounded-[2rem] relative overflow-hidden group cursor-pointer transition-all flex flex-col", selectedJob === job.id ? "border-arclogi-primary/50 bg-white/[0.08]" : "hover:bg-white/10")}>
                                             <div className="flex justify-between items-start mb-6">
                                                 <div>
                                                     <div className="flex items-center space-x-3 mb-1">
-                                                        <span className={clsx("w-2 h-2 rounded-full", job.status === 'training' ? 'bg-cyan-400 animate-pulse' : job.status === 'completed' ? 'bg-green-400' : job.status === 'stopped' ? 'bg-orange-400' : 'bg-red-400')} />
-                                                        <h4 className="font-black text-sm uppercase">{job.model_type} Sequence</h4>
+                                                        <span className={clsx("w-2 h-2 rounded-full", job.status === 'training' ? 'bg-[#78a9ff] animate-pulse' : job.status === 'completed' ? 'bg-green-400' : job.status === 'stopped' ? 'bg-orange-400' : 'bg-red-400')} />
+                                                        <h4 className="font-semibold text-sm uppercase">{job.model_type} Sequence</h4>
                                                     </div>
-                                                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{job.id.split('-')[0]}</p>
+                                                    <p className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest">{job.id.split('-')[0]}</p>
                                                 </div>
                                                 <div className="flex items-center space-x-4">
                                                     <div className="text-right">
-                                                        <p className="text-xl font-black text-white">{job.current_epoch}/{job.total_epochs}</p>
-                                                        <p className="text-[8px] font-bold text-slate-500 uppercase tracking-widest">Epochs</p>
+                                                        <p className="text-xl font-semibold text-white">{job.current_epoch}/{job.total_epochs}</p>
+                                                        <p className="text-[8px] font-semibold text-[#525252] uppercase tracking-widest">Epochs</p>
                                                     </div>
                                                     {job.status === 'training' && (
-                                                        <button 
+                                                        <button
                                                             onClick={(e) => { e.stopPropagation(); onStop(job.id); }}
                                                             className="p-2 bg-red-500/20 text-red-400 rounded-xl hover:bg-red-500 hover:text-white transition-all"
                                                         >
@@ -351,23 +355,23 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                                                     </ResponsiveContainer>
                                                 </div>
                                             )}
-                                            
+
                                             <div className="mt-auto">
-                                                <div className="flex justify-between text-[9px] font-bold uppercase tracking-widest mb-1 text-slate-400">
+                                                <div className="flex justify-between text-[9px] font-semibold uppercase tracking-widest mb-1 text-[#6f6f6f]">
                                                     <span>Loss: {job.current_loss || 'N/A'}</span>
                                                     <span>{Math.round((job.current_epoch / job.total_epochs) * 100)}%</span>
                                                 </div>
-                                                <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                                                    <motion.div 
+                                                <div className="w-full h-1.5 bg-[#262626] rounded-full overflow-hidden">
+                                                    <motion.div
                                                         initial={{ width: 0 }}
                                                         animate={{ width: `${(job.current_epoch / job.total_epochs) * 100}%` }}
-                                                        className={clsx("h-full", job.status === 'failed' ? 'bg-red-500' : job.status === 'stopped' ? 'bg-orange-500' : 'bg-arclogi-primary')} 
+                                                        className={clsx("h-full", job.status === 'failed' ? 'bg-red-500' : job.status === 'stopped' ? 'bg-orange-500' : 'bg-arclogi-primary')}
                                                     />
                                                 </div>
                                             </div>
                                         </div>
                                     ))}
-                                    {jobs.length === 0 && <div className="col-span-full py-12 text-center text-slate-700 font-bold uppercase tracking-widest text-xs italic">No neural processes documented.</div>}
+                                    {jobs.length === 0 && <div className="col-span-full py-12 text-center text-[#525252] font-semibold uppercase tracking-widest text-xs">No neural processes documented.</div>}
                                 </div>
                             </div>
                         </div>
@@ -375,24 +379,24 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
 
                     {activeTab === 'registry' && (
                         <div className="space-y-6">
-                            <div className="flex justify-between items-center bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
+                            <div className="flex justify-between items-center bg-white p-4 rounded-2xl border border-[#e0e0e0] shadow-sm">
                                 <div className="flex items-center space-x-4">
-                                    <label className="text-[10px] font-black uppercase text-slate-400">Architecture Filter</label>
-                                    <div className="flex bg-slate-50 rounded-xl p-1">
+                                    <label className="text-[10px] font-semibold uppercase text-[#6f6f6f]">Architecture Filter</label>
+                                    <div className="flex bg-[#f4f4f4] rounded-xl p-1">
                                         {['asr', 'tts'].map(t => (
-                                            <button 
+                                            <button
                                                 key={t}
                                                 onClick={() => setModelType(t)}
-                                                className={clsx("px-4 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all", modelType === t ? "bg-white text-slate-900 shadow-sm" : "text-slate-400 hover:text-slate-600")}
+                                                className={clsx("px-4 py-1.5 rounded-lg text-[10px] font-semibold uppercase transition-all", modelType === t ? "bg-white text-[#161616] shadow-sm" : "text-[#6f6f6f] hover:text-[#525252]")}
                                             >
                                                 {t}
                                             </button>
                                         ))}
                                     </div>
                                 </div>
-                                <button 
+                                <button
                                     onClick={handleRollback}
-                                    className="flex items-center space-x-2 px-4 py-2 bg-orange-50 text-orange-600 rounded-xl text-[10px] font-black uppercase hover:bg-orange-100 transition-colors"
+                                    className="flex items-center space-x-2 px-4 py-2 bg-orange-50 text-orange-600 rounded-xl text-[10px] font-semibold uppercase hover:bg-orange-100 transition-colors"
                                 >
                                     <RotateCcw className="h-4 w-4" />
                                     <span>System Rollback</span>
@@ -401,75 +405,75 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
 
                             <div className="grid grid-cols-1 gap-4">
                                 {versions.map((v, i) => (
-                                    <div key={i} className="bg-white border border-slate-100 rounded-[2rem] p-6 shadow-sm flex items-center justify-between group hover:border-arclogi-primary/30 transition-all">
+                                    <div key={i} className="bg-white border border-[#e0e0e0] rounded-[2rem] p-6 shadow-sm flex items-center justify-between group hover:border-arclogi-primary/30 transition-all">
                                         <div className="flex items-center space-x-6">
-                                            <div className={clsx("p-4 rounded-2xl", v.is_active ? "bg-green-50 text-green-600" : "bg-slate-50 text-slate-400")}>
+                                            <div className={clsx("p-4 rounded-2xl", v.is_active ? "bg-green-50 text-green-600" : "bg-[#f4f4f4] text-[#6f6f6f]")}>
                                                 <BrainCircuit className="h-6 w-6" />
                                             </div>
                                             <div>
                                                 <div className="flex items-center space-x-3">
-                                                    <h4 className="font-black text-sm uppercase text-gray-900">{v.version_tag}</h4>
-                                                    {v.is_active && <span className="px-2 py-0.5 bg-green-500 text-white rounded-md text-[8px] font-bold uppercase shadow-sm">Production</span>}
-                                                    {(v.shadow_percentage ?? 0) > 0 && <span className="px-2 py-0.5 bg-purple-500 text-white rounded-md text-[8px] font-bold uppercase shadow-sm">Shadow Traffic ({v.shadow_percentage}%)</span>}
+                                                    <h4 className="font-semibold text-sm uppercase text-[#161616]">{v.version_tag}</h4>
+                                                    {v.is_active && <span className="px-2 py-0.5 bg-green-500 text-white rounded-md text-[8px] font-semibold uppercase shadow-sm">Production</span>}
+                                                    {(v.shadow_percentage ?? 0) > 0 && <span className="px-2 py-0.5 bg-arclogi-primary text-white rounded-md text-[8px] font-semibold uppercase shadow-sm">Shadow Traffic ({v.shadow_percentage}%)</span>}
                                                 </div>
-                                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">
+                                                <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mt-1">
                                                     WER: {v.metrics?.wer || 'N/A'} • Loss: {v.metrics?.loss || 'N/A'} • {new Date(v.created_at).toLocaleDateString()}
                                                 </p>
                                             </div>
                                         </div>
-                                        
+
                                         <div className="flex items-center space-x-3">
-                                            <button 
+                                            <button
                                                 onClick={() => handleDownloadArtifact(String(v.id), v.version_tag || 'model')}
-                                                className="p-3 bg-slate-50 text-slate-500 rounded-xl hover:bg-slate-100 transition-colors border border-slate-100"
+                                                className="p-3 bg-[#f4f4f4] text-[#525252] rounded-xl hover:bg-[#e0e0e0] transition-colors border border-[#e0e0e0]"
                                                 title="Download Weights"
                                             >
                                                 <Download className="h-4 w-4" />
                                             </button>
-                                            
+
                                             {!v.is_active && v.status !== 'discarded' && (
                                                 <>
-                                                    <div className="flex items-center bg-purple-50 rounded-xl overflow-hidden border border-purple-100 p-1">
-                                                        <input 
-                                                            type="number" 
+                                                    <div className="flex items-center bg-[#edf5ff] rounded-xl overflow-hidden border border-[#e0e0e0] p-1">
+                                                        <input
+                                                            type="number"
                                                             min="0" max="100"
-                                                            placeholder="%" 
-                                                            className="w-10 bg-transparent text-[10px] font-black text-center focus:outline-none"
+                                                            placeholder="%"
+                                                            className="w-10 bg-transparent text-[10px] font-semibold text-center focus:outline-none"
                                                             onKeyDown={(e) => {
                                                                 if (e.key === 'Enter') {
                                                                     handleAction(String(v.id), 'shadow', { shadow_percentage: parseInt((e.target as HTMLInputElement).value) });
                                                                 }
                                                             }}
                                                         />
-                                                        <button 
+                                                        <button
                                                             onClick={(e) => {
                                                                 const input = (e.currentTarget.previousSibling as HTMLInputElement);
                                                                 handleAction(String(v.id), 'shadow', { shadow_percentage: parseInt(input.value || "10") });
                                                             }}
-                                                            className="px-3 py-1.5 bg-purple-500 text-white text-[9px] font-black uppercase rounded-lg hover:bg-purple-600 shadow-sm"
+                                                            className="px-3 py-1.5 bg-arclogi-primary text-white text-[9px] font-semibold uppercase rounded-lg hover:bg-[#0353e9] shadow-sm"
                                                         >
                                                             Shadow
                                                         </button>
                                                     </div>
-                                                    <button 
-                                                        onClick={() => handleAction(String(v.id), 'promote')} 
-                                                        className="px-5 py-2.5 bg-arclogi-primary text-white rounded-xl text-[10px] font-black uppercase hover:bg-cyan-600 shadow-lg shadow-arclogi-primary/20"
+                                                    <button
+                                                        onClick={() => handleAction(String(v.id), 'promote')}
+                                                        className="px-5 py-2.5 bg-arclogi-primary text-white rounded-xl text-[10px] font-semibold uppercase hover:bg-[#0353e9] shadow-lg shadow-arclogi-primary/20"
                                                     >
                                                         Promote to Production
                                                     </button>
-                                                    <button 
-                                                        onClick={() => handleAction(String(v.id), 'discard')} 
-                                                        className="p-2.5 text-slate-300 hover:text-red-500 transition-colors"
+                                                    <button
+                                                        onClick={() => handleAction(String(v.id), 'discard')}
+                                                        className="p-2.5 text-[#8d8d8d] hover:text-red-500 transition-colors"
                                                     >
                                                         <Trash2 className="h-5 w-5" />
                                                     </button>
                                                 </>
                                             )}
-                                            {v.status === 'discarded' && <span className="text-[10px] font-black text-slate-300 uppercase italic">Discarded from pipeline</span>}
+                                            {v.status === 'discarded' && <span className="text-[10px] font-semibold text-[#8d8d8d] uppercase">Discarded from pipeline</span>}
                                         </div>
                                     </div>
                                 ))}
-                                {versions.length === 0 && <div className="py-20 text-center text-slate-400 font-bold uppercase tracking-widest text-xs italic border-2 border-dashed border-slate-100 rounded-[3rem]">Registry is currently empty. Launch a training sequence to generate candidates.</div>}
+                                {versions.length === 0 && <div className="py-20 text-center text-[#6f6f6f] font-semibold uppercase tracking-widest text-xs border-2 border-dashed border-[#e0e0e0] rounded-[3rem]">Registry is currently empty. Launch a training sequence to generate candidates.</div>}
                             </div>
                         </div>
                     )}
@@ -481,10 +485,10 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
 
 const DashboardStats = ({ telemetry, stats }: { telemetry: TelemetryStats[], stats: TelemetryStats | null }) => (
   <div className="grid grid-cols-1 gap-6 text-left">
-    <div className="bg-white border border-slate-100 rounded-[2.5rem] p-6 lg:p-8 shadow-sm h-72 lg:h-80 flex flex-col">
+    <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-6 lg:p-8 shadow-sm h-72 lg:h-80 flex flex-col">
       <div className="flex justify-between items-center mb-6 text-left shrink-0">
-        <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 text-left">Neural Flux History</h3>
-        <RefreshCw className="h-4 w-4 text-slate-300" />
+        <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] text-left">Neural Flux History</h3>
+        <RefreshCw className="h-4 w-4 text-[#8d8d8d]" />
       </div>
       <div className="flex-grow w-full min-h-0 text-left">
         <ResponsiveContainer width="100%" height="100%">
@@ -502,18 +506,18 @@ const DashboardStats = ({ telemetry, stats }: { telemetry: TelemetryStats[], sta
       </div>
     </div>
     <div className="grid grid-cols-2 md:grid-cols-3 gap-4 lg:gap-6 text-left">
-        <div className="bg-slate-900 rounded-3xl p-6 text-white relative overflow-hidden group text-left">
+        <div className="bg-[#161616] rounded-3xl p-6 text-white relative overflow-hidden group text-left">
             <Zap className="absolute -right-4 -bottom-4 h-24 w-24 opacity-5" />
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 text-left">Requests / Sec</p>
-            <p className="text-3xl font-black tabular-nums text-left">{stats?.request_rate || 0}</p>
+            <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mb-1 text-left">Requests / Sec</p>
+            <p className="text-3xl font-semibold tabular-nums text-left">{stats?.request_rate || 0}</p>
         </div>
-        <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm text-left">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 text-left">Avg Latency</p>
-            <p className="text-3xl font-black tabular-nums text-gray-900 text-left">{stats?.avg_latency || 0}ms</p>
+        <div className="bg-white border border-[#e0e0e0] rounded-3xl p-6 shadow-sm text-left">
+            <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mb-1 text-left">Avg Latency</p>
+            <p className="text-3xl font-semibold tabular-nums text-[#161616] text-left">{stats?.avg_latency || 0}ms</p>
         </div>
-        <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm text-left">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 text-left">Inference Queue</p>
-            <p className="text-3xl font-black tabular-nums text-cyan-500 text-left">{stats?.queue_depth || 0}</p>
+        <div className="bg-white border border-[#e0e0e0] rounded-3xl p-6 shadow-sm text-left">
+            <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mb-1 text-left">Inference Queue</p>
+            <p className="text-3xl font-semibold tabular-nums text-arclogi-primary text-left">{stats?.queue_depth || 0}</p>
         </div>
     </div>
   </div>
@@ -528,15 +532,15 @@ interface UserManagementProps {
 }
 
 const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick }: UserManagementProps) => (
-    <div className="bg-white border border-slate-100 rounded-[2.5rem] overflow-hidden shadow-sm text-left">
-        <div className="p-4 lg:p-6 border-b border-slate-50 flex flex-col sm:flex-row justify-between items-stretch sm:items-center bg-slate-50/50 gap-4">
+    <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] overflow-hidden shadow-sm text-left">
+        <div className="p-4 lg:p-6 border-b border-[#e0e0e0] flex flex-col sm:flex-row justify-between items-stretch sm:items-center bg-[#f4f4f4]/50 gap-4">
             <div className="relative text-left flex-grow">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <input type="text" placeholder="Search Identity..." className="pl-12 pr-6 py-2 bg-white border border-slate-100 rounded-xl text-sm focus:outline-none w-full sm:w-80" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6f6f6f]" />
+                <input type="text" placeholder="Search Identity..." className="pl-12 pr-6 py-2 bg-white border border-[#e0e0e0] rounded-xl text-sm focus:outline-none w-full sm:w-80" />
             </div>
-            <button 
+            <button
                 onClick={onCreateClick}
-                className="px-5 py-3 sm:py-2 bg-arclogi-primary text-white rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center space-x-2 shrink-0 shadow-lg shadow-arclogi-primary/20"
+                className="px-5 py-3 sm:py-2 bg-arclogi-primary text-white rounded-xl text-xs font-semibold uppercase tracking-widest flex items-center justify-center space-x-2 shrink-0 shadow-lg shadow-arclogi-primary/20"
             >
                 <Plus className="h-4 w-4" />
                 <span>Establish Account</span>
@@ -545,7 +549,7 @@ const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick
         <div className="p-0 overflow-x-auto text-left custom-scrollbar no-scrollbar-mobile">
             <table className="w-full text-left min-w-[600px]">
                 <thead>
-                    <tr className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100">
+                    <tr className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest border-b border-[#e0e0e0]">
                         <th className="pb-4 px-4 text-left">User Identity</th>
                         <th className="pb-4 px-4 text-left">Clearance Level</th>
                         <th className="pb-4 px-4 text-left">Status</th>
@@ -554,13 +558,13 @@ const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick
                 </thead>
                 <tbody className="divide-y divide-slate-50">
                     {(users || []).map((u, i) => (
-                        <tr key={i} className="group hover:bg-slate-50/50 transition-colors">
-                            <td className="py-4 px-4 font-bold text-gray-900 text-left">{u.email}</td>
+                        <tr key={i} className="group hover:bg-[#f4f4f4]/50 transition-colors">
+                            <td className="py-4 px-4 font-semibold text-[#161616] text-left">{u.email}</td>
                             <td className="py-4 px-4 text-left">
-                                <select 
-                                    value={u.role} 
+                                <select
+                                    value={u.role}
                                     onChange={(e: React.ChangeEvent<HTMLSelectElement>) => onRoleChange(u.id, e.target.value)}
-                                    className="bg-slate-50 border-none rounded-lg text-[10px] font-black uppercase text-slate-500 py-1 px-2 focus:ring-1 focus:ring-arclogi-primary"
+                                    className="bg-[#f4f4f4] border-none rounded-lg text-[10px] font-semibold uppercase text-[#525252] py-1 px-2 focus:ring-1 focus:ring-arclogi-primary"
                                 >
                                     <option value="super_admin">Super Admin</option>
                                     <option value="model_trainer">Model Trainer</option>
@@ -570,18 +574,18 @@ const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick
                                 </select>
                             </td>
                             <td className="py-4 px-4 text-left">
-                                <button 
+                                <button
                                     onClick={() => onToggle(u.id)}
                                     className="flex items-center space-x-2 group/btn"
                                 >
-                                    <div className={clsx("w-1.5 h-1.5 rounded-full", u.is_active ? 'bg-green-500' : 'bg-slate-300')} />
-                                    <span className="text-[10px] font-bold uppercase text-slate-400 group-hover/btn:text-arclogi-primary">{u.is_active ? 'Active' : 'Inactive'}</span>
+                                    <div className={clsx("w-1.5 h-1.5 rounded-full", u.is_active ? 'bg-green-500' : 'bg-[#c6c6c6]')} />
+                                    <span className="text-[10px] font-semibold uppercase text-[#6f6f6f] group-hover/btn:text-arclogi-primary">{u.is_active ? 'Active' : 'Inactive'}</span>
                                 </button>
                             </td>
                             <td className="py-4 px-4 text-left">
-                                <button 
+                                <button
                                     onClick={() => onDelete(u.id)}
-                                    className="p-2 text-slate-400 hover:text-red-500 transition-colors"
+                                    className="p-2 text-[#6f6f6f] hover:text-red-500 transition-colors"
                                     title="Purge Identity"
                                 >
                                     <Trash2 className="h-4 w-4" />
@@ -605,10 +609,10 @@ const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', mode
         <div className={clsx("p-5 rounded-2xl flex items-center space-x-4 border", isEnabled ? "bg-green-50 border-green-100" : "bg-orange-50 border-orange-100")}>
             <div className={clsx("w-3 h-3 rounded-full", isEnabled ? "bg-green-500 animate-pulse" : "bg-orange-500")} />
             <div>
-                <p className={clsx("text-sm font-black uppercase", isEnabled ? "text-green-700" : "text-orange-700")}>
+                <p className={clsx("text-sm font-semibold uppercase", isEnabled ? "text-green-700" : "text-orange-700")}>
                     {type.toUpperCase()} Engine — {isEnabled ? "Online & Serving" : "Offline / Maintenance"}
                 </p>
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
+                <p className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest mt-0.5">
                     {isEnabled ? "Accepting inference requests" : "Engine has been suspended by administrator"}
                 </p>
             </div>
@@ -616,10 +620,10 @@ const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', mode
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-left">
             {/* Active Model Card */}
-            <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 shadow-sm text-left">
+            <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-8 shadow-sm text-left">
                 <div className="flex justify-between items-center mb-6 text-left">
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 text-left">Active {type.toUpperCase()} Model</h3>
-                    <RefreshCw className="h-4 w-4 text-slate-300" />
+                    <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] text-left">Active {type.toUpperCase()} Model</h3>
+                    <RefreshCw className="h-4 w-4 text-[#8d8d8d]" />
                 </div>
                 {activeModel ? (
                     <div className="space-y-5 text-left">
@@ -628,76 +632,76 @@ const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', mode
                                 {type === 'asr' ? <Mic className="h-8 w-8 text-arclogi-primary" /> : <Volume2 className="h-8 w-8 text-arclogi-primary" />}
                             </div>
                             <div className="text-left">
-                                <h4 className="text-xl font-black text-gray-900 text-left">{type === 'asr' ? 'XLSR-53 Nepali' : (activeModel.name.includes('Kriti') ? 'Hemkala VITS' : (activeModel.name.includes('Deep') ? 'Sagar VITS' : activeModel.name))}</h4>
-                                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1 text-left">Version {activeModel.version || '1.0.0'}</p>
+                                <h4 className="text-xl font-semibold text-[#161616] text-left">{type === 'asr' ? 'XLSR-53 Nepali' : (activeModel.name.includes('Kriti') ? 'Hemkala VITS' : (activeModel.name.includes('Deep') ? 'Sagar VITS' : activeModel.name))}</h4>
+                                <p className="text-xs font-semibold text-[#6f6f6f] uppercase tracking-widest mt-1 text-left">Version {activeModel.version || '1.0.0'}</p>
                             </div>
                         </div>
 
                         {/* Detailed Specs Grid */}
                         <div className="grid grid-cols-2 gap-3">
-                            <div className="p-3 bg-slate-50 rounded-xl">
-                                <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Architecture</p>
-                                <p className="text-xs font-black text-gray-900 mt-0.5">{type === 'asr' ? 'Wav2Vec2 XLSR' : 'VITS Neural TTS'}</p>
+                            <div className="p-3 bg-[#f4f4f4] rounded-xl">
+                                <p className="text-[8px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Architecture</p>
+                                <p className="text-xs font-semibold text-[#161616] mt-0.5">{type === 'asr' ? 'Wav2Vec2 XLSR' : 'VITS Neural TTS'}</p>
                             </div>
-                            <div className="p-3 bg-slate-50 rounded-xl">
-                                <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Parameters</p>
-                                <p className="text-xs font-black text-gray-900 mt-0.5">{type === 'asr' ? '300M+' : '150M+'}</p>
+                            <div className="p-3 bg-[#f4f4f4] rounded-xl">
+                                <p className="text-[8px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Parameters</p>
+                                <p className="text-xs font-semibold text-[#161616] mt-0.5">{type === 'asr' ? '300M+' : '150M+'}</p>
                             </div>
-                            <div className="p-3 bg-slate-50 rounded-xl">
-                                <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Sample Rate</p>
-                                <p className="text-xs font-black text-gray-900 mt-0.5">16kHz</p>
+                            <div className="p-3 bg-[#f4f4f4] rounded-xl">
+                                <p className="text-[8px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Sample Rate</p>
+                                <p className="text-xs font-semibold text-[#161616] mt-0.5">16kHz</p>
                             </div>
-                            <div className="p-3 bg-slate-50 rounded-xl">
-                                <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Dataset</p>
-                                <p className="text-xs font-black text-gray-900 mt-0.5">{type === 'asr' ? 'CV + OpenSLR' : 'Studio Corpus'}</p>
+                            <div className="p-3 bg-[#f4f4f4] rounded-xl">
+                                <p className="text-[8px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Dataset</p>
+                                <p className="text-xs font-semibold text-[#161616] mt-0.5">{type === 'asr' ? 'CV + OpenSLR' : 'Studio Corpus'}</p>
                             </div>
                             {type === 'asr' && (
-                                <div className="p-3 bg-slate-50 rounded-xl">
-                                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">WER Score</p>
-                                    <p className="text-xs font-black text-arclogi-primary mt-0.5">{(activeModel as AsrModel).wer_score || '12.4'}%</p>
+                                <div className="p-3 bg-[#f4f4f4] rounded-xl">
+                                    <p className="text-[8px] font-semibold text-[#6f6f6f] uppercase tracking-widest">WER Score</p>
+                                    <p className="text-xs font-semibold text-arclogi-primary mt-0.5">{(activeModel as AsrModel).wer_score || '12.4'}%</p>
                                 </div>
                             )}
                             {type === 'asr' && (
-                                <div className="p-3 bg-slate-50 rounded-xl">
-                                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Decoding</p>
-                                    <p className="text-xs font-black text-gray-900 mt-0.5">CTC + LM Beam</p>
+                                <div className="p-3 bg-[#f4f4f4] rounded-xl">
+                                    <p className="text-[8px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Decoding</p>
+                                    <p className="text-xs font-semibold text-[#161616] mt-0.5">CTC + LM Beam</p>
                                 </div>
                             )}
                             {type === 'tts' && (
-                                <div className="p-3 bg-slate-50 rounded-xl">
-                                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Voices</p>
-                                    <p className="text-xs font-black text-gray-900 mt-0.5">2 Premium</p>
+                                <div className="p-3 bg-[#f4f4f4] rounded-xl">
+                                    <p className="text-[8px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Voices</p>
+                                    <p className="text-xs font-semibold text-[#161616] mt-0.5">2 Premium</p>
                                 </div>
                             )}
                             {type === 'tts' && (
-                                <div className="p-3 bg-slate-50 rounded-xl">
-                                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Output</p>
-                                    <p className="text-xs font-black text-gray-900 mt-0.5">WAV / MP3</p>
+                                <div className="p-3 bg-[#f4f4f4] rounded-xl">
+                                    <p className="text-[8px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Output</p>
+                                    <p className="text-xs font-semibold text-[#161616] mt-0.5">WAV / MP3</p>
                                 </div>
                             )}
                         </div>
 
                         <div className="flex items-center space-x-3 mt-2">
-                            <div className="px-3 py-1.5 bg-green-50 rounded-xl text-[9px] font-black text-green-600 uppercase">Deployed</div>
-                            <div className="px-3 py-1.5 bg-arclogi-primary/5 rounded-xl text-[9px] font-black text-arclogi-primary uppercase">
+                            <div className="px-3 py-1.5 bg-green-50 rounded-xl text-[9px] font-semibold text-green-600 uppercase">Deployed</div>
+                            <div className="px-3 py-1.5 bg-arclogi-primary/5 rounded-xl text-[9px] font-semibold text-arclogi-primary uppercase">
                                 {isEnabled ? 'Serving Traffic' : 'Suspended'}
                             </div>
                         </div>
                     </div>
                 ) : (
                     <div className="py-10 text-center">
-                        <p className="text-[10px] font-bold text-slate-300 uppercase tracking-[0.2em] animate-pulse">Establishing Neural Link...</p>
+                        <p className="text-[10px] font-semibold text-[#8d8d8d] uppercase tracking-[0.2em] animate-pulse">Establishing Neural Link...</p>
                     </div>
                 )}
             </div>
 
             {/* Stats Panel */}
-            <div className="bg-slate-900 border border-slate-800 rounded-[2.5rem] p-8 shadow-xl flex flex-col justify-between text-white text-left">
-                <h3 className="text-sm font-black uppercase tracking-widest text-slate-500 mb-6 text-left">Engine Specifications</h3>
+            <div className="bg-[#161616] border border-[#393939] rounded-[2.5rem] p-8 shadow-xl flex flex-col justify-between text-white text-left">
+                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#525252] mb-6 text-left">Engine Specifications</h3>
                 <div className="space-y-4 text-left">
                     <div className="space-y-2">
-                        <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest">
-                            <span className="text-slate-400">Neural Parameters</span>
+                        <div className="flex justify-between text-[10px] font-semibold uppercase tracking-widest">
+                            <span className="text-[#6f6f6f]">Neural Parameters</span>
                             <span className="text-white">{type === 'asr' ? '300M+' : '150M+'}</span>
                         </div>
                         <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
@@ -705,26 +709,26 @@ const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', mode
                         </div>
                     </div>
                     <div className="space-y-2">
-                        <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest">
-                            <span className="text-slate-400">{type === 'asr' ? 'Accuracy (1 - WER)' : 'Syllabic Clarity'}</span>
-                            <span className="text-cyan-400">{type === 'asr' ? '87.6%' : '94.2%'}</span>
+                        <div className="flex justify-between text-[10px] font-semibold uppercase tracking-widest">
+                            <span className="text-[#6f6f6f]">{type === 'asr' ? 'Accuracy (1 - WER)' : 'Syllabic Clarity'}</span>
+                            <span className="text-[#78a9ff]">{type === 'asr' ? '87.6%' : '94.2%'}</span>
                         </div>
                         <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
-                            <motion.div initial={{ width: 0 }} animate={{ width: type === 'asr' ? '87.6%' : '94.2%' }} className="h-full bg-cyan-400" />
+                            <motion.div initial={{ width: 0 }} animate={{ width: type === 'asr' ? '87.6%' : '94.2%' }} className="h-full bg-[#78a9ff]" />
                         </div>
                     </div>
-                    <div className="pt-4 border-t border-slate-800 space-y-3">
-                        <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest">
-                            <span className="text-slate-500">Inference Backend</span>
-                            <span className="text-slate-300">Auto (CPU/CUDA/MPS)</span>
+                    <div className="pt-4 border-t border-[#393939] space-y-3">
+                        <div className="flex justify-between text-[10px] font-semibold uppercase tracking-widest">
+                            <span className="text-[#525252]">Inference Backend</span>
+                            <span className="text-[#8d8d8d]">Auto (CPU/CUDA/MPS)</span>
                         </div>
-                        <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest">
-                            <span className="text-slate-500">Processing Mode</span>
-                            <span className="text-slate-300">{type === 'asr' ? 'Async via Celery' : 'Async via Celery'}</span>
+                        <div className="flex justify-between text-[10px] font-semibold uppercase tracking-widest">
+                            <span className="text-[#525252]">Processing Mode</span>
+                            <span className="text-[#8d8d8d]">{type === 'asr' ? 'Async via Celery' : 'Async via Celery'}</span>
                         </div>
-                        <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest">
-                            <span className="text-slate-500">Audio Pipeline</span>
-                            <span className="text-slate-300">{type === 'asr' ? '16kHz Resampling + VAD' : 'Phoneme → Mel → Vocoder'}</span>
+                        <div className="flex justify-between text-[10px] font-semibold uppercase tracking-widest">
+                            <span className="text-[#525252]">Audio Pipeline</span>
+                            <span className="text-[#8d8d8d]">{type === 'asr' ? '16kHz Resampling + VAD' : 'Phoneme → Mel → Vocoder'}</span>
                         </div>
                     </div>
                 </div>
@@ -732,21 +736,21 @@ const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', mode
         </div>
 
         {/* Model Repository */}
-        <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 shadow-sm text-left">
-            <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 text-left">Model Repository</h3>
+        <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-8 shadow-sm text-left">
+            <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] mb-6 text-left">Model Repository</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-left">
                 {(models || []).map((model, i) => (
-                    <div key={i} className="p-6 rounded-3xl border border-slate-50 bg-slate-50/30 group hover:border-arclogi-primary/20 hover:bg-white transition-all text-left">
+                    <div key={i} className="p-6 rounded-3xl border border-[#e0e0e0] bg-[#f4f4f4]/30 group hover:border-arclogi-primary/20 hover:bg-white transition-all text-left">
                         <div className="flex justify-between items-start mb-4 text-left">
-                            <Database className="h-5 w-5 text-slate-300" />
+                            <Database className="h-5 w-5 text-[#8d8d8d]" />
                             <div className="text-right">
-                                <span className="px-2 py-1 bg-slate-100 rounded-lg text-[8px] font-black uppercase text-slate-400 mr-2">{model.version || '1.0.0'}</span>
-                                <span className="px-2 py-1 bg-cyan-50 rounded-lg text-[8px] font-black uppercase text-cyan-600">{type === 'asr' ? '300M' : '150M'}</span>
+                                <span className="px-2 py-1 bg-[#e0e0e0] rounded-lg text-[8px] font-semibold uppercase text-[#6f6f6f] mr-2">{model.version || '1.0.0'}</span>
+                                <span className="px-2 py-1 bg-[#edf5ff] rounded-lg text-[8px] font-semibold uppercase text-arclogi-primary">{type === 'asr' ? '300M' : '150M'}</span>
                             </div>
                         </div>
-                        <h5 className="font-black text-gray-900 mb-1 text-left text-sm">{type === 'asr' ? 'XLSR-53 Nepali' : (model.name.includes('Kriti') ? 'Hemkala VITS' : (model.name.includes('Deep') ? 'Sagar VITS' : model.name))}</h5>
-                        <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wide mb-4 text-left">{type === 'asr' ? 'Common Voice + OpenSLR' : 'High-fidelity Studio Corpus'}</p>
-                        <button className={clsx("w-full py-2 rounded-xl text-[9px] font-black uppercase transition-all", model.is_active ? "bg-green-500 text-white" : "bg-white border border-slate-100 text-slate-400 hover:bg-arclogi-primary hover:text-white")}>
+                        <h5 className="font-semibold text-[#161616] mb-1 text-left text-sm">{type === 'asr' ? 'XLSR-53 Nepali' : (model.name.includes('Kriti') ? 'Hemkala VITS' : (model.name.includes('Deep') ? 'Sagar VITS' : model.name))}</h5>
+                        <p className="text-[9px] text-[#6f6f6f] font-semibold uppercase tracking-wide mb-4 text-left">{type === 'asr' ? 'Common Voice + OpenSLR' : 'High-fidelity Studio Corpus'}</p>
+                        <button className={clsx("w-full py-2 rounded-xl text-[9px] font-semibold uppercase transition-all", model.is_active ? "bg-green-500 text-white" : "bg-white border border-[#e0e0e0] text-[#6f6f6f] hover:bg-arclogi-primary hover:text-white")}>
                             {model.is_active ? "Active" : "Activate"}
                         </button>
                     </div>
@@ -764,12 +768,12 @@ interface MetricCardProps {
 }
 
 const MetricCard = ({ label, value, icon }: MetricCardProps) => (
-  <div className="bg-white border border-slate-100 p-4 lg:p-6 rounded-3xl shadow-sm text-left">
+  <div className="bg-white border border-[#e0e0e0] p-4 lg:p-6 rounded-3xl shadow-sm text-left">
     <div className="flex justify-between items-start mb-4">
-      <div className="p-2 lg:p-3 bg-slate-50 rounded-2xl text-slate-400">{icon}</div>
+      <div className="p-2 lg:p-3 bg-[#f4f4f4] rounded-2xl text-[#6f6f6f]">{icon}</div>
     </div>
-    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">{label}</p>
-    <p className="text-2xl font-black text-gray-900 tabular-nums">{value}</p>
+    <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mb-1">{label}</p>
+    <p className="text-2xl font-semibold text-[#161616] tabular-nums">{value}</p>
   </div>
 );
 
@@ -781,14 +785,14 @@ const AnalyticsView = ({ analytics }: { analytics: Analytics | null }) => (
             <MetricCard label="Active Personnel" value={analytics?.active_users || 0} icon={<Users className="h-4 w-4" />} />
             <MetricCard label="System Success" value={`${analytics?.success_rate || 99.8}%`} icon={<Shield className="h-4 w-4" />} />
         </div>
-        
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 bg-white border border-slate-100 rounded-[2.5rem] p-6 lg:p-8 shadow-sm">
+            <div className="lg:col-span-2 bg-white border border-[#e0e0e0] rounded-[2.5rem] p-6 lg:p-8 shadow-sm">
                 <div className="flex justify-between items-center mb-8 text-left">
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 text-left">Neural Traffic Flow</h3>
+                    <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] text-left">Neural Traffic Flow</h3>
                     <div className="flex space-x-2 text-left">
                         <div className="w-2 h-2 rounded-full bg-arclogi-primary animate-pulse" />
-                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Active Link</span>
+                        <span className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Active Link</span>
                     </div>
                 </div>
                 <div className="h-64 text-left">
@@ -804,40 +808,40 @@ const AnalyticsView = ({ analytics }: { analytics: Analytics | null }) => (
                 </div>
             </div>
 
-            <div className="bg-slate-900 rounded-[2.5rem] p-6 lg:p-8 text-white shadow-xl flex flex-col justify-between text-left">
+            <div className="bg-[#161616] rounded-[2.5rem] p-6 lg:p-8 text-white shadow-xl flex flex-col justify-between text-left">
                 <div>
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-500 mb-8 text-left">Model Performance</h3>
+                    <h3 className="text-sm font-semibold uppercase tracking-widest text-[#525252] mb-8 text-left">Model Performance</h3>
                     <div className="space-y-6 text-left">
                         <div className="space-y-2 text-left">
-                            <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-left">
-                                <span className="text-slate-400">ASR Confidence</span>
+                            <div className="flex justify-between text-[10px] font-semibold uppercase tracking-widest text-left">
+                                <span className="text-[#6f6f6f]">ASR Confidence</span>
                                 <span className="text-arclogi-primary">{((analytics?.avg_confidence || 0.89) * 100).toFixed(1)}%</span>
                             </div>
-                            <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden text-left">
-                                <motion.div 
+                            <div className="h-1.5 w-full bg-[#262626] rounded-full overflow-hidden text-left">
+                                <motion.div
                                     initial={{ width: 0 }}
                                     animate={{ width: `${(analytics?.avg_confidence || 0.89) * 100}%` }}
-                                    className="h-full bg-arclogi-primary shadow-[0_0_10px_rgba(0,240,255,0.5)]" 
+                                    className="h-full bg-arclogi-primary shadow-[0_0_10px_rgba(0,240,255,0.5)]"
                                 />
                             </div>
                         </div>
                         <div className="space-y-2 text-left">
-                            <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-left">
-                                <span className="text-slate-400">TTS Syllabic Clarity</span>
-                                <span className="text-cyan-400">94.2%</span>
+                            <div className="flex justify-between text-[10px] font-semibold uppercase tracking-widest text-left">
+                                <span className="text-[#6f6f6f]">TTS Syllabic Clarity</span>
+                                <span className="text-[#78a9ff]">94.2%</span>
                             </div>
-                            <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden text-left">
-                                <motion.div 
+                            <div className="h-1.5 w-full bg-[#262626] rounded-full overflow-hidden text-left">
+                                <motion.div
                                     initial={{ width: 0 }}
                                     animate={{ width: '94.2%' }}
-                                    className="h-full bg-cyan-400" 
+                                    className="h-full bg-[#78a9ff]"
                                 />
                             </div>
                         </div>
                     </div>
                 </div>
-                <div className="mt-8 pt-8 border-t border-slate-800 text-left">
-                    <p className="text-[10px] text-slate-500 font-bold uppercase leading-relaxed text-left">
+                <div className="mt-8 pt-8 border-t border-[#393939] text-left">
+                    <p className="text-[10px] text-[#525252] font-semibold uppercase leading-relaxed text-left">
                         Neural engines are operating at <span className="text-white">Optimal Efficiency</span>. Latency remains within established laboratory parameters.
                     </p>
                 </div>
@@ -867,8 +871,11 @@ const SecurityControls = ({ settings, onToggle, logs }: { settings: SystemSettin
         } catch (e) { console.error("IP fetch failed", e); }
     }, [token]);
 
-    useEffect(() => { 
-        fetchBlocked();
+    useEffect(() => {
+        const timer = window.setTimeout(() => {
+            void fetchBlocked();
+        }, 0);
+        return () => window.clearTimeout(timer);
     }, [fetchBlocked]);
 
     const handleBlock = async () => {
@@ -895,18 +902,18 @@ const SecurityControls = ({ settings, onToggle, logs }: { settings: SystemSettin
     return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 text-left">
         <div className="lg:col-span-8 space-y-6 text-left">
-            <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 shadow-sm text-left">
+            <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-8 shadow-sm text-left">
                 <div className="flex justify-between items-center mb-6">
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 flex items-center">
+                    <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] flex items-center">
                         <ShieldAlert className="h-4 w-4 mr-2" /> Identity Restrictions
                     </h3>
                     <div className="flex space-x-2">
-                        <input 
-                            type="text" 
+                        <input
+                            type="text"
                             value={newIp}
                             onChange={(e) => setNewIp(e.target.value)}
-                            placeholder="Restrict IP..." 
-                            className="text-[10px] font-bold px-4 py-1.5 bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-red-200"
+                            placeholder="Restrict IP..."
+                            className="text-[10px] font-semibold px-4 py-1.5 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl focus:outline-none focus:border-red-200"
                         />
                         <button onClick={handleBlock} className="p-1.5 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors">
                             <Plus className="h-3.5 w-3.5" />
@@ -915,46 +922,46 @@ const SecurityControls = ({ settings, onToggle, logs }: { settings: SystemSettin
                 </div>
                 <div className="space-y-2 max-h-64 overflow-y-auto custom-scrollbar pr-2">
                     {blockedIps.length > 0 ? blockedIps.map((ip, i) => (
-                        <div key={i} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                        <div key={i} className="flex items-center justify-between p-4 bg-[#f4f4f4] rounded-2xl border border-[#e0e0e0]">
                             <div>
-                                <p className="text-xs font-black text-gray-900">{ip.ip}</p>
-                                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{ip.reason || 'Manual restriction'} • {ip.blocked_at}</p>
+                                <p className="text-xs font-semibold text-[#161616]">{ip.ip}</p>
+                                <p className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest mt-0.5">{ip.reason || 'Manual restriction'} • {ip.blocked_at}</p>
                             </div>
-                            <button onClick={() => handleUnblock(ip.ip)} className="p-2 text-slate-300 hover:text-red-500 transition-colors">
+                            <button onClick={() => handleUnblock(ip.ip)} className="p-2 text-[#8d8d8d] hover:text-red-500 transition-colors">
                                 <Trash2 className="h-4 w-4" />
                             </button>
                         </div>
                     )) : (
-                        <div className="py-10 text-center border-2 border-dashed border-slate-50 rounded-[2rem]">
-                            <p className="text-[10px] font-bold text-slate-300 uppercase tracking-widest italic">No restricted identities in registry.</p>
+                        <div className="py-10 text-center border-2 border-dashed border-[#e0e0e0] rounded-[2rem]">
+                            <p className="text-[10px] font-semibold text-[#8d8d8d] uppercase tracking-widest">No restricted identities in registry.</p>
                         </div>
                     )}
                 </div>
             </div>
 
-            <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 shadow-sm text-left">
-                <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center text-left">
+            <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-8 shadow-sm text-left">
+                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] mb-6 flex items-center text-left">
                     <Activity className="h-4 w-4 mr-2" /> Security Event Stream
                 </h3>
                 <div className="space-y-3 text-left">
                     {(logs || []).map((l, i) => (
-                        <div key={i} className="flex items-center justify-between p-3.5 bg-slate-50 rounded-2xl border border-slate-100 text-left">
+                        <div key={i} className="flex items-center justify-between p-3.5 bg-[#f4f4f4] rounded-2xl border border-[#e0e0e0] text-left">
                             <div className="flex items-center space-x-4 text-left">
-                                <div className={clsx("w-2 h-2 rounded-full", l.action.includes('BLOCK') ? 'bg-red-500' : 'bg-cyan-500')} />
+                                <div className={clsx("w-2 h-2 rounded-full", l.action.includes('BLOCK') ? 'bg-red-500' : 'bg-arclogi-primary')} />
                                 <div className="text-left">
-                                    <p className="text-[10px] font-black uppercase text-gray-900 text-left">{l.action}</p>
-                                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest text-left">{l.ip_address} • {l.timestamp}</p>
+                                    <p className="text-[10px] font-semibold uppercase text-[#161616] text-left">{l.action}</p>
+                                    <p className="text-[8px] font-semibold text-[#6f6f6f] uppercase tracking-widest text-left">{l.ip_address} • {l.timestamp}</p>
                                 </div>
                             </div>
-                            <span className="text-[9px] font-black uppercase text-slate-300 text-left">{l.admin_id}</span>
+                            <span className="text-[9px] font-semibold uppercase text-[#8d8d8d] text-left">{l.admin_id}</span>
                         </div>
                     ))}
                 </div>
             </div>
         </div>
         <div className="lg:col-span-4 space-y-6 text-left">
-            <div className="bg-slate-900 rounded-[2.5rem] p-8 text-white shadow-xl text-left">
-                <h3 className="text-sm font-black uppercase tracking-widest text-slate-500 mb-6 text-left">Security Protocols</h3>
+            <div className="bg-[#161616] rounded-[2.5rem] p-8 text-white shadow-xl text-left">
+                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#525252] mb-6 text-left">Security Protocols</h3>
                 <div className="space-y-3 text-left">
                     {[
                         { label: 'Rate Limiting', key: 'rate_limiting_enabled' },
@@ -962,17 +969,17 @@ const SecurityControls = ({ settings, onToggle, logs }: { settings: SystemSettin
                         { label: 'File Validation', key: 'file_validation_enabled' },
                     ].map((p, i) => (
                         <div key={i} className="flex items-center justify-between p-3.5 bg-white/5 rounded-2xl text-left">
-                            <span className="text-[10px] font-black uppercase tracking-widest text-left">{p.label}</span>
-                            <button 
+                            <span className="text-[10px] font-semibold uppercase tracking-widest text-left">{p.label}</span>
+                            <button
                                 onClick={() => onToggle(p.key)}
                                 className={clsx(
-                                    "w-8 h-4 rounded-full relative transition-colors", 
-                                    settings?.[p.key] ? "bg-arclogi-primary" : "bg-slate-700"
+                                    "w-8 h-4 rounded-full relative transition-colors",
+                                    settings?.[p.key] ? "bg-arclogi-primary" : "bg-[#393939]"
                                 )}
                             >
-                                <motion.div 
-                                    animate={{ x: settings?.[p.key] ? 18 : 4 }} 
-                                    className="absolute top-0.5 w-2.5 h-2.5 bg-white rounded-full shadow-sm" 
+                                <motion.div
+                                    animate={{ x: settings?.[p.key] ? 18 : 4 }}
+                                    className="absolute top-0.5 w-2.5 h-2.5 bg-white rounded-full shadow-sm"
                                 />
                             </button>
                         </div>
@@ -986,65 +993,65 @@ const SecurityControls = ({ settings, onToggle, logs }: { settings: SystemSettin
 
 const SystemSettingsView = ({ settings, onToggle }: { settings: SystemSettings | null, onToggle: (k: string) => void }) => (
     <div className="max-w-4xl space-y-6 text-left">
-        <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 shadow-sm text-left">
-            <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 text-left">Laboratory Global Settings</h3>
+        <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-8 shadow-sm text-left">
+            <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] mb-6 text-left">Laboratory Global Settings</h3>
             <div className="space-y-4 text-left">
                 {settings ? Object.entries(settings).map(([key, val], i) => (
-                    <div key={i} className="flex items-center justify-between p-5 bg-slate-50 rounded-[2rem] border border-slate-100 text-left">
+                    <div key={i} className="flex items-center justify-between p-5 bg-[#f4f4f4] rounded-[2rem] border border-[#e0e0e0] text-left">
                         <div className="text-left">
-                            <p className="font-black text-gray-900 uppercase tracking-tight text-sm text-left">{key.replace(/_/g, ' ')}</p>
-                            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest text-left">Toggle state for module governance</p>
+                            <p className="font-semibold text-[#161616] uppercase tracking-normal text-sm text-left">{key.replace(/_/g, ' ')}</p>
+                            <p className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest text-left">Toggle state for module governance</p>
                         </div>
-                        <button 
+                        <button
                             onClick={() => onToggle(key)}
-                            className={clsx("w-10 h-5 rounded-full relative transition-colors", val ? "bg-arclogi-primary" : "bg-slate-200")}
+                            className={clsx("w-10 h-5 rounded-full relative transition-colors", val ? "bg-arclogi-primary" : "bg-[#e0e0e0]")}
                         >
-                            <motion.div 
-                                animate={{ x: val ? 20 : 4 }} 
-                                className="absolute top-0.5 w-3 h-3 bg-white rounded-full shadow-sm" 
+                            <motion.div
+                                animate={{ x: val ? 20 : 4 }}
+                                className="absolute top-0.5 w-3 h-3 bg-white rounded-full shadow-sm"
                             />
                         </button>
                     </div>
-                )) : <p className="text-slate-400 font-bold uppercase tracking-widest text-xs animate-pulse text-left">Synchronizing neural configurations...</p>}
+                )) : <p className="text-[#6f6f6f] font-semibold uppercase tracking-widest text-xs animate-pulse text-left">Synchronizing neural configurations...</p>}
             </div>
         </div>
     </div>
 );
 
 const SystemLogsView = ({ logs }: { logs: SystemLog[] }) => (
-    <div className="bg-slate-900 border border-slate-800 rounded-[2.5rem] overflow-hidden shadow-2xl text-left h-[700px] flex flex-col">
+    <div className="bg-[#161616] border border-[#393939] rounded-[2.5rem] overflow-hidden shadow-2xl text-left h-[700px] flex flex-col">
         <div className="p-6 border-b border-white/5 flex justify-between items-center bg-white/5">
-            <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 flex items-center">
+            <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] flex items-center">
                 <Terminal className="h-4 w-4 mr-2" /> Laboratory Event Stream
             </h3>
             <div className="flex items-center space-x-2 bg-black/40 px-3 py-1.5 rounded-full border border-white/5">
                 <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.6)]" />
-                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Live Monitoring</span>
+                <span className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Live Monitoring</span>
             </div>
         </div>
         <div className="p-6 overflow-y-auto flex-grow font-mono text-[11px] custom-scrollbar space-y-4">
             {(logs || []).length > 0 ? (logs || []).map((l, i) => (
                 <div key={i} className="flex flex-col sm:flex-row sm:space-x-4 border-l-2 pl-4 py-1" style={{ borderColor: l.level === 'ERROR' ? '#ef4444' : l.level === 'WARNING' ? '#f97316' : '#06b6d4' }}>
                     <div className="flex flex-col w-32 shrink-0 mb-1 sm:mb-0">
-                        <span className="text-slate-500 font-medium">[{l.timestamp.split(' ')[1]}]</span>
+                        <span className="text-[#525252] font-medium">[{l.timestamp.split(' ')[1]}]</span>
                         <span className={clsx(
-                            "font-black uppercase text-[10px] mt-1",
-                            l.level === 'ERROR' ? 'text-red-500' : l.level === 'WARNING' ? 'text-orange-500' : 'text-cyan-500'
+                            "font-semibold uppercase text-[10px] mt-1",
+                            l.level === 'ERROR' ? 'text-red-500' : l.level === 'WARNING' ? 'text-orange-500' : 'text-arclogi-primary'
                         )}>{l.level}</span>
                     </div>
                     <div className="flex flex-col">
                         <div className="flex items-center space-x-2 mb-1">
-                            <span className="text-[9px] px-2 py-0.5 rounded bg-white/10 text-slate-300 uppercase font-black tracking-widest">
+                            <span className="text-[9px] px-2 py-0.5 rounded bg-white/10 text-[#8d8d8d] uppercase font-semibold tracking-widest">
                                 {l.module}
                             </span>
                         </div>
-                        <span className="text-slate-200 leading-relaxed font-medium">{l.message}</span>
+                        <span className="text-[#e0e0e0] leading-relaxed font-medium">{l.message}</span>
                     </div>
                 </div>
             )) : (
-                <div className="h-full flex flex-col items-center justify-center text-slate-600">
+                <div className="h-full flex flex-col items-center justify-center text-[#6f6f6f]">
                     <Database className="h-12 w-12 mb-4 opacity-20" />
-                    <span className="uppercase font-black tracking-widest text-xs italic">
+                    <span className="uppercase font-semibold tracking-widest text-xs">
                         Waiting for laboratory events...
                     </span>
                 </div>
@@ -1071,7 +1078,7 @@ const getReadableActivity = (service: string, _method: string, path: string) => 
 const UserTrackingView = ({ data }: { data: UserTrackingData | null }) => (
     <div className="space-y-6 text-left">
         {/* Window label */}
-        <div className="flex items-center space-x-2 text-slate-400 text-[10px] font-bold uppercase tracking-widest">
+        <div className="flex items-center space-x-2 text-[#6f6f6f] text-[10px] font-semibold uppercase tracking-widest">
             <Clock className="h-3.5 w-3.5" />
             <span>Active window: Last {data?.window_hours ?? 1} hour</span>
         </div>
@@ -1079,56 +1086,56 @@ const UserTrackingView = ({ data }: { data: UserTrackingData | null }) => (
         {/* Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {/* Total Active */}
-            <div className="bg-slate-900 rounded-3xl p-6 text-white relative overflow-hidden">
+            <div className="bg-[#161616] rounded-3xl p-6 text-white relative overflow-hidden">
                 <Zap className="absolute -right-4 -bottom-4 h-24 w-24 opacity-5" />
                 <div className="flex items-center space-x-3 mb-4">
                     <div className="p-2.5 bg-white/10 rounded-xl">
                         <Users className="h-5 w-5 text-white" />
                     </div>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Active Users</p>
+                    <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Total Active Users</p>
                 </div>
-                <p className="text-4xl font-black tabular-nums">{data?.total_active || 0}</p>
-                <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mt-2">Last {data?.window_hours ?? 1} hour</p>
+                <p className="text-4xl font-semibold tabular-nums">{data?.total_active || 0}</p>
+                <p className="text-[9px] font-semibold text-[#525252] uppercase tracking-widest mt-2">Last {data?.window_hours ?? 1} hour</p>
             </div>
 
             {/* ASR Users */}
-            <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm">
+            <div className="bg-white border border-[#e0e0e0] rounded-3xl p-6 shadow-sm">
                 <div className="flex items-center space-x-3 mb-4">
                     <div className="p-2.5 bg-arclogi-primary/5 rounded-xl">
                         <Mic className="h-5 w-5 text-arclogi-primary" />
                     </div>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">ASR Users</p>
+                    <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest">ASR Users</p>
                 </div>
-                <p className="text-3xl font-black text-gray-900 tabular-nums mb-3">{(data?.asr_anonymous || 0) + (data?.asr_registered || 0)}</p>
+                <p className="text-3xl font-semibold text-[#161616] tabular-nums mb-3">{(data?.asr_anonymous || 0) + (data?.asr_registered || 0)}</p>
                 <div className="flex items-center space-x-3">
                     <div className="flex items-center space-x-1.5">
                         <UserCheck className="h-3 w-3 text-green-500" />
-                        <span className="text-[9px] font-bold text-slate-500">{data?.asr_registered || 0} Registered</span>
+                        <span className="text-[9px] font-semibold text-[#525252]">{data?.asr_registered || 0} Registered</span>
                     </div>
                     <div className="flex items-center space-x-1.5">
-                        <UserX className="h-3 w-3 text-slate-400" />
-                        <span className="text-[9px] font-bold text-slate-500">{data?.asr_anonymous || 0} Anonymous</span>
+                        <UserX className="h-3 w-3 text-[#6f6f6f]" />
+                        <span className="text-[9px] font-semibold text-[#525252]">{data?.asr_anonymous || 0} Anonymous</span>
                     </div>
                 </div>
             </div>
 
             {/* TTS Users */}
-            <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm">
+            <div className="bg-white border border-[#e0e0e0] rounded-3xl p-6 shadow-sm">
                 <div className="flex items-center space-x-3 mb-4">
                     <div className="p-2.5 bg-arclogi-secondary/5 rounded-xl">
                         <Volume2 className="h-5 w-5 text-arclogi-secondary" />
                     </div>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">TTS Users</p>
+                    <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest">TTS Users</p>
                 </div>
-                <p className="text-3xl font-black text-gray-900 tabular-nums mb-3">{(data?.tts_anonymous || 0) + (data?.tts_registered || 0)}</p>
+                <p className="text-3xl font-semibold text-[#161616] tabular-nums mb-3">{(data?.tts_anonymous || 0) + (data?.tts_registered || 0)}</p>
                 <div className="flex items-center space-x-3">
                     <div className="flex items-center space-x-1.5">
                         <UserCheck className="h-3 w-3 text-green-500" />
-                        <span className="text-[9px] font-bold text-slate-500">{data?.tts_registered || 0} Registered</span>
+                        <span className="text-[9px] font-semibold text-[#525252]">{data?.tts_registered || 0} Registered</span>
                     </div>
                     <div className="flex items-center space-x-1.5">
-                        <UserX className="h-3 w-3 text-slate-400" />
-                        <span className="text-[9px] font-bold text-slate-500">{data?.tts_anonymous || 0} Anonymous</span>
+                        <UserX className="h-3 w-3 text-[#6f6f6f]" />
+                        <span className="text-[9px] font-semibold text-[#525252]">{data?.tts_anonymous || 0} Anonymous</span>
                     </div>
                 </div>
             </div>
@@ -1136,20 +1143,20 @@ const UserTrackingView = ({ data }: { data: UserTrackingData | null }) => (
 
         {/* All-Time Totals */}
         {data?.total_stats && (
-            <div className="bg-white border border-slate-100 rounded-[2.5rem] p-6 lg:p-8 shadow-sm">
-                <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center">
+            <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-6 lg:p-8 shadow-sm">
+                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] mb-6 flex items-center">
                     <Database className="h-4 w-4 mr-2" /> All-Time Request Totals
                 </h3>
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     {[
                         { label: 'ASR · Registered', value: data.total_stats.asr_registered_total, icon: <UserCheck className="h-4 w-4 text-green-500" /> },
-                        { label: 'ASR · Anonymous', value: data.total_stats.asr_anonymous_total, icon: <UserX className="h-4 w-4 text-slate-400" /> },
+                        { label: 'ASR · Anonymous', value: data.total_stats.asr_anonymous_total, icon: <UserX className="h-4 w-4 text-[#6f6f6f]" /> },
                         { label: 'TTS · Registered', value: data.total_stats.tts_registered_total, icon: <UserCheck className="h-4 w-4 text-green-500" /> },
-                        { label: 'TTS · Anonymous', value: data.total_stats.tts_anonymous_total, icon: <UserX className="h-4 w-4 text-slate-400" /> },
+                        { label: 'TTS · Anonymous', value: data.total_stats.tts_anonymous_total, icon: <UserX className="h-4 w-4 text-[#6f6f6f]" /> },
                     ].map((stat, i) => (
-                        <div key={i} className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
-                            <div className="flex items-center space-x-2 mb-2">{stat.icon}<p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{stat.label}</p></div>
-                            <p className="text-2xl font-black text-gray-900 tabular-nums">{stat.value}</p>
+                        <div key={i} className="p-4 bg-[#f4f4f4] rounded-2xl border border-[#e0e0e0]">
+                            <div className="flex items-center space-x-2 mb-2">{stat.icon}<p className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest">{stat.label}</p></div>
+                            <p className="text-2xl font-semibold text-[#161616] tabular-nums">{stat.value}</p>
                         </div>
                     ))}
                 </div>
@@ -1158,53 +1165,53 @@ const UserTrackingView = ({ data }: { data: UserTrackingData | null }) => (
 
         {/* Activity Timeline */}
 
-        <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 shadow-sm">
+        <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-8 shadow-sm">
             <div className="flex justify-between items-center mb-6">
-                <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 flex items-center">
+                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] flex items-center">
                     <Clock className="h-4 w-4 mr-2" /> Recent Activity
                 </h3>
                 <div className="flex items-center space-x-2">
                     <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Live Feed</span>
+                    <span className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Live Feed</span>
                 </div>
             </div>
             <div className="space-y-2 max-h-[500px] overflow-y-auto custom-scrollbar pr-2">
                 {(data?.recent_activity || []).length > 0 ? (data?.recent_activity || []).map((activity, i) => (
-                    <div key={i} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100 group hover:bg-white hover:border-slate-200 transition-all">
+                    <div key={i} className="flex items-center justify-between p-4 bg-[#f4f4f4] rounded-2xl border border-[#e0e0e0] group hover:bg-white hover:border-[#c6c6c6] transition-all">
                         <div className="flex items-center space-x-4">
                             <div className={clsx(
                                 "p-2 rounded-xl",
-                                activity.service === 'asr' ? "bg-arclogi-primary/10" : "bg-purple-50"
+                                activity.service === 'asr' ? "bg-arclogi-primary/10" : "bg-[#edf5ff]"
                             )}>
-                                {activity.service === 'asr' 
-                                    ? <Mic className="h-4 w-4 text-arclogi-primary" /> 
-                                    : <Volume2 className="h-4 w-4 text-purple-500" />
+                                {activity.service === 'asr'
+                                    ? <Mic className="h-4 w-4 text-arclogi-primary" />
+                                    : <Volume2 className="h-4 w-4 text-arclogi-primary" />
                                 }
                             </div>
                             <div>
                                 <div className="flex items-center space-x-2">
-                                    <p className="text-xs font-black text-gray-900">{activity.user_email}</p>
+                                    <p className="text-xs font-semibold text-[#161616]">{activity.user_email}</p>
                                     <span className={clsx(
-                                        "px-2 py-0.5 rounded-md text-[8px] font-black uppercase",
-                                        activity.is_anonymous ? "bg-slate-100 text-slate-400" : "bg-green-50 text-green-600"
+                                        "px-2 py-0.5 rounded-md text-[8px] font-semibold uppercase",
+                                        activity.is_anonymous ? "bg-[#e0e0e0] text-[#6f6f6f]" : "bg-green-50 text-green-600"
                                     )}>
                                         {activity.is_anonymous ? "Anonymous" : "Registered"}
                                     </span>
                                 </div>
-                                <p className="text-[10px] font-bold text-slate-500 tracking-wide mt-1">
+                                <p className="text-[10px] font-semibold text-[#525252] tracking-wide mt-1">
                                     {getReadableActivity(activity.service, activity.method, activity.path)}
                                 </p>
                             </div>
                         </div>
-                        <span className="text-[9px] font-bold text-slate-300 uppercase tracking-widest shrink-0 ml-4">
+                        <span className="text-[9px] font-semibold text-[#8d8d8d] uppercase tracking-widest shrink-0 ml-4">
                             {activity.timestamp}
                         </span>
                     </div>
                 )) : (
-                    <div className="py-16 text-center border-2 border-dashed border-slate-100 rounded-[2rem]">
-                        <Eye className="h-10 w-10 text-slate-200 mx-auto mb-4" />
-                        <p className="text-[10px] font-bold text-slate-300 uppercase tracking-widest italic">No recent activity recorded.</p>
-                        <p className="text-[9px] text-slate-300 mt-1">Activity will appear here when users interact with ASR/TTS engines.</p>
+                    <div className="py-16 text-center border-2 border-dashed border-[#e0e0e0] rounded-[2rem]">
+                        <Eye className="h-10 w-10 text-[#e0e0e0] mx-auto mb-4" />
+                        <p className="text-[10px] font-semibold text-[#8d8d8d] uppercase tracking-widest">No recent activity recorded.</p>
+                        <p className="text-[9px] text-[#8d8d8d] mt-1">Activity will appear here when users interact with ASR/TTS engines.</p>
                     </div>
                 )}
             </div>
@@ -1274,7 +1281,7 @@ const Admin = () => {
   const fetchData = React.useCallback(async () => {
     if (!token) return;
     const config = { headers: { Authorization: `Bearer ${token}` } };
-    
+
     const safeFetch = async (url: string, requiredRoles: string[]) => {
         if (!requiredRoles.includes(userRole)) return null;
         try {
@@ -1346,7 +1353,7 @@ const Admin = () => {
         }
 
         ws.current = new WebSocket(WS_TELEMETRY_URL);
-        
+
         ws.current.onopen = () => {
             console.log("WS: Physical link established. Handshake initiated.");
             setIsConnected(true);
@@ -1376,7 +1383,7 @@ const Admin = () => {
     };
 
     connect();
-    
+
     const sync = async () => {
         await fetchData();
     };
@@ -1394,27 +1401,27 @@ const Admin = () => {
 
   if (loading) {
     return (
-      <div className="h-[100dvh] bg-[#FDFDFF] flex flex-col items-center justify-center p-8 text-center">
+      <div className="h-[100dvh] bg-white flex flex-col items-center justify-center p-8 text-center">
         <NeuralGrid />
         <Loader2 className="h-12 w-12 text-arclogi-primary animate-spin mb-4" />
-        <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">Verifying Clearance...</p>
+        <p className="text-[#6f6f6f] font-semibold uppercase tracking-widest text-[10px]">Verifying Clearance...</p>
       </div>
     );
   }
 
   if (userRole === 'user') {
     return (
-      <div className="h-[100dvh] bg-slate-900 flex flex-col items-center justify-center p-8 text-center">
+      <div className="h-[100dvh] bg-[#161616] flex flex-col items-center justify-center p-8 text-center">
         <NeuralGrid />
         <div className="z-50 bg-white/5 backdrop-blur-2xl p-12 rounded-[3rem] border border-white/10 shadow-2xl max-w-md">
           <ShieldAlert className="h-20 w-20 text-red-500 mx-auto mb-6 animate-pulse" />
-          <h1 className="text-3xl font-black text-white italic tracking-tighter mb-4">COMMAND DECK RESTRICTED</h1>
-          <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px] mb-8 leading-relaxed">
+          <h1 className="text-3xl font-semibold text-white tracking-normal mb-4">COMMAND DECK RESTRICTED</h1>
+          <p className="text-[#6f6f6f] font-semibold uppercase tracking-widest text-[10px] mb-8 leading-relaxed">
             Unauthorized for this position. The laboratory Command Deck is restricted to authorized personnel. Standard identities can access core services via the main dashboard.
           </p>
-          <button 
+          <button
             onClick={() => window.location.href = '/'}
-            className="w-full py-4 bg-white text-slate-900 rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-slate-200 transition-all"
+            className="w-full py-4 bg-white text-[#161616] rounded-2xl font-semibold uppercase tracking-widest text-xs hover:bg-[#e0e0e0] transition-all"
           >
             Return to Core
           </button>
@@ -1469,7 +1476,7 @@ const Admin = () => {
         password: newUserPassword,
         role: newUserRole
       }, { headers: { Authorization: `Bearer ${token}` } });
-      
+
       if (res.data.qr_code) {
         setCreatedUserQR(res.data.qr_code);
         setCreatedUserSecret(res.data.manual_secret);
@@ -1479,7 +1486,7 @@ const Admin = () => {
         setNewUserPassword("");
         fetchData();
       }
-    } catch (err) { 
+    } catch (err) {
         if (axios.isAxiosError(err)) alert(err.response?.data?.detail || "Establishment failed.");
     }
   };
@@ -1517,27 +1524,27 @@ const Admin = () => {
     } catch (err) { console.error("Training stop failed", err); }
   };
 
-  const vramDisplay = currentStats?.vram_usage 
-    ? (currentStats.vram_usage / 1024).toFixed(1) 
+  const vramDisplay = currentStats?.vram_usage
+    ? (currentStats.vram_usage / 1024).toFixed(1)
     : "0.0";
 
   return (
     <PageTransition>
-      <div className="h-[100dvh] bg-[#FDFDFF] flex flex-col lg:flex-row overflow-hidden pt-28">
+      <div className="h-[100dvh] bg-white flex flex-col lg:flex-row overflow-hidden pt-28">
         <NeuralGrid />
-        
+
         {/* Mobile Sidebar Overlay (Drawer) */}
         <AnimatePresence>
           {isMobileMenuOpen && (
             <>
-              <motion.div 
+              <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] lg:hidden"
+                className="fixed inset-0 bg-[#161616]/60 backdrop-blur-sm z-[60] lg:hidden"
               />
-              <motion.aside 
+              <motion.aside
                 initial={{ x: '-100%' }}
                 animate={{ x: 0 }}
                 exit={{ x: '-100%' }}
@@ -1546,33 +1553,33 @@ const Admin = () => {
               >
                 <div className="mb-10 px-2 flex justify-between items-start">
                   <div>
-                    <h2 className="text-2xl font-black text-gray-900 italic tracking-tighter">COMMAND DECK</h2>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Laboratory Governance</p>
+                    <h2 className="text-2xl font-semibold text-[#161616] tracking-normal">COMMAND DECK</h2>
+                    <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mt-1">Laboratory Governance</p>
                   </div>
-                  <button onClick={() => setIsMobileMenuOpen(false)} className="p-2 bg-slate-50 rounded-xl text-slate-400 hover:text-slate-900 transition-colors">
+                  <button onClick={() => setIsMobileMenuOpen(false)} className="p-2 bg-[#f4f4f4] rounded-xl text-[#6f6f6f] hover:text-[#161616] transition-colors">
                     <X className="h-5 w-5" />
                   </button>
                 </div>
 
                 <nav className="flex-grow space-y-1.5 overflow-y-auto custom-scrollbar pr-2">
                   {allowedSidebarItems.map(item => (
-                    <SidebarItem 
+                    <SidebarItem
                       key={item.id}
-                      icon={item.icon} 
-                      label={item.label} 
-                      id={item.id} 
-                      active={activeView === item.id} 
+                      icon={item.icon}
+                      label={item.label}
+                      id={item.id}
+                      active={activeView === item.id}
                       onClick={(id) => {
                         setActiveView(id);
                         setIsMobileMenuOpen(false);
-                      }} 
+                      }}
                     />
                   ))}
                 </nav>
 
-                <button 
+                <button
                   onClick={handleLogout}
-                  className="mt-6 flex items-center space-x-3 px-6 py-4 text-red-500 hover:bg-red-50 rounded-2xl transition-all font-bold text-xs uppercase tracking-widest border border-red-50"
+                  className="mt-6 flex items-center space-x-3 px-6 py-4 text-red-500 hover:bg-red-50 rounded-2xl transition-all font-semibold text-xs uppercase tracking-widest border border-red-50"
                 >
                   <LogOut className="h-5 w-5" />
                   <span>Terminate Session</span>
@@ -1582,28 +1589,28 @@ const Admin = () => {
           )}
         </AnimatePresence>
 
-        <aside className="hidden lg:flex w-80 border-r border-slate-100 bg-white/90 backdrop-blur-xl p-6 flex-col z-40 fixed left-0 top-28 bottom-0">
+        <aside className="hidden lg:flex w-80 border-r border-[#e0e0e0] bg-white/90 backdrop-blur-xl p-6 flex-col z-40 fixed left-0 top-28 bottom-0">
           <div className="mb-8 px-2 text-left">
-            <h2 className="text-2xl font-black text-gray-900 italic tracking-tighter">COMMAND DECK</h2>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1 text-left">Laboratory Governance</p>
+            <h2 className="text-2xl font-semibold text-[#161616] tracking-normal">COMMAND DECK</h2>
+            <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mt-1 text-left">Laboratory Governance</p>
           </div>
 
           <nav className="flex-grow space-y-1 overflow-y-auto custom-scrollbar">
             {allowedSidebarItems.map(item => (
-              <SidebarItem 
+              <SidebarItem
                 key={item.id}
-                icon={item.icon} 
-                label={item.label} 
-                id={item.id} 
-                active={activeView === item.id} 
-                onClick={setActiveView} 
+                icon={item.icon}
+                label={item.label}
+                id={item.id}
+                active={activeView === item.id}
+                onClick={setActiveView}
               />
             ))}
           </nav>
 
-          <button 
+          <button
             onClick={handleLogout}
-            className="mt-6 flex items-center space-x-3 px-6 py-3 text-red-500 hover:bg-red-50 rounded-2xl transition-all font-bold text-xs uppercase tracking-widest"
+            className="mt-6 flex items-center space-x-3 px-6 py-3 text-red-500 hover:bg-red-50 rounded-2xl transition-all font-semibold text-xs uppercase tracking-widest"
           >
             <LogOut className="h-5 w-5" />
             <span>Terminate Session</span>
@@ -1615,39 +1622,39 @@ const Admin = () => {
             <div className="w-full md:w-auto flex flex-col space-y-4">
               <div className="flex items-center justify-between lg:hidden">
                 <div className="text-left">
-                  <p className="text-[10px] font-black text-arclogi-primary uppercase tracking-[0.3em] mb-1">Sector Control</p>
-                  <h2 className="text-xl font-black text-gray-900 italic tracking-tighter">COMMAND DECK</h2>
+                  <p className="text-[10px] font-semibold text-arclogi-primary uppercase tracking-[0.3em] mb-1">Sector Control</p>
+                  <h2 className="text-xl font-semibold text-[#161616] tracking-normal">COMMAND DECK</h2>
                 </div>
-                <button 
+                <button
                   onClick={() => setIsMobileMenuOpen(true)}
-                  className="p-3 bg-white border border-slate-100 rounded-2xl text-slate-900 shadow-sm hover:border-arclogi-primary transition-all flex items-center space-x-2 group"
+                  className="p-3 bg-white border border-[#e0e0e0] rounded-2xl text-[#161616] shadow-sm hover:border-arclogi-primary transition-all flex items-center space-x-2 group"
                 >
                   <Menu className="h-5 w-5 group-hover:scale-110 transition-transform" />
-                  <span className="text-[10px] font-black uppercase tracking-widest px-1">Menu</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-widest px-1">Menu</span>
                 </button>
               </div>
               <div>
-                <h1 className="text-3xl lg:text-4xl font-bold tracking-tight text-gray-900 capitalize text-left">{activeView === 'mlops' ? 'MLOps Center' : activeView.replace('_', ' ')}</h1>
-                <div className={`inline-flex items-center px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] mt-3 ${isConnected ? 'bg-cyan-50 text-cyan-600' : 'bg-orange-50 text-orange-600'}`}>
-                    <div className={`w-1.5 h-1.5 rounded-full mr-2 ${isConnected ? 'bg-cyan-500 animate-pulse' : 'bg-orange-500'}`} />
+                <h1 className="text-3xl lg:text-4xl font-semibold tracking-normal text-[#161616] capitalize text-left">{activeView === 'mlops' ? 'MLOps Center' : activeView.replace('_', ' ')}</h1>
+                <div className={`inline-flex items-center px-4 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-[0.2em] mt-3 ${isConnected ? 'bg-[#edf5ff] text-arclogi-primary' : 'bg-orange-50 text-orange-600'}`}>
+                    <div className={`w-1.5 h-1.5 rounded-full mr-2 ${isConnected ? 'bg-arclogi-primary animate-pulse' : 'bg-orange-500'}`} />
                     {isConnected ? (window.innerWidth < 640 ? 'Neural Active' : 'Neural Link Active') : 'Offline'}
                 </div>
               </div>
             </div>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:flex lg:flex-row gap-4 w-full lg:w-auto">
-              <div className="bg-white border border-slate-100 p-5 lg:p-4 rounded-[2rem] shadow-sm flex items-center space-x-4 lg:space-x-3 shrink-0">
-                <div className="p-3 lg:p-2 bg-slate-50 rounded-xl"><Cpu className="h-5 w-5 lg:h-4 lg:w-4 text-slate-400" /></div>
+              <div className="bg-white border border-[#e0e0e0] p-5 lg:p-4 rounded-[2rem] shadow-sm flex items-center space-x-4 lg:space-x-3 shrink-0">
+                <div className="p-3 lg:p-2 bg-[#f4f4f4] rounded-xl"><Cpu className="h-5 w-5 lg:h-4 lg:w-4 text-[#6f6f6f]" /></div>
                 <div>
-                  <p className="text-[10px] lg:text-[9px] font-bold text-slate-400 uppercase text-left tracking-widest">Process Load</p>
-                  <p className="text-lg lg:text-xs font-black text-gray-700 text-left">{(currentStats?.cpu_usage || 0).toFixed(1)}%</p>
+                  <p className="text-[10px] lg:text-[9px] font-semibold text-[#6f6f6f] uppercase text-left tracking-widest">Process Load</p>
+                  <p className="text-lg lg:text-xs font-semibold text-[#525252] text-left">{(currentStats?.cpu_usage || 0).toFixed(1)}%</p>
                 </div>
               </div>
-              <div className="bg-white border border-slate-100 p-5 lg:p-4 rounded-[2rem] shadow-sm flex items-center space-x-4 lg:space-x-3 shrink-0">
-                <div className="p-3 lg:p-2 bg-slate-50 rounded-xl"><Server className="h-5 w-5 lg:h-4 lg:w-4 text-slate-400" /></div>
+              <div className="bg-white border border-[#e0e0e0] p-5 lg:p-4 rounded-[2rem] shadow-sm flex items-center space-x-4 lg:space-x-3 shrink-0">
+                <div className="p-3 lg:p-2 bg-[#f4f4f4] rounded-xl"><Server className="h-5 w-5 lg:h-4 lg:w-4 text-[#6f6f6f]" /></div>
                 <div>
-                  <p className="text-[10px] lg:text-[9px] font-bold text-slate-400 uppercase text-left tracking-widest">VRAM Usage</p>
-                  <p className="text-lg lg:text-xs font-black text-gray-700 text-left">{vramDisplay} GB</p>
+                  <p className="text-[10px] lg:text-[9px] font-semibold text-[#6f6f6f] uppercase text-left tracking-widest">VRAM Usage</p>
+                  <p className="text-lg lg:text-xs font-semibold text-[#525252] text-left">{vramDisplay} GB</p>
                 </div>
               </div>
             </div>
@@ -1664,45 +1671,45 @@ const Admin = () => {
               {activeView === 'dashboard' && <DashboardStats telemetry={telemetry} stats={currentStats} />}
               {activeView === 'users' && (
                 <>
-                  <UserManagement 
-                    users={users} 
-                    onToggle={handleToggleUser} 
-                    onRoleChange={handleChangeRole} 
+                  <UserManagement
+                    users={users}
+                    onToggle={handleToggleUser}
+                    onRoleChange={handleChangeRole}
                     onDelete={handleDeleteUser}
                     onCreateClick={() => setIsCreatingUser(true)}
                   />
                   {isCreatingUser && (
-                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-                      <motion.div 
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#161616]/60 backdrop-blur-sm">
+                      <motion.div
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        className="bg-white rounded-[2.5rem] p-8 w-full max-w-md shadow-2xl border border-slate-100"
+                        className="bg-white rounded-[2.5rem] p-8 w-full max-w-md shadow-2xl border border-[#e0e0e0]"
                       >
                         {!createdUserQR ? (
                           <>
-                            <h3 className="text-xl font-black text-gray-900 italic tracking-tighter mb-6">ESTABLISH IDENTITY</h3>
+                            <h3 className="text-xl font-semibold text-[#161616] tracking-normal mb-6">ESTABLISH IDENTITY</h3>
                             <form onSubmit={handleCreateUser} className="space-y-4">
                               <div>
-                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2 px-1 text-left">Laboratory Email</label>
-                                <input 
+                                <label className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2 px-1 text-left">Laboratory Email</label>
+                                <input
                                   type="email" required value={newUserEmail} onChange={e => setNewUserEmail(e.target.value)}
-                                  className="w-full px-6 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:outline-none focus:border-arclogi-primary"
+                                  className="w-full px-6 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-sm focus:outline-none focus:border-arclogi-primary"
                                   placeholder="researcher@arclogi.com"
                                 />
                               </div>
                               <div>
-                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2 px-1 text-left">Access Key</label>
-                                <input 
+                                <label className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2 px-1 text-left">Access Key</label>
+                                <input
                                   type="password" required value={newUserPassword} onChange={e => setNewUserPassword(e.target.value)}
-                                  className="w-full px-6 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:outline-none focus:border-arclogi-primary"
+                                  className="w-full px-6 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-sm focus:outline-none focus:border-arclogi-primary"
                                   placeholder="••••••••"
                                 />
                               </div>
                               <div>
-                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2 px-1 text-left">Clearance Level</label>
-                                <select 
+                                <label className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2 px-1 text-left">Clearance Level</label>
+                                <select
                                   value={newUserRole} onChange={e => setNewUserRole(e.target.value)}
-                                  className="w-full px-6 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm font-bold focus:outline-none"
+                                  className="w-full px-6 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-sm font-semibold focus:outline-none"
                                 >
                                   <option value="staff">Staff</option>
                                   <option value="researcher">Researcher</option>
@@ -1712,15 +1719,15 @@ const Admin = () => {
                                 </select>
                               </div>
                               <div className="flex space-x-3 pt-4">
-                                <button 
+                                <button
                                   type="button" onClick={() => setIsCreatingUser(false)}
-                                  className="flex-1 py-4 bg-slate-100 text-slate-500 rounded-xl font-black uppercase tracking-widest text-[10px] hover:bg-slate-200 transition-all"
+                                  className="flex-1 py-4 bg-[#e0e0e0] text-[#525252] rounded-xl font-semibold uppercase tracking-widest text-[10px] hover:bg-[#e0e0e0] transition-all"
                                 >
                                   Abort
                                 </button>
-                                <button 
+                                <button
                                   type="submit"
-                                  className="flex-2 py-4 bg-arclogi-primary text-white rounded-xl font-black uppercase tracking-widest text-[10px] hover:bg-cyan-600 transition-all shadow-lg shadow-arclogi-primary/20"
+                                  className="flex-2 py-4 bg-arclogi-primary text-white rounded-xl font-semibold uppercase tracking-widest text-[10px] hover:bg-[#0353e9] transition-all shadow-lg shadow-arclogi-primary/20"
                                 >
                                   Commit Identity
                                 </button>
@@ -1729,14 +1736,14 @@ const Admin = () => {
                           </>
                         ) : (
                           <div className="text-center">
-                            <h3 className="text-xl font-black text-gray-900 italic tracking-tighter mb-4 text-center">AUTHENTICATION ESTABLISHED</h3>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6">Identity: {newUserEmail}</p>
-                            <div className="bg-white p-4 rounded-3xl border border-slate-100 shadow-inner inline-block mb-6">
+                            <h3 className="text-xl font-semibold text-[#161616] tracking-normal mb-4 text-center">AUTHENTICATION ESTABLISHED</h3>
+                            <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mb-6">Identity: {newUserEmail}</p>
+                            <div className="bg-white p-4 rounded-3xl border border-[#e0e0e0] shadow-inner inline-block mb-6">
                               <img src={createdUserQR} alt="2FA QR" className="w-48 h-48" />
                             </div>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Manual Verification Key</p>
-                            <p className="text-xs font-mono bg-slate-50 p-3 rounded-xl border border-slate-100 mb-8 select-all">{createdUserSecret}</p>
-                            <button 
+                            <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mb-2">Manual Verification Key</p>
+                            <p className="text-xs font-mono bg-[#f4f4f4] p-3 rounded-xl border border-[#e0e0e0] mb-8 select-all">{createdUserSecret}</p>
+                            <button
                               onClick={() => {
                                 setIsCreatingUser(false);
                                 setCreatedUserQR(null);
@@ -1745,7 +1752,7 @@ const Admin = () => {
                                 setNewUserPassword("");
                                 fetchData();
                               }}
-                              className="w-full py-4 bg-gray-900 text-white rounded-xl font-black uppercase tracking-widest text-xs hover:bg-arclogi-primary transition-all shadow-xl"
+                              className="w-full py-4 bg-[#161616] text-white rounded-xl font-semibold uppercase tracking-widest text-xs hover:bg-arclogi-primary transition-all shadow-xl"
                             >
                               Complete Sequence
                             </button>

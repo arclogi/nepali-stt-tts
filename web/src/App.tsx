@@ -26,9 +26,9 @@ function ErrorFallback() {
   return (
     <div className="flex items-center justify-center min-h-screen bg-white">
       <div className="text-center p-8 bg-red-50 rounded-3xl border border-red-100 max-w-md shadow-2xl">
-        <h2 className="text-2xl font-black text-red-600 mb-4 uppercase tracking-tighter italic">System Initialization Fault</h2>
-        <p className="text-slate-500 font-medium mb-6">The workspace encountered an unexpected hardware or resource error during initialization.</p>
-        <button onClick={() => window.location.reload()} className="px-8 py-3 bg-red-600 text-white rounded-full font-bold uppercase tracking-widest text-xs hover:bg-red-700 transition-all">Retry Connection</button>
+        <h2 className="text-2xl font-semibold text-red-600 mb-4 uppercase tracking-normal">System Initialization Fault</h2>
+        <p className="text-[#525252] font-medium mb-6">The workspace encountered an unexpected hardware or resource error during initialization.</p>
+        <button onClick={() => window.location.reload()} className="px-8 py-3 bg-red-600 text-white rounded-full font-semibold uppercase tracking-widest text-xs hover:bg-red-700 transition-all">Retry Connection</button>
       </div>
     </div>
   );

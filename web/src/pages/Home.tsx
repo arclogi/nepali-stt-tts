@@ -1,267 +1,183 @@
-
-import { Zap, ArrowRight, Play, Sparkles, Cpu, Activity, Waves, Mic, Volume2, Globe, Shield } from 'lucide-react';
+import { Activity, ArrowRight, Database, Globe, Mic, Shield, Volume2, Waves, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { NeuralGrid, FloatingOrbs, NoiseTexture, MagneticButton, ScrollReveal, PageTransition } from '../components/VisualElements';
+import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
+
+const architectureTiles = [
+  {
+    icon: <Mic className="h-5 w-5" />,
+    label: 'ASR',
+    title: 'Wav2Vec2 XLSR-53',
+    body: 'Fine-tuned Nepali speech recognition for uploaded audio, browser recording, and production transcription workflows.',
+  },
+  {
+    icon: <Volume2 className="h-5 w-5" />,
+    label: 'TTS',
+    title: 'VITS Neural Voice',
+    body: 'Text-to-speech synthesis for natural Nepali prosody with browser playback and downloadable WAV output.',
+  },
+  {
+    icon: <Activity className="h-5 w-5" />,
+    label: 'Telemetry',
+    title: 'Live Runtime Signals',
+    body: 'Real-time compute, latency, queue, memory, and model usage observability through the control plane.',
+  },
+  {
+    icon: <Database className="h-5 w-5" />,
+    label: 'MLOps',
+    title: 'Dataset And Model Registry',
+    body: 'Training jobs, model version promotion, rollback, artifacts, and dataset governance for research teams.',
+  },
+];
+
+const useCases = [
+  { icon: <Globe className="h-5 w-5" />, title: 'Public Services', body: 'Build Nepali language voice access for government and enterprise workflows.' },
+  { icon: <Waves className="h-5 w-5" />, title: 'Media Operations', body: 'Create transcripts and generated speech for Nepali content pipelines.' },
+  { icon: <Shield className="h-5 w-5" />, title: 'Secure Admin', body: 'Use 2FA, roles, audit logs, and live feature controls for governed deployment.' },
+  { icon: <Zap className="h-5 w-5" />, title: 'Fast Prototyping', body: 'Test speech recognition and synthesis quickly from a browser workspace.' },
+];
 
 const Home = () => {
-  const scrollToTech = () => {
-    document.getElementById('tech-specs')?.scrollIntoView({ behavior: 'smooth' });
-  };
-
   return (
     <PageTransition>
-      <div className="relative min-h-screen">
+      <div className="carbon-page relative overflow-hidden">
         <NeuralGrid />
-        <FloatingOrbs />
         <NoiseTexture />
-        
-        {/* ─── Hero Section ─── */}
-        <section className="relative pt-24 pb-12 lg:pt-32 lg:pb-20 px-4 flex items-center justify-center">
-          <div className="max-w-7xl mx-auto text-center z-10">
-            <ScrollReveal>
-              <div className="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-arclogi-primary/5 border border-arclogi-primary/10 mb-6 font-bold uppercase tracking-widest text-[10px] text-arclogi-primary">
-                <Sparkles className="h-4 w-4" />
-                <span>Enterprise Speech Intelligence</span>
+
+        <section className="relative border-b border-[#e0e0e0] bg-white py-16 md:py-24">
+          <div className="carbon-container grid gap-10 lg:grid-cols-12 lg:items-end">
+            <ScrollReveal y={12} className="lg:col-span-7">
+              <div className="max-w-[920px]">
+                <div className="carbon-label mb-6 text-arclogi-primary">Enterprise Nepali Speech Intelligence</div>
+                <h1 className="carbon-display text-5xl md:text-6xl">
+                  Gunj is the operational voice platform for Nepali ASR, TTS, and model governance.
+                </h1>
+                <p className="carbon-body carbon-readable mt-8">
+                  Built by ArcLogi for high-fidelity speech recognition, neural synthesis, live telemetry, and production model operations.
+                </p>
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                  <Link to="/dashboard" className="carbon-button">
+                    Enter workspace
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <Link to="/contact" className="carbon-button-ghost">
+                    Talk to ArcLogi
+                  </Link>
+                </div>
               </div>
             </ScrollReveal>
 
-            <ScrollReveal delay={0.1}>
-              <h1 className="text-6xl md:text-8xl font-bold tracking-tight mb-6 leading-[1.1] text-gray-900">
-                Gunj. <br />
-                <span className="text-arclogi-primary">The Nepali Audio Standard.</span>
-              </h1>
-            </ScrollReveal>
-
-            <ScrollReveal delay={0.2}>
-              <p className="text-lg md:text-xl text-slate-500 max-w-2xl mx-auto mb-10 font-medium leading-relaxed">
-                The high-fidelity neural engine for Nepali speech recognition and synthesis. Engineered by ArcLogi for precision, scale, and absolute clarity.
-              </p>
-            </ScrollReveal>
-
-            <ScrollReveal delay={0.3}>
-              <div className="flex flex-col sm:flex-row justify-center items-center gap-6">
-                <Link to="/dashboard" className="block cursor-pointer">
-                  <MagneticButton 
-                    as="div"
-                    className="group relative px-12 py-5 bg-gray-900 text-white rounded-full font-bold text-lg overflow-hidden shadow-lg hover:bg-arclogi-primary transition-all active:scale-95 flex items-center justify-center cursor-pointer"
-                  >
-                    <span className="relative z-10 flex items-center justify-center whitespace-nowrap">
-                      Enter Workspace <ArrowRight className="ml-3 h-6 w-6" />
-                    </span>
-                  </MagneticButton>
-                </Link>
-                <button 
-                  onClick={scrollToTech}
-                  className="group flex items-center px-8 py-5 rounded-full bg-white border border-slate-200 text-lg font-bold text-slate-700 hover:text-arclogi-primary hover:border-arclogi-primary/30 hover:shadow-lg transition-all cursor-pointer"
-                >
-                  <div className="mr-3 p-2 rounded-full bg-slate-100 group-hover:bg-arclogi-primary/10 transition-all">
-                      <Play className="h-4 w-4 fill-current text-slate-600 group-hover:text-arclogi-primary" />
+            <ScrollReveal delay={0.1} y={12} className="lg:col-span-5">
+              <div className="carbon-card">
+                <div className="grid grid-cols-2 border-b border-[#e0e0e0]">
+                  <div className="border-r border-[#e0e0e0] p-6">
+                    <div className="font-mono text-4xl font-normal text-[#161616]">300M+</div>
+                    <div className="carbon-label mt-2">ASR parameters</div>
                   </div>
-                  Architecture Details
-                </button>
+                  <div className="p-6">
+                    <div className="font-mono text-4xl font-normal text-[#161616]">16kHz</div>
+                    <div className="carbon-label mt-2">Audio pipeline</div>
+                  </div>
+                </div>
+                <div className="p-6">
+                  <div className="carbon-label mb-3">Runtime Surface</div>
+                  <div className="space-y-3 font-mono text-sm text-[#525252]">
+                    <div className="flex justify-between border-b border-[#e0e0e0] pb-2"><span>ASR engine</span><span className="text-[#24a148]">ready</span></div>
+                    <div className="flex justify-between border-b border-[#e0e0e0] pb-2"><span>TTS engine</span><span className="text-[#24a148]">ready</span></div>
+                    <div className="flex justify-between"><span>Command deck</span><span className="text-arclogi-primary">secured</span></div>
+                  </div>
+                </div>
               </div>
             </ScrollReveal>
           </div>
         </section>
 
-        {/* ─── How It Works ─── */}
-        <section className="py-20 px-4 relative">
-          <div className="max-w-5xl mx-auto">
-            <ScrollReveal>
-              <div className="text-center mb-16">
-                <h2 className="text-4xl md:text-5xl font-bold mb-4 text-gray-900 tracking-tight">Get started in 3 easy steps.</h2>
-                <p className="text-lg text-slate-500 max-w-xl mx-auto font-medium">
-                  From audio to text, or text to voice — our neural pipeline handles everything.
-                </p>
+        <section className="carbon-band py-12 md:py-16">
+          <div className="carbon-container">
+            <div className="mb-8 grid gap-4 md:grid-cols-12">
+              <div className="md:col-span-7">
+                <div className="carbon-label mb-3">How it works</div>
+                <h2 className="carbon-heading text-3xl md:text-4xl">A compact speech workflow for Nepali audio teams.</h2>
               </div>
-            </ScrollReveal>
+              <p className="carbon-body md:col-span-5">
+                Upload, record, or type Nepali language input. Gunj processes it through the neural pipeline and returns transcription or synthesized speech with operational metadata.
+              </p>
+            </div>
 
-            <div className="grid md:grid-cols-3 gap-8">
+            <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-3">
               {[
-                {
-                  step: 1,
-                  icon: <Mic className="h-7 w-7 text-arclogi-primary" />,
-                  title: "Upload, Record, or Type",
-                  desc: "Upload a WAV, MP3, or FLAC file, record directly from your microphone—or input your text to synthesize professional Nepali speech."
-                },
-                {
-                  step: 2,
-                  icon: <Cpu className="h-7 w-7 text-arclogi-primary" />,
-                  title: "Neural Engine Processes",
-                  desc: "Our Wav2Vec2 XLSR model and VITS synthesizer process your input with industry-grade precision and low latency."
-                },
-                {
-                  step: 3,
-                  icon: <Volume2 className="h-7 w-7 text-arclogi-primary" />,
-                  title: "Get Your Results",
-                  desc: "Receive accurate Nepali transcription or download studio-quality synthesized WAV audio, ready for use."
-                }
-              ].map((item) => (
-                <ScrollReveal key={item.step} delay={item.step * 0.1}>
-                  <div className="relative p-8 rounded-3xl bg-white border border-slate-100 hover:border-arclogi-primary/20 hover:shadow-xl transition-all h-full group text-center">
-                    {/* Step Number */}
-                    <div className="w-12 h-12 rounded-full bg-arclogi-primary text-white flex items-center justify-center text-lg font-black mx-auto mb-6 shadow-lg shadow-arclogi-primary/20 group-hover:scale-110 transition-transform">
-                      {item.step}
-                    </div>
-                    <div className="p-3 rounded-2xl bg-arclogi-primary/5 w-fit mx-auto mb-5">
-                      {item.icon}
-                    </div>
-                    <h3 className="text-xl font-bold mb-3 text-gray-900">{item.title}</h3>
-                    <p className="text-slate-500 text-sm leading-relaxed">{item.desc}</p>
-                  </div>
-                </ScrollReveal>
+                ['01', 'Provide input', 'Upload audio, record from the microphone, or enter Nepali text for synthesis.'],
+                ['02', 'Run inference', 'The ASR or TTS engine processes the request with telemetry and queue awareness.'],
+                ['03', 'Use output', 'Copy transcription, play synthesized audio, or download the generated WAV asset.'],
+              ].map(([step, title, body]) => (
+                <div key={step} className="bg-white p-6">
+                  <div className="font-mono text-sm text-arclogi-primary">{step}</div>
+                  <h3 className="mt-6 text-xl font-semibold text-[#161616]">{title}</h3>
+                  <p className="mt-3 text-sm leading-6 text-[#525252]">{body}</p>
+                </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ─── Feature Cards ─── */}
-        <section id="tech-specs" className="py-20 px-4 relative bg-white/50 border-t border-slate-100">
-           <div className="max-w-7xl mx-auto">
-              <ScrollReveal>
-                <div className="mb-12 text-center">
-                    <h2 className="text-4xl md:text-6xl font-bold mb-4 text-gray-900 tracking-tight">Underlying Architecture.</h2>
-                    <p className="text-lg text-slate-500 max-w-2xl mx-auto font-medium">
-                      Discover the advanced neural topologies and operational protocols that power the Gunj ecosystem.
-                    </p>
-                </div>
-              </ScrollReveal>
-
-              <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-                 {[
-                   { icon: <Cpu className="h-5 w-5 text-arclogi-primary" />, title: "Model Architecture", subtitle: "Wav2Vec2 XLSR", desc: "Our core foundation utilizes the Wav2Vec2 XLSR neural architecture, extensively fine-tuned specifically on Nepali speech for high-precision, robust ASR." },
-                   { icon: <Zap className="h-5 w-5 text-cyan-600" />, title: "Real-time Processing", subtitle: "Low Latency", desc: "Built with cloud-native, high-throughput concurrency and parallelized tensor inferencing to ensure near-instantaneous audio transcription and generation." },
-                   { icon: <Waves className="h-5 w-5 text-arclogi-secondary" />, title: "Studio Quality Input", subtitle: "16kHz Audio", desc: "All incoming audio is automatically and optimally resampled at 16kHz natively within the pipeline to maintain studio-grade fidelity prior to neural inferencing." },
-                   { icon: <Activity className="h-5 w-5 text-green-600" />, title: "System Telemetry", subtitle: "Live Metrics", desc: "Low-latency telemetry streams broadcasting real-time compute flux, memory allocation, and neural inference metrics." },
-                 ].map((feature, i) => (
-                   <ScrollReveal key={i} delay={i * 0.1}>
-                    <div className="p-8 rounded-3xl bg-white border border-slate-100 hover:border-arclogi-primary/20 hover:shadow-xl transition-all h-full group">
-                        <div className="p-3 rounded-2xl bg-slate-50 w-fit mb-6 group-hover:bg-white transition-colors">
-                            {feature.icon}
-                        </div>
-                        <h3 className="text-xl font-bold mb-1 text-gray-900 text-left">{feature.title}</h3>
-                        <p className="text-[10px] font-bold text-arclogi-primary uppercase tracking-widest mb-3 text-left">{feature.subtitle}</p>
-                        <p className="text-slate-500 text-sm leading-relaxed text-left">{feature.desc}</p>
-                    </div>
-                  </ScrollReveal>
-                 ))}
+        <section id="tech-specs" className="bg-white py-12 md:py-16">
+          <div className="carbon-container">
+            <div className="mb-8 grid gap-4 md:grid-cols-12">
+              <div className="md:col-span-7">
+                <div className="carbon-label mb-3">Architecture</div>
+                <h2 className="carbon-heading text-3xl md:text-4xl">Speech AI infrastructure with MLOps controls.</h2>
               </div>
+              <p className="carbon-body md:col-span-5">
+                The product surface supports public workspace use, authenticated command operations, model lifecycle work, and hardware observability.
+              </p>
+            </div>
 
-              {/* ─── Capabilities Section ─── */}
-              <ScrollReveal delay={0.15} y={40}>
-                <div className="mt-16 grid md:grid-cols-2 gap-6">
-                  {/* ASR Feature */}
-                  <div className="p-8 lg:p-10 rounded-[2.5rem] bg-white border border-slate-100 hover:shadow-xl transition-all group">
-                    <div className="flex items-center space-x-3 mb-6">
-                      <div className="p-3 rounded-2xl bg-arclogi-primary/10"><Mic className="h-6 w-6 text-arclogi-primary" /></div>
-                      <span className="text-[10px] font-black text-arclogi-primary uppercase tracking-widest">Speech Recognition</span>
-                    </div>
-                    <h3 className="text-2xl font-bold text-gray-900 mb-4">Explore Nepali ASR Voices</h3>
-                    <p className="text-slate-500 text-sm leading-relaxed mb-6">
-                      Experience the most realistic and natural sounding Nepali speech-to-text, built using AI and machine learning. Upload audio or record directly from your browser.
-                    </p>
-                    <ul className="space-y-3 mb-8">
-                      {["300M+ model parameters", "16kHz studio-grade audio", "Real-time VAD pipeline", "CTC + LM beam decoding"].map((feat, i) => (
-                        <li key={i} className="flex items-center space-x-3 text-sm font-medium text-slate-600">
-                          <div className="w-5 h-5 rounded-full bg-green-50 flex items-center justify-center flex-shrink-0">
-                            <div className="w-2 h-2 rounded-full bg-green-500" />
-                          </div>
-                          <span>{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <Link to="/dashboard" className="inline-flex items-center text-sm font-bold text-arclogi-primary hover:underline">
-                      Try ASR Now <ArrowRight className="h-4 w-4 ml-2" />
-                    </Link>
-                  </div>
-
-                  {/* TTS Feature */}
-                  <div className="p-8 lg:p-10 rounded-[2.5rem] bg-white border border-slate-100 hover:shadow-xl transition-all group">
-                    <div className="flex items-center space-x-3 mb-6">
-                      <div className="p-3 rounded-2xl bg-arclogi-secondary/10"><Volume2 className="h-6 w-6 text-arclogi-secondary" /></div>
-                      <span className="text-[10px] font-black text-arclogi-secondary uppercase tracking-widest">Voice Synthesis</span>
-                    </div>
-                    <h3 className="text-2xl font-bold text-gray-900 mb-4">Nepali Text to Speech Voices</h3>
-                    <p className="text-slate-500 text-sm leading-relaxed mb-6">
-                      These AI voices are the most realistic and natural sounding, built using neural network architectures. Choose from premium male and female voice profiles.
-                    </p>
-                    <ul className="space-y-3 mb-8">
-                      {["2 Premium Neural Voices", "Natural Nepali prosody", "Download MP3 & WAV", "Zero-shot voice cloning (coming)"].map((feat, i) => (
-                        <li key={i} className="flex items-center space-x-3 text-sm font-medium text-slate-600">
-                          <div className="w-5 h-5 rounded-full bg-green-50 flex items-center justify-center flex-shrink-0">
-                            <div className="w-2 h-2 rounded-full bg-green-500" />
-                          </div>
-                          <span>{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <Link to="/dashboard" className="inline-flex items-center text-sm font-bold text-arclogi-secondary hover:underline">
-                      Try TTS Now <ArrowRight className="h-4 w-4 ml-2" />
-                    </Link>
-                  </div>
+            <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2 xl:grid-cols-4">
+              {architectureTiles.map((tile) => (
+                <div key={tile.title} className="carbon-tile bg-[#f4f4f4] p-6">
+                  <div className="mb-6 flex h-10 w-10 items-center justify-center bg-white text-arclogi-primary">{tile.icon}</div>
+                  <div className="carbon-label text-arclogi-primary">{tile.label}</div>
+                  <h3 className="mt-3 text-xl font-semibold text-[#161616]">{tile.title}</h3>
+                  <p className="mt-3 text-sm leading-6 text-[#525252]">{tile.body}</p>
                 </div>
-              </ScrollReveal>
+              ))}
+            </div>
+          </div>
+        </section>
 
-              {/* ─── Enterprise CTA ─── */}
-              <ScrollReveal delay={0.2} y={40}>
-                <div className="mt-12 p-8 lg:p-16 rounded-[3rem] bg-slate-900 text-white relative overflow-hidden shadow-2xl">
-                  <div className="absolute top-0 right-0 p-12 opacity-5">
-                     <Zap className="h-[20rem] w-[20rem] text-white" />
-                  </div>
-                  <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-12 text-center lg:text-left">
-                     <div className="max-w-xl">
-                        <h2 className="text-4xl md:text-5xl font-bold mb-6 tracking-tight leading-tight">Let's get started <br/> with Gunj.</h2>
-                        <p className="text-lg text-slate-400 font-medium leading-relaxed">
-                          Create your free account and experience high-quality Nepali speech intelligence for your personal and business use.
-                        </p>
-                        <div className="flex flex-col sm:flex-row gap-4 mt-8 justify-center lg:justify-start">
-                          <Link to="/signup" className="px-8 py-4 bg-arclogi-primary text-white rounded-full font-bold text-base hover:shadow-xl hover:shadow-arclogi-primary/20 transition-all inline-flex items-center justify-center">
-                            Create Account <ArrowRight className="h-5 w-5 ml-2" />
-                          </Link>
-                          <Link to="/contact" className="px-8 py-4 bg-white/10 border border-white/20 text-white rounded-full font-bold text-base hover:bg-white/20 transition-all inline-flex items-center justify-center">
-                            Get in Touch
-                          </Link>
-                        </div>
-                     </div>
-                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full lg:w-auto">
-                        <div className="p-8 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-md">
-                           <div className="text-4xl font-bold text-white mb-2 tabular-nums">300M+</div>
-                           <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Model Parameters</div>
-                        </div>
-                        <div className="p-8 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-md">
-                           <div className="text-4xl font-bold text-white mb-2 tabular-nums">Studio</div>
-                           <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Grade Fidelity</div>
-                        </div>
-                     </div>
-                  </div>
+        <section className="carbon-dark py-12 md:py-16">
+          <div className="carbon-container grid gap-8 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-7">
+              <div className="carbon-label mb-4 text-[#78a9ff]">Command Ready</div>
+              <h2 className="text-4xl font-light leading-tight text-white md:text-5xl">
+                Start with the workspace. Scale through the command deck.
+              </h2>
+              <p className="mt-6 max-w-2xl text-base leading-7 text-[#c6c6c6]">
+                Researchers and operators can use the same platform surface for everyday speech work and deeper model lifecycle tasks.
+              </p>
+            </div>
+            <div className="grid gap-px border border-[#393939] bg-[#393939] sm:grid-cols-2 lg:col-span-5">
+              {useCases.map((item) => (
+                <div key={item.title} className="bg-[#262626] p-6">
+                  <div className="mb-5 flex h-10 w-10 items-center justify-center bg-[#393939] text-[#78a9ff]">{item.icon}</div>
+                  <h3 className="text-lg font-semibold text-white">{item.title}</h3>
+                  <p className="mt-3 text-sm leading-6 text-[#c6c6c6]">{item.body}</p>
                 </div>
-              </ScrollReveal>
+              ))}
+            </div>
+          </div>
+        </section>
 
-              {/* ─── Use Cases ─── */}
-              <ScrollReveal delay={0.1}>
-                <div className="mt-16 text-center mb-12">
-                  <h2 className="text-3xl md:text-4xl font-bold mb-4 text-gray-900 tracking-tight">What can you do with Gunj?</h2>
-                  <p className="text-slate-500 font-medium max-w-xl mx-auto">From content creation to enterprise telephony, Gunj powers it all.</p>
-                </div>
-              </ScrollReveal>
-              
-              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-                {[
-                  { icon: <Globe className="h-5 w-5 text-arclogi-primary" />, title: "Content Creation", desc: "Make your Nepali content more accessible and engaging with voice." },
-                  { icon: <Activity className="h-5 w-5 text-arclogi-primary" />, title: "E-Learning", desc: "Audio is a proven tool to increase attention and learning opportunities." },
-                  { icon: <Sparkles className="h-5 w-5 text-arclogi-primary" />, title: "Marketing", desc: "Build professional Nepali audio for your marketing campaigns instantly." },
-                  { icon: <Shield className="h-5 w-5 text-arclogi-primary" />, title: "Telephony & IVR", desc: "Modify IVR scripts with one click instead of hiring voice actors." },
-                ].map((useCase, i) => (
-                  <ScrollReveal key={i} delay={i * 0.08}>
-                    <div className="p-6 rounded-2xl bg-white border border-slate-100 hover:border-arclogi-primary/20 hover:shadow-lg transition-all text-center h-full">
-                      <div className="p-3 rounded-xl bg-arclogi-primary/5 w-fit mx-auto mb-4">{useCase.icon}</div>
-                      <h4 className="text-base font-bold text-gray-900 mb-2">{useCase.title}</h4>
-                      <p className="text-slate-500 text-xs leading-relaxed">{useCase.desc}</p>
-                    </div>
-                  </ScrollReveal>
-                ))}
-              </div>
-           </div>
+        <section className="bg-white py-12 md:py-16">
+          <div className="carbon-container flex flex-col justify-between gap-6 border-t border-[#e0e0e0] pt-8 md:flex-row md:items-center">
+            <div>
+              <div className="carbon-label mb-2">Next step</div>
+              <h2 className="carbon-heading text-3xl">Run a Nepali speech job.</h2>
+            </div>
+            <Link to="/dashboard" className="carbon-button">
+              Open workspace
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </section>
       </div>
     </PageTransition>
