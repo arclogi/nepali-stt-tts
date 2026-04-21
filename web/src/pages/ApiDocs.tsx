@@ -1,5 +1,5 @@
 import { PageTransition, ScrollReveal, NeuralGrid, FloatingOrbs, NoiseTexture } from '../components/VisualElements';
-import { BookOpen, Key, Link as LinkIcon, Code, AlertCircle, Shield, Activity, Settings, HelpCircle, Layers } from 'lucide-react';
+import { BookOpen, Key, Link as LinkIcon, Code, AlertCircle, Shield, Activity, Settings, HelpCircle, Layers, ArrowRight } from 'lucide-react';
 
 const SectionHeader = ({ icon: Icon, title, id }: { icon: any; title: string; id: string }) => (
   <div id={id} className="flex items-center space-x-3 mb-6 pt-10">
