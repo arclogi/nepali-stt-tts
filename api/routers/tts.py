@@ -85,5 +85,7 @@ async def get_tts_status(job_id: str):
                 "X-Sample-Rate": str(result.get("sample_rate", 22050))
             }
         )
+    elif task_result.status == "FAILURE":
+        return {"job_id": job_id, "status": task_result.status, "error": str(task_result.info)}
     
     return {"job_id": job_id, "status": task_result.status}
