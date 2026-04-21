@@ -1,4 +1,3 @@
-import React from 'react';
 import { PageTransition, ScrollReveal, NeuralGrid, FloatingOrbs, NoiseTexture } from '../components/VisualElements';
 
 const Privacy = () => (
