@@ -31,7 +31,6 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
   const navLinks = [
     { name: 'Home', path: '/' },
     { name: 'Workspace', path: '/dashboard' },
-    { name: 'Contact', path: '/contact' },
   ];
 
   const handleSignOut = () => {
@@ -197,18 +196,17 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
         <footer className="py-6 px-4 border-t border-gray-100 bg-white">
           <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
               <div className="flex flex-col md:flex-row items-center gap-4 md:gap-6">
-                  <p className="text-slate-400 text-xs font-medium text-center md:text-left leading-relaxed max-w-md">
-                      Gunj: The Voice of Nepali Intelligence.<br className="hidden md:block" />
-                      High-fidelity neural ASR and TTS engineered for precision and scale.
+                  <p className="text-slate-500 text-xs font-medium text-center md:text-left leading-relaxed max-w-md">
+                      <span className="font-bold text-gray-900">Gunj Neural AI</span><br />
+                      Empowering Nepal with robust, high-fidelity Speech-to-Text and Text-to-Speech infrastructure for modern intelligent applications.
                   </p>
               </div>
-              <div className="flex flex-col md:flex-row items-center gap-4 md:gap-6 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                  <div className="flex space-x-6">
-                      <a href="https://www.arclogi.com/terms" target="_blank" rel="noopener noreferrer" className="hover:text-arclogi-primary transition-colors">Terms</a>
-                      <a href="https://www.arclogi.com/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-arclogi-primary transition-colors">Privacy</a>
-                  </div>
-                  <span className="md:border-l border-slate-200 md:pl-6">
-                      © Gunj by <a href="https://www.arclogi.com" target="_blank" rel="noopener noreferrer" className="text-cyan-500 hover:text-cyan-400 transition-colors">ArcLogi</a>
+              <div className="flex flex-col items-center md:items-end gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                  <Link to="/api-docs" className="text-arclogi-primary hover:text-arclogi-primary/80 transition-colors">
+                      API Documentation
+                  </Link>
+                  <span>
+                      © {new Date().getFullYear()} Gunj AI
                   </span>
               </div>
           </div>
