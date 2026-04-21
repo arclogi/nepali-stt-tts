@@ -217,24 +217,9 @@ const ApiDocs = () => {
             </div>
           </ScrollReveal>
 
-          {/* 9. Interactive Docs */}
+          {/* 9. Versioning & Support */}
           <ScrollReveal delay={0.5}>
-            <SectionHeader id="swagger" icon={BookOpen} title="9. Interactive OpenAPI (Swagger)" />
-            <div className="bg-gradient-to-r from-arclogi-primary/10 to-cyan-50 border border-arclogi-primary/20 rounded-3xl p-6 md:p-8 shadow-sm mb-12 flex flex-col md:flex-row items-center gap-6 justify-between">
-               <div>
-                  <p className="text-sm text-gray-800 font-medium mb-2">Powered natively by FastAPI.</p>
-                  <p className="text-xs text-slate-500">You can simulate queries, read complex semantic schemas effortlessly, and interact with the endpoints directly leveraging standard Swagger bounds.</p>
-               </div>
-               <div className="flex gap-4">
-                  <a href="/api/docs" target="_blank" className="px-6 py-2.5 bg-arclogi-primary text-white text-xs font-bold uppercase tracking-widest rounded-full hover:shadow-lg transition-all whitespace-nowrap">Swagger UI</a>
-                  <a href="/api/redoc" target="_blank" className="px-6 py-2.5 bg-white border border-slate-200 text-slate-700 text-xs font-bold uppercase tracking-widest rounded-full hover:shadow-sm transition-all whitespace-nowrap">ReDoc</a>
-               </div>
-            </div>
-          </ScrollReveal>
-
-          {/* 10. Versioning & Support */}
-          <ScrollReveal delay={0.55}>
-            <SectionHeader id="support" icon={HelpCircle} title="10. Support & Versioning" />
+            <SectionHeader id="support" icon={HelpCircle} title="9. Support & Versioning" />
             <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm mb-12 text-sm leading-relaxed text-slate-600">
                <p className="mb-4">
                  Our endpoints are actively governed beneath the <code className="font-mono font-bold">/v1/</code> protocol constraint. Any radical shifts, deprecations, or data requirement modifications will be distinctly segregated into <code className="font-mono font-bold">/v2/</code> paths in upcoming cycles.
