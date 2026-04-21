@@ -113,6 +113,9 @@ services:
     restart: unless-stopped
 
   frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
     image: nepali-stt-tts-main-frontend:latest
     ports:
       - "80:80"

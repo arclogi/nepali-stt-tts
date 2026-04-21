@@ -10,6 +10,7 @@ import Profile from './pages/Profile';
 import Contact from './pages/Contact';
 import Signup from './pages/Signup';
 import AuthCallback from './pages/AuthCallback';
+import ApiDocs from './pages/ApiDocs';
 import { Layout } from './layouts/Layout';
 
 // Authorization Guard
@@ -105,6 +106,7 @@ function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
+              <Route path="/api-docs" element={<ApiDocs />} />
             </Routes>
           </Suspense>
         </Layout>
