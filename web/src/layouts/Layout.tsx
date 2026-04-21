@@ -207,8 +207,8 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
                     <Link to="/privacy" className="hover:text-slate-600 transition-colors">Privacy</Link>
                     <Link to="/terms" className="hover:text-slate-600 transition-colors">Terms</Link>
                   </div>
-                  <span>
-                      © {new Date().getFullYear()} Gunj AI
+                  <span className="flex items-center gap-1">
+                      © {new Date().getFullYear()} Gunj AI. Developed by <a href="https://arclogi.com" target="_blank" rel="noopener noreferrer" className="text-arclogi-primary hover:underline lowercase">ArcLogi</a>.
                   </span>
               </div>
           </div>
