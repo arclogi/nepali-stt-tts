@@ -1,6 +1,5 @@
-import React from 'react';
 import { PageTransition, ScrollReveal, NeuralGrid, FloatingOrbs, NoiseTexture } from '../components/VisualElements';
-import { BookOpen, Shield, Code, Server, Zap, Lock, Terminal, Activity, Key, CheckCircle, Database } from 'lucide-react';
+import { BookOpen, Shield, Lock, Activity, Key, Database, Cpu } from 'lucide-react';
 import clsx from 'clsx';
 
 const EndpointCard = ({ method, path, description, secured = true }: { method: string; path: string; description: string; secured?: boolean }) => {
