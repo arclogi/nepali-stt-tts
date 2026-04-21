@@ -81,13 +81,15 @@ class SQLiteConnectionPool:
 
 # Global connection pool instance
 _db_pool: Optional[SQLiteConnectionPool] = None
-
+_pool_pid: Optional[int] = None
 
 def get_db_pool() -> SQLiteConnectionPool:
     """Get or create the global connection pool."""
-    global _db_pool
-    if _db_pool is None:
+    global _db_pool, _pool_pid
+    current_pid = os.getpid()
+    if _db_pool is None or _pool_pid != current_pid:
         _db_pool = SQLiteConnectionPool(settings.DATABASE_PATH)
+        _pool_pid = current_pid
     return _db_pool
 
 
