@@ -202,9 +202,11 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
                   </p>
               </div>
               <div className="flex flex-col items-center md:items-end gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                  <Link to="/api-docs" className="text-arclogi-primary hover:text-arclogi-primary/80 transition-colors">
-                      API Documentation
-                  </Link>
+                  <div className="flex flex-wrap items-center justify-center md:justify-end gap-4">
+                    <Link to="/api-docs" className="text-arclogi-primary hover:text-arclogi-primary/80 transition-colors">API Docs</Link>
+                    <Link to="/privacy" className="hover:text-slate-600 transition-colors">Privacy</Link>
+                    <Link to="/terms" className="hover:text-slate-600 transition-colors">Terms</Link>
+                  </div>
                   <span>
                       © {new Date().getFullYear()} Gunj AI
                   </span>

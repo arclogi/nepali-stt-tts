@@ -113,8 +113,19 @@ const VoiceCard = ({ name, subtitle, badge, selected, modelInfo, onClick }: {
 );
 
 
+import { useLocation } from 'react-router-dom';
+
 const Dashboard = () => {
+  const location = useLocation();
   const [activeTab, setActiveTab] = useState<'asr' | 'tts'>('asr');
+
+  useEffect(() => {
+    if (location.hash === '#tts') {
+      setActiveTab('tts');
+    } else if (location.hash === '#asr') {
+      setActiveTab('asr');
+    }
+  }, [location.hash]);
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<DashboardResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);

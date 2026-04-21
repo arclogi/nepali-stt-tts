@@ -170,7 +170,7 @@ const Home = () => {
                         </li>
                       ))}
                     </ul>
-                    <Link to="/dashboard" className="inline-flex items-center text-sm font-bold text-arclogi-primary hover:underline">
+                    <Link to="/dashboard#asr" className="inline-flex items-center text-sm font-bold text-arclogi-primary hover:underline">
                       Try ASR Now <ArrowRight className="h-4 w-4 ml-2" />
                     </Link>
                   </div>
@@ -195,7 +195,7 @@ const Home = () => {
                         </li>
                       ))}
                     </ul>
-                    <Link to="/dashboard" className="inline-flex items-center text-sm font-bold text-arclogi-secondary hover:underline">
+                    <Link to="/dashboard#tts" className="inline-flex items-center text-sm font-bold text-arclogi-secondary hover:underline">
                       Try TTS Now <ArrowRight className="h-4 w-4 ml-2" />
                     </Link>
                   </div>
