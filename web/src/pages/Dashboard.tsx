@@ -560,13 +560,13 @@ const Dashboard = () => {
             onEnded={() => setIsPlaying(false)}
         />
 
-        <div className="carbon-container relative z-10 py-10 md:py-12">
+        <div className="carbon-container relative z-10 py-4 md:py-6">
 
           {/* ─── Header ─── */}
           <ScrollReveal>
-            <div className="mb-8 grid gap-6 border-b border-[#e0e0e0] pb-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+            <div className="mb-4 grid gap-4 border-b border-[#e0e0e0] pb-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
               <div>
-              <div className="mb-4 inline-flex items-center gap-2 border border-[#c6c6c6] bg-[#f4f4f4] px-3 py-2">
+              <div className="mb-2 inline-flex items-center gap-2 border border-[#c6c6c6] bg-[#f4f4f4] px-3 py-1.5">
                 <Sparkles className="h-4 w-4 text-arclogi-primary" />
                 <span className="text-[10px] font-semibold uppercase tracking-[0.32px] text-arclogi-primary">Gunj Workspace</span>
               </div>
@@ -615,7 +615,7 @@ const Dashboard = () => {
                 <motion.div key="asr" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.3 }}>
 
                   {/* Step Indicators */}
-                  <div className="flex items-center justify-center max-w-md mx-auto mb-10 space-x-0">
+                  <div className="flex items-center justify-center max-w-md mx-auto mb-5 space-x-0">
                     <StepBadge number={1} label="Upload" active={asrStep >= 1} />
                     <StepConnector active={asrStep >= 2} />
                     <StepBadge number={2} label="Preview" active={asrStep >= 2} />
@@ -624,9 +624,9 @@ const Dashboard = () => {
                   </div>
 
                   {/* Step 1: Upload / Record */}
-                  <div className="carbon-card mb-6 p-6 md:p-8">
-                    <div className="flex items-center space-x-3 mb-6">
-                      <div className="flex h-8 w-8 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">1</div>
+                  <div className="carbon-card mb-3 p-4 md:p-5">
+                    <div className="flex items-center space-x-3 mb-4">
+                      <div className="flex h-7 w-7 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">1</div>
                       <h2 className="text-lg font-semibold text-[#161616]">Upload or Record Audio</h2>
                     </div>
 
@@ -634,7 +634,7 @@ const Dashboard = () => {
                       {/* File Upload */}
                       <div className={clsx("relative", isLoading && "opacity-50 pointer-events-none")}>
                         <input type="file" accept="audio/*" onChange={handleFileChange} className="hidden" id="audio-upload" disabled={isLoading} />
-                        <label htmlFor="audio-upload" className="relative flex flex-col h-44 items-center justify-center border-2 border-dashed border-[#c6c6c6] rounded-2xl p-6 cursor-pointer overflow-hidden transition-all hover:bg-[#f4f4f4] hover:border-arclogi-primary/30 group">
+                        <label htmlFor="audio-upload" className="relative flex flex-col h-28 items-center justify-center border-2 border-dashed border-[#c6c6c6] rounded-xl p-4 cursor-pointer overflow-hidden transition-all hover:bg-[#f4f4f4] hover:border-arclogi-primary/30 group">
 
                           <div className="relative z-10 text-center">
                             <div className="bg-arclogi-primary/10 p-3.5 rounded-xl inline-block mb-3 group-hover:bg-arclogi-primary/20 transition-colors">
@@ -651,7 +651,7 @@ const Dashboard = () => {
                         onClick={isRecording ? stopRecording : startRecording}
                         disabled={isLoading}
                         className={clsx(
-                          "relative flex flex-col h-44 w-full items-center justify-center border-2 border-dashed rounded-2xl p-6 transition-all overflow-hidden group",
+                          "relative flex flex-col h-28 w-full items-center justify-center border-2 border-dashed rounded-xl p-4 transition-all overflow-hidden group",
                           isRecording ? "border-red-400 bg-red-50/30" : "border-[#c6c6c6] hover:bg-[#f4f4f4] hover:border-arclogi-primary/30",
                           isLoading && "opacity-50 pointer-events-none cursor-not-allowed"
                         )}
@@ -730,9 +730,9 @@ const Dashboard = () => {
 
                   {/* Step 2: Preview & Transcribe */}
                   {file && !isRecording && (
-                    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="carbon-card mb-6 p-6 md:p-8">
-                      <div className="flex items-center space-x-3 mb-6">
-                        <div className="flex h-8 w-8 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">2</div>
+                    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="carbon-card mb-3 p-4 md:p-5">
+                      <div className="flex items-center space-x-3 mb-4">
+                        <div className="flex h-7 w-7 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">2</div>
                         <h2 className="text-lg font-semibold text-[#161616]">Preview & Transcribe</h2>
                       </div>
 
@@ -804,7 +804,7 @@ const Dashboard = () => {
                 <motion.div key="tts" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.3 }}>
 
                   {/* Step Indicators */}
-                  <div className="flex items-center justify-center max-w-md mx-auto mb-10 space-x-0">
+                  <div className="flex items-center justify-center max-w-md mx-auto mb-5 space-x-0">
                     <StepBadge number={1} label="Select Voice" active={ttsStep >= 1} />
                     <StepConnector active={ttsStep >= 2} />
                     <StepBadge number={2} label="Enter Text" active={ttsStep >= 2} />
@@ -813,9 +813,9 @@ const Dashboard = () => {
                   </div>
 
                   {/* Step 1: Voice Selection */}
-                  <div className="carbon-card mb-6 p-6 md:p-8">
-                    <div className="flex items-center space-x-3 mb-6">
-                      <div className="flex h-8 w-8 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">1</div>
+                  <div className="carbon-card mb-3 p-4 md:p-5">
+                    <div className="flex items-center space-x-3 mb-4">
+                      <div className="flex h-7 w-7 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">1</div>
                       <h2 className="text-lg font-semibold text-[#161616]">Select Voice Profile</h2>
                       <span className="text-[10px] font-semibold text-arclogi-primary bg-arclogi-primary/5 px-3 py-1 rounded-full uppercase tracking-widest">Premium AI</span>
                     </div>
@@ -843,9 +843,9 @@ const Dashboard = () => {
                   </div>
 
                   {/* Step 2: Text Input */}
-                  <div className="carbon-card mb-6 p-6 md:p-8">
-                    <div className="flex items-center space-x-3 mb-6">
-                      <div className="flex h-8 w-8 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">2</div>
+                  <div className="carbon-card mb-3 p-4 md:p-5">
+                    <div className="flex items-center space-x-3 mb-4">
+                      <div className="flex h-7 w-7 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">2</div>
                       <h2 className="text-lg font-semibold text-[#161616]">Enter Nepali Text</h2>
                     </div>
 
@@ -885,9 +885,9 @@ const Dashboard = () => {
 
                   {/* Step 3: Audio Result */}
                   {result && result.audioBlob && (
-                    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="carbon-card mt-6 overflow-hidden">
-                      <div className="p-6 md:p-8">
-                        <div className="flex items-center justify-between mb-6">
+                    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="carbon-card mt-3 overflow-hidden">
+                      <div className="p-4 md:p-5">
+                        <div className="flex items-center justify-between mb-4">
                           <div className="flex items-center space-x-3">
                             <div className="flex h-8 w-8 items-center justify-center bg-[#24a148] text-xs font-semibold text-white">
                               <Check className="h-4 w-4" />
