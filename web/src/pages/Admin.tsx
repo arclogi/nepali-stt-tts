@@ -1410,7 +1410,7 @@ const Admin = () => {
           <ShieldAlert className="h-20 w-20 text-red-500 mx-auto mb-6 animate-pulse" />
           <h1 className="text-3xl font-black text-white italic tracking-tighter mb-4">COMMAND DECK RESTRICTED</h1>
           <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px] mb-8 leading-relaxed">
-            Unauthorized for this position. The laboratory Command Deck is restricted to authorized personnel. Standard identities can access core services via the main dashboard.
+            Unauthorized for this position. The Command Deck is restricted to authorized personnel. Standard identities can access core services via the main dashboard.
           </p>
           <button 
             onClick={() => window.location.href = '/'}
@@ -1547,7 +1547,7 @@ const Admin = () => {
                 <div className="mb-10 px-2 flex justify-between items-start">
                   <div>
                     <h2 className="text-2xl font-black text-gray-900 italic tracking-tighter">COMMAND DECK</h2>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Laboratory Governance</p>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Gunj <span className="text-cyan-500">·</span> Neural Governance</p>
                   </div>
                   <button onClick={() => setIsMobileMenuOpen(false)} className="p-2 bg-slate-50 rounded-xl text-slate-400 hover:text-slate-900 transition-colors">
                     <X className="h-5 w-5" />
@@ -1585,7 +1585,7 @@ const Admin = () => {
         <aside className="hidden lg:flex w-80 border-r border-slate-100 bg-white/90 backdrop-blur-xl p-6 flex-col z-40 fixed left-0 top-28 bottom-0">
           <div className="mb-8 px-2 text-left">
             <h2 className="text-2xl font-black text-gray-900 italic tracking-tighter">COMMAND DECK</h2>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1 text-left">Laboratory Governance</p>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1 text-left">Gunj <span className="text-cyan-500">·</span> Neural Governance</p>
           </div>
 
           <nav className="flex-grow space-y-1 overflow-y-auto custom-scrollbar">

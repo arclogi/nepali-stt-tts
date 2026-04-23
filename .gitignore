@@ -34,3 +34,6 @@ update.tar.gz
 *.dmg.part
 *.dmg.block.part
 backend.tar.gz
+
+# Local documentation
+model_insights.md
