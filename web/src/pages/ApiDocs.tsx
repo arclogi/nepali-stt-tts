@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { PageTransition, ScrollReveal, NeuralGrid, FloatingOrbs, NoiseTexture } from '../components/VisualElements';
 import { BookOpen, Key, Link as LinkIcon, Code, AlertCircle, Shield, Activity, Settings, HelpCircle, Layers, ArrowRight } from 'lucide-react';
 
@@ -22,6 +23,10 @@ const CodeBlock = ({ language, code }: { language: string; code: string }) => (
 );
 
 const ApiDocs = () => {
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
   return (
     <PageTransition>
       <div className="min-h-screen pt-28 pb-20 px-4 relative flex justify-center bg-[#FDFDFF] scroll-smooth">
