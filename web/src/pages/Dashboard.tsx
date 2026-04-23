@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { Upload, Play, Pause, Loader2, Sparkles, Zap, Cpu, AlertCircle, Download, Waves, Copy, Check, Mic, Square, ShieldAlert, Volume2, ArrowRight, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -23,23 +24,23 @@ interface QueueItem {
 }
 
 const MaintenanceView = ({ type }: { type: 'ASR' | 'TTS' }) => (
-  <motion.div 
+  <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
     className="flex flex-col items-center justify-center h-full py-20 px-10 text-center space-y-8"
   >
     <div className="relative">
-      <div className="absolute inset-0 bg-orange-500/20 blur-3xl rounded-full" />
+      <div className="absolute inset-0 bg-orange-500/20 rounded-full" />
       <div className="relative bg-orange-50 p-8 rounded-[3rem] border border-orange-100 shadow-xl">
         <ShieldAlert className="h-16 w-16 text-orange-500" />
       </div>
     </div>
     <div className="space-y-4 max-w-md">
-      <h2 className="text-4xl font-black text-gray-900 uppercase italic tracking-tighter">System Governance</h2>
-      <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">Maintenance Protocol Active</p>
-      <div className="h-px w-20 bg-slate-100 mx-auto" />
-      <p className="text-sm font-medium text-slate-400 leading-relaxed">
-        The <span className="text-orange-600 font-bold">{type} Engine</span> has been temporarily suspended for optimization or scheduled maintenance by the administrator.
+      <h2 className="text-4xl font-semibold text-[#161616] uppercase tracking-normal">System Governance</h2>
+      <p className="text-[#525252] font-semibold uppercase tracking-widest text-[10px]">Maintenance Protocol Active</p>
+      <div className="h-px w-20 bg-[#e0e0e0] mx-auto" />
+      <p className="text-sm font-medium text-[#6f6f6f] leading-relaxed">
+        The <span className="text-orange-600 font-semibold">{type} Engine</span> has been temporarily suspended for optimization or scheduled maintenance by the administrator.
       </p>
     </div>
   </motion.div>
@@ -49,21 +50,21 @@ const MaintenanceView = ({ type }: { type: 'ASR' | 'TTS' }) => (
 const StepBadge = ({ number, label, active = false }: { number: number; label: string; active?: boolean }) => (
   <div className="flex flex-col items-center space-y-2">
     <div className={clsx(
-      "w-10 h-10 rounded-full flex items-center justify-center text-sm font-black transition-all",
-      active ? "bg-arclogi-primary text-white shadow-lg shadow-arclogi-primary/30" : "bg-slate-100 text-slate-400 border border-slate-200"
+      "flex h-9 w-9 items-center justify-center border text-sm font-semibold transition-colors",
+      active ? "border-arclogi-primary bg-arclogi-primary text-white" : "border-[#c6c6c6] bg-[#f4f4f4] text-[#6f6f6f]"
     )}>
       {number}
     </div>
     <span className={clsx(
-      "text-[10px] font-bold uppercase tracking-widest",
-      active ? "text-arclogi-primary" : "text-slate-400"
+      "text-[10px] font-semibold uppercase tracking-[0.32px]",
+      active ? "text-arclogi-primary" : "text-[#6f6f6f]"
     )}>{label}</span>
   </div>
 );
 
 /* ─── Step Connector ─── */
 const StepConnector = ({ active = false }: { active?: boolean }) => (
-  <div className={clsx("flex-1 h-0.5 rounded-full mt-[-18px]", active ? "bg-arclogi-primary/30" : "bg-slate-100")} />
+  <div className={clsx("mt-[-18px] h-px flex-1", active ? "bg-arclogi-primary" : "bg-[#e0e0e0]")} />
 );
 
 /* ─── Voice Card ─── */
@@ -73,22 +74,22 @@ const VoiceCard = ({ name, subtitle, badge, selected, modelInfo, onClick }: {
   <button
     onClick={onClick}
     className={clsx(
-      "relative p-6 rounded-3xl border-2 transition-all text-left w-full group overflow-hidden",
+      "relative w-full overflow-hidden border p-6 text-left transition-colors group",
       selected
-        ? "border-arclogi-primary bg-arclogi-primary/5 shadow-lg shadow-arclogi-primary/10"
-        : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-md"
+        ? "border-arclogi-primary bg-[#edf5ff]"
+        : "border-[#c6c6c6] bg-white hover:bg-[#f4f4f4]"
     )}
   >
     {/* Badge */}
     <div className="flex items-center justify-between mb-4">
       <span className={clsx(
-        "text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full",
-        selected ? "bg-arclogi-primary text-white" : "bg-slate-100 text-slate-400"
+        "px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.32px]",
+        selected ? "bg-arclogi-primary text-white" : "bg-[#e0e0e0] text-[#6f6f6f]"
       )}>
         {badge}
       </span>
       {selected && (
-        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="w-5 h-5 rounded-full bg-arclogi-primary flex items-center justify-center">
+        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="flex h-5 w-5 items-center justify-center bg-arclogi-primary">
           <Check className="h-3 w-3 text-white" />
         </motion.div>
       )}
@@ -96,16 +97,16 @@ const VoiceCard = ({ name, subtitle, badge, selected, modelInfo, onClick }: {
 
     {/* Avatar Circle */}
     <div className={clsx(
-      "w-14 h-14 rounded-full flex items-center justify-center mb-4 transition-all",
-      selected ? "bg-arclogi-primary/10" : "bg-slate-50 border border-slate-100"
+      "mb-4 flex h-12 w-12 items-center justify-center border transition-colors",
+      selected ? "border-arclogi-primary bg-white" : "border-[#e0e0e0] bg-[#f4f4f4]"
     )}>
-      <Volume2 className={clsx("h-6 w-6", selected ? "text-arclogi-primary" : "text-slate-400")} />
+      <Volume2 className={clsx("h-6 w-6", selected ? "text-arclogi-primary" : "text-[#6f6f6f]")} />
     </div>
 
-    <h3 className={clsx("text-lg font-bold mb-1", selected ? "text-arclogi-primary" : "text-gray-900")}>{name}</h3>
-    <p className={clsx("text-xs font-medium mb-3", selected ? "text-arclogi-primary/60" : "text-slate-400")}>{subtitle}</p>
+    <h3 className={clsx("text-lg font-semibold mb-1", selected ? "text-arclogi-primary" : "text-[#161616]")}>{name}</h3>
+    <p className={clsx("text-xs font-medium mb-3", selected ? "text-arclogi-primary/60" : "text-[#6f6f6f]")}>{subtitle}</p>
     {modelInfo && (
-      <div className={clsx("mt-1 px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest inline-block", selected ? "bg-arclogi-primary/20 text-arclogi-primary" : "bg-slate-50 text-slate-400")}>
+      <div className={clsx("mt-1 inline-block px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.32px]", selected ? "bg-white text-arclogi-primary" : "bg-[#f4f4f4] text-[#6f6f6f]")}>
         {modelInfo}
       </div>
     )}
@@ -113,19 +114,9 @@ const VoiceCard = ({ name, subtitle, badge, selected, modelInfo, onClick }: {
 );
 
 
-import { useLocation } from 'react-router-dom';
-
 const Dashboard = () => {
   const location = useLocation();
   const [activeTab, setActiveTab] = useState<'asr' | 'tts'>('asr');
-
-  useEffect(() => {
-    if (location.hash === '#tts') {
-      setActiveTab('tts');
-    } else if (location.hash === '#asr') {
-      setActiveTab('asr');
-    }
-  }, [location.hash]);
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<DashboardResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -133,7 +124,7 @@ const Dashboard = () => {
 
   const [isCopied, setIsCopied] = useState(false);
   const [settings, setSettings] = useState<SystemSettings | null>(null);
-  
+
   // Microphone & Audio References
   const [isRecording, setIsRecording] = useState(false);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -148,10 +139,10 @@ const Dashboard = () => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  
+
   // Audio Analyzer for Waveform
   const analyserRef = useRef<AnalyserNode | null>(null);
-  const dataArrayRef = useRef<Uint8Array | null>(null);
+  const dataArrayRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
   const sourceRef = useRef<MediaElementAudioSourceNode | null>(null);
   const animationRef = useRef<number | null>(null);
   const [frequencyBars, setFrequencyBars] = useState<number[]>(new Array(64).fill(0));
@@ -160,18 +151,19 @@ const Dashboard = () => {
     if (!audioRef.current || analyserRef.current) return;
 
     try {
-      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioContextClass = window.AudioContext || (window as Window & typeof globalThis & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioContextClass) return;
       const ctx = new AudioContextClass();
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256; // Increased from 128 for better resolution
-      
+
       const source = ctx.createMediaElementSource(audioRef.current);
       source.connect(analyser);
       analyser.connect(ctx.destination);
-      
+
       const bufferLength = analyser.frequencyBinCount;
-      const dataArray = new Uint8Array(bufferLength);
-      
+      const dataArray = new Uint8Array(new ArrayBuffer(bufferLength));
+
       analyserRef.current = analyser;
       dataArrayRef.current = dataArray;
       sourceRef.current = source;
@@ -183,13 +175,13 @@ const Dashboard = () => {
 
   const playAudio = async () => {
     if (!audioRef.current) return;
-    
+
     if (!analyserRef.current) initAudioAnalyzer();
-    
+
     if (audioContextRef.current?.state === 'suspended') {
       await audioContextRef.current.resume();
     }
-    
+
     try {
       await audioRef.current.play();
       setIsPlaying(true);
@@ -198,39 +190,38 @@ const Dashboard = () => {
     }
   };
 
-  const updateWaveform = () => {
+  const updateWaveform = React.useCallback(() => {
     if (!analyserRef.current || !dataArrayRef.current || !isPlaying) return;
-    
-    // Use any cast to bypass strict Uint8Array variant mismatch in some TS configs
-    (analyserRef.current as any).getByteFrequencyData(dataArrayRef.current);
-    
+
+    analyserRef.current.getByteFrequencyData(dataArrayRef.current);
+
     // Create a symmetric/mirrored waveform for a more premium centered look
     const samples = [];
     const binCount = dataArrayRef.current.length;
-    
+
     // Focus on the core speech frequencies (approx 100Hz - 4kHz)
     // Most energy is in the first 25-30% of the bins for a 256 fftSize
-    const activeBins = Math.floor(binCount * 0.4); 
+    const activeBins = Math.floor(binCount * 0.4);
     const step = activeBins / 32;
-    
+
     for (let i = 0; i < 32; i++) {
         const startBin = Math.floor(i * step);
         const endBin = Math.floor((i + 1) * step);
         let sum = 0;
         for (let j = startBin; j < endBin; j++) sum += dataArrayRef.current[j];
         const avg = sum / (endBin - startBin || 1);
-        
+
         // Intensity scaling for more organic-looking motion
         const intensity = (avg / 255) * 100;
         samples.push(Math.max(8, intensity * 1.5));
     }
-    
+
     // Mirror the 32 samples to create 64 bars (left mirrors right)
     const mirroredBars = [...[...samples].reverse(), ...samples];
     setFrequencyBars(mirroredBars);
-    
+
     animationRef.current = requestAnimationFrame(updateWaveform);
-  };
+  }, [isPlaying]);
 
   useEffect(() => {
     if (isPlaying) {
@@ -242,7 +233,7 @@ const Dashboard = () => {
     return () => {
         if (animationRef.current) cancelAnimationFrame(animationRef.current);
     };
-  }, [isPlaying]);
+  }, [isPlaying, updateWaveform]);
   // Audio queue for batch processing
   const [audioQueue, setAudioQueue] = useState<QueueItem[]>([]);
   const [processingFileName, setProcessingFileName] = useState<string | null>(null);
@@ -251,6 +242,14 @@ const Dashboard = () => {
   const asrStep = result ? 3 : file ? 2 : 1;
   // Determine current step for TTS
   const ttsStep = result ? 3 : ttsText ? 2 : 1;
+
+  useEffect(() => {
+    if (location.hash === '#tts') {
+      setActiveTab('tts');
+    } else if (location.hash === '#asr') {
+      setActiveTab('asr');
+    }
+  }, [location.hash]);
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -304,7 +303,7 @@ const Dashboard = () => {
         try {
           const token = localStorage.getItem('arclogi_token');
           const response = await axios.post(`${API_BASE_URL}/asr/transcribe`, formData, {
-            headers: { 
+            headers: {
               'Content-Type': 'multipart/form-data',
               ...(token ? { 'Authorization': `Bearer ${token}` } : {})
             },
@@ -345,14 +344,14 @@ const Dashboard = () => {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error("MediaDevices API not supported");
       }
-      
+
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       mediaStreamRef.current = stream;
-      
+
       const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const audioContext = new AudioContextClass({ sampleRate: 16000 });
       audioContextRef.current = audioContext;
-      
+
       const source = audioContext.createMediaStreamSource(stream);
       const processor = audioContext.createScriptProcessor(4096, 1, 1);
       processorRef.current = processor;
@@ -443,7 +442,7 @@ const Dashboard = () => {
     try {
       const token = localStorage.getItem('arclogi_token');
       const response = await axios.post(`${API_BASE_URL}/asr/transcribe`, formData, {
-        headers: token ? { 
+        headers: token ? {
           'Content-Type': 'multipart/form-data',
           'Authorization': `Bearer ${token}`
         } : {
@@ -473,8 +472,8 @@ const Dashboard = () => {
                 const audioUrl = URL.createObjectURL(audioBlob);
                 const latency = res.headers['x-latency-ms'];
                 setResult({ transcription: `Neural synthesis complete. Profile: ${selectedVoice}`, latency_ms: parseInt(latency || "0"), audioBlob });
-                if (audioRef.current) { 
-                  audioRef.current.src = audioUrl; 
+                if (audioRef.current) {
+                  audioRef.current.src = audioUrl;
                   // Use playAudio helper to ensure visualizer starts correctly
                   playAudio();
                 }
@@ -548,59 +547,56 @@ const Dashboard = () => {
 
   return (
     <PageTransition>
-      <div className="min-h-screen pt-28 pb-16 px-4 relative overflow-hidden bg-[#FDFDFF]">
+      <div className="carbon-page relative overflow-hidden bg-white">
         <NeuralGrid />
         <FloatingOrbs />
         <NoiseTexture />
-        
-        <audio 
-            ref={audioRef} 
+
+        <audio
+            ref={audioRef}
             crossOrigin="anonymous"
             onTimeUpdate={() => setCurrentTime(audioRef.current?.currentTime || 0)}
             onLoadedMetadata={() => setDuration(audioRef.current?.duration || 0)}
             onEnded={() => setIsPlaying(false)}
         />
 
-        <div className="max-w-5xl mx-auto relative z-10">
-          
+        <div className="carbon-container relative z-10 py-10 md:py-12">
+
           {/* ─── Header ─── */}
           <ScrollReveal>
-            <div className="text-center mb-12">
-              <div className="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-arclogi-primary/5 border border-arclogi-primary/10 mb-6">
+            <div className="mb-8 grid gap-6 border-b border-[#e0e0e0] pb-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+              <div>
+              <div className="mb-4 inline-flex items-center gap-2 border border-[#c6c6c6] bg-[#f4f4f4] px-3 py-2">
                 <Sparkles className="h-4 w-4 text-arclogi-primary" />
-                <span className="text-[10px] font-bold uppercase tracking-widest text-arclogi-primary">Gunj Workspace</span>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.32px] text-arclogi-primary">Gunj Workspace</span>
               </div>
-              <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-gray-900 mb-4">
+              <h1 className="carbon-heading text-4xl md:text-5xl">
                 {activeTab === 'asr' ? 'Speech to Text' : 'Text to Speech'}
               </h1>
-              <p className="text-slate-500 font-medium max-w-lg mx-auto leading-relaxed">
-                {activeTab === 'asr' 
+              <p className="carbon-body mt-4 max-w-2xl">
+                {activeTab === 'asr'
                   ? 'Upload or record Nepali audio and get accurate transcription powered by our neural ASR engine.'
                   : 'Convert Nepali text into natural, human-like speech with our neural TTS engine.'
                 }
               </p>
-            </div>
-          </ScrollReveal>
+              </div>
 
-          {/* ─── Tab Switcher ─── */}
-          <ScrollReveal delay={0.1}>
-            <div className="flex justify-center mb-12">
-              <div className="inline-flex p-1.5 bg-white border border-slate-200 rounded-full shadow-sm">
-                <button 
+              <div className="grid w-full grid-cols-2 border border-[#c6c6c6] bg-[#f4f4f4] sm:w-auto">
+                <button
                   onClick={() => { setActiveTab('asr'); setResult(null); setError(null); }}
                   className={clsx(
-                    "px-8 py-3 rounded-full text-sm font-bold transition-all flex items-center space-x-2",
-                    activeTab === 'asr' ? "bg-arclogi-primary text-white shadow-md" : "text-slate-500 hover:text-gray-900"
+                    "flex min-h-12 items-center justify-center gap-2 border-r border-[#c6c6c6] px-5 text-sm font-semibold transition-colors",
+                    activeTab === 'asr' ? "bg-arclogi-primary text-white" : "bg-[#f4f4f4] text-[#525252] hover:bg-[#e0e0e0] hover:text-[#161616]"
                   )}
                 >
                   <Mic className="h-4 w-4" />
                   <span>Speech to Text</span>
                 </button>
-                <button 
+                <button
                   onClick={() => { setActiveTab('tts'); setResult(null); setError(null); }}
                   className={clsx(
-                    "px-8 py-3 rounded-full text-sm font-bold transition-all flex items-center space-x-2",
-                    activeTab === 'tts' ? "bg-arclogi-primary text-white shadow-md" : "text-slate-500 hover:text-gray-900"
+                    "flex min-h-12 items-center justify-center gap-2 px-5 text-sm font-semibold transition-colors",
+                    activeTab === 'tts' ? "bg-arclogi-primary text-white" : "bg-[#f4f4f4] text-[#525252] hover:bg-[#e0e0e0] hover:text-[#161616]"
                   )}
                 >
                   <Volume2 className="h-4 w-4" />
@@ -628,35 +624,35 @@ const Dashboard = () => {
                   </div>
 
                   {/* Step 1: Upload / Record */}
-                  <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm p-6 md:p-8 mb-6">
+                  <div className="carbon-card mb-6 p-6 md:p-8">
                     <div className="flex items-center space-x-3 mb-6">
-                      <div className="w-8 h-8 rounded-full bg-arclogi-primary flex items-center justify-center text-white text-xs font-black">1</div>
-                      <h2 className="text-lg font-bold text-gray-900">Upload or Record Audio</h2>
+                      <div className="flex h-8 w-8 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">1</div>
+                      <h2 className="text-lg font-semibold text-[#161616]">Upload or Record Audio</h2>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {/* File Upload */}
                       <div className={clsx("relative", isLoading && "opacity-50 pointer-events-none")}>
                         <input type="file" accept="audio/*" onChange={handleFileChange} className="hidden" id="audio-upload" disabled={isLoading} />
-                        <label htmlFor="audio-upload" className="relative flex flex-col h-44 items-center justify-center border-2 border-dashed border-slate-200 rounded-2xl p-6 cursor-pointer overflow-hidden transition-all hover:bg-slate-50 hover:border-arclogi-primary/30 group">
+                        <label htmlFor="audio-upload" className="relative flex flex-col h-44 items-center justify-center border-2 border-dashed border-[#c6c6c6] rounded-2xl p-6 cursor-pointer overflow-hidden transition-all hover:bg-[#f4f4f4] hover:border-arclogi-primary/30 group">
 
                           <div className="relative z-10 text-center">
                             <div className="bg-arclogi-primary/10 p-3.5 rounded-xl inline-block mb-3 group-hover:bg-arclogi-primary/20 transition-colors">
                               <Upload className="h-6 w-6 text-arclogi-primary" />
                             </div>
-                            <h3 className="text-base font-bold mb-1 text-gray-900">{file && !isRecording ? file.name : "Choose audio file"}</h3>
-                            <p className="text-slate-400 font-medium text-xs">WAV, MP3, FLAC supported</p>
+                            <h3 className="text-base font-semibold mb-1 text-[#161616]">{file && !isRecording ? file.name : "Choose audio file"}</h3>
+                            <p className="text-[#6f6f6f] font-medium text-xs">WAV, MP3, FLAC supported</p>
                           </div>
                         </label>
                       </div>
 
                       {/* Microphone */}
-                      <button 
+                      <button
                         onClick={isRecording ? stopRecording : startRecording}
                         disabled={isLoading}
                         className={clsx(
                           "relative flex flex-col h-44 w-full items-center justify-center border-2 border-dashed rounded-2xl p-6 transition-all overflow-hidden group",
-                          isRecording ? "border-red-400 bg-red-50/30" : "border-slate-200 hover:bg-slate-50 hover:border-arclogi-primary/30",
+                          isRecording ? "border-red-400 bg-red-50/30" : "border-[#c6c6c6] hover:bg-[#f4f4f4] hover:border-arclogi-primary/30",
                           isLoading && "opacity-50 pointer-events-none cursor-not-allowed"
                         )}
                       >
@@ -670,10 +666,10 @@ const Dashboard = () => {
                           )}>
                             {isRecording ? <Square className="h-6 w-6 fill-current" /> : <Mic className="h-6 w-6" />}
                           </div>
-                          <h3 className={clsx("text-base font-bold mb-1", isRecording ? "text-red-600" : "text-gray-900")}>
+                          <h3 className={clsx("text-base font-semibold mb-1", isRecording ? "text-red-600" : "text-[#161616]")}>
                             {isRecording ? "Listening... Click to stop" : "Record from microphone"}
                           </h3>
-                          <p className="text-slate-400 font-medium text-xs">Real-time 16kHz capture</p>
+                          <p className="text-[#6f6f6f] font-medium text-xs">Real-time 16kHz capture</p>
                         </div>
                       </button>
                     </div>
@@ -685,12 +681,12 @@ const Dashboard = () => {
                         {isLoading && processingFileName && (
                           <div className="flex items-center space-x-3 p-4 bg-arclogi-primary/5 border border-arclogi-primary/10 rounded-2xl">
                             <div className="relative flex-shrink-0">
-                              <div className="w-3 h-3 rounded-full bg-arclogi-primary animate-pulse" />
-                              <div className="absolute inset-0 w-3 h-3 rounded-full bg-arclogi-primary animate-ping opacity-30" />
+                              <div className="h-3 w-3 bg-arclogi-primary animate-pulse" />
+                              <div className="absolute inset-0 h-3 w-3 bg-arclogi-primary animate-ping opacity-30" />
                             </div>
                             <div className="flex-1 min-w-0">
-                              <p className="text-[10px] font-bold text-arclogi-primary uppercase tracking-widest">Currently Processing</p>
-                              <p className="text-sm font-bold text-gray-900 truncate">{processingFileName}</p>
+                              <p className="text-[10px] font-semibold text-arclogi-primary uppercase tracking-widest">Currently Processing</p>
+                              <p className="text-sm font-semibold text-[#161616] truncate">{processingFileName}</p>
                             </div>
                             <Loader2 className="h-4 w-4 text-arclogi-primary animate-spin flex-shrink-0" />
                           </div>
@@ -699,19 +695,19 @@ const Dashboard = () => {
                         {/* Queue */}
                         {audioQueue.length > 0 && (
                           <div className="space-y-2">
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-1">Queue — {audioQueue.length} pending</p>
+                            <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest px-1">Queue — {audioQueue.length} pending</p>
                             {audioQueue.map((item, idx) => (
-                              <div key={item.id} className="flex items-center space-x-3 p-3 bg-slate-50 border border-slate-100 rounded-xl">
-                                <div className="w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center text-[9px] font-black text-slate-500 flex-shrink-0">
+                              <div key={item.id} className="flex items-center space-x-3 p-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl">
+                                <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center bg-[#e0e0e0] text-[9px] font-semibold text-[#525252]">
                                   {idx + 1}
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                  <p className="text-xs font-bold text-gray-700 truncate">{item.name}</p>
-                                  <p className="text-[9px] text-slate-400 font-medium">Waiting in queue</p>
+                                  <p className="text-xs font-semibold text-[#525252] truncate">{item.name}</p>
+                                  <p className="text-[9px] text-[#6f6f6f] font-medium">Waiting in queue</p>
                                 </div>
                                 <button
                                   onClick={() => setAudioQueue(prev => prev.filter(q => q.id !== item.id))}
-                                  className="p-1.5 text-slate-300 hover:text-red-500 transition-colors flex-shrink-0"
+                                  className="p-1.5 text-[#8d8d8d] hover:text-red-500 transition-colors flex-shrink-0"
                                   title="Remove from queue"
                                 >
                                   <X className="h-3.5 w-3.5" />
@@ -726,7 +722,7 @@ const Dashboard = () => {
 
                   {/* Error */}
                   {error && (
-                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-4 rounded-2xl bg-red-50 border border-red-100 text-red-600 flex items-center font-bold text-sm mb-6">
+                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-4 rounded-2xl bg-red-50 border border-red-100 text-red-600 flex items-center font-semibold text-sm mb-6">
                       <AlertCircle className="h-5 w-5 mr-3 flex-shrink-0" />
                       {error}
                     </motion.div>
@@ -734,24 +730,24 @@ const Dashboard = () => {
 
                   {/* Step 2: Preview & Transcribe */}
                   {file && !isRecording && (
-                    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-[2rem] border border-slate-200 shadow-sm p-6 md:p-8 mb-6">
+                    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="carbon-card mb-6 p-6 md:p-8">
                       <div className="flex items-center space-x-3 mb-6">
-                        <div className="w-8 h-8 rounded-full bg-arclogi-primary flex items-center justify-center text-white text-xs font-black">2</div>
-                        <h2 className="text-lg font-bold text-gray-900">Preview & Transcribe</h2>
+                        <div className="flex h-8 w-8 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">2</div>
+                        <h2 className="text-lg font-semibold text-[#161616]">Preview & Transcribe</h2>
                       </div>
 
-                      <div className="bg-slate-50 rounded-xl p-4 mb-6 border border-slate-100">
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Audio Preview</p>
+                      <div className="bg-[#f4f4f4] rounded-xl p-4 mb-6 border border-[#e0e0e0]">
+                        <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mb-2">Audio Preview</p>
                         <audio src={URL.createObjectURL(file)} controls className="w-full outline-none h-10" />
                       </div>
 
                       <div className="flex justify-center">
-                        <MagneticButton 
-                          onClick={() => handleTranscribe()} 
+                        <MagneticButton
+                          onClick={() => handleTranscribe()}
                           disabled={isLoading}
                           className={clsx(
-                            "px-10 py-4 rounded-full font-bold text-sm transition-all shadow-lg flex items-center justify-center",
-                            isLoading ? "bg-slate-200 text-slate-400 cursor-wait" : "bg-arclogi-primary text-white hover:shadow-xl hover:shadow-arclogi-primary/20 cursor-pointer"
+                            "carbon-button min-w-56 justify-center",
+                            isLoading ? "bg-[#c6c6c6] text-[#525252] cursor-wait" : "cursor-pointer"
                           )}
                         >
                           {isLoading ? (
@@ -766,35 +762,35 @@ const Dashboard = () => {
 
                   {/* Step 3: Result */}
                   {result && (
-                    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-[2rem] border border-slate-200 shadow-sm p-6 md:p-8">
+                    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="carbon-card p-6 md:p-8">
                       <div className="flex items-center justify-between mb-6">
                         <div className="flex items-center space-x-3">
-                          <div className="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-white text-xs font-black">
+                          <div className="flex h-8 w-8 items-center justify-center bg-[#24a148] text-xs font-semibold text-white">
                             <Check className="h-4 w-4" />
                           </div>
-                          <h2 className="text-lg font-bold text-gray-900">Transcription Result</h2>
+                          <h2 className="text-lg font-semibold text-[#161616]">Transcription Result</h2>
                         </div>
                         <div className="flex items-center space-x-3">
-                          <button 
+                          <button
                             onClick={copyToClipboard}
-                            className="flex items-center space-x-1.5 text-xs font-bold text-arclogi-primary hover:opacity-70 transition-opacity px-3 py-1.5 rounded-full bg-arclogi-primary/5"
+                            className="flex items-center space-x-1.5 text-xs font-semibold text-arclogi-primary hover:opacity-70 transition-opacity px-3 py-1.5 rounded-full bg-arclogi-primary/5"
                           >
                             {isCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                             <span>{isCopied ? "Copied!" : "Copy"}</span>
                           </button>
-                          <span className="text-[10px] font-bold text-arclogi-primary bg-arclogi-primary/5 px-3 py-1.5 rounded-full">{result.latency_ms}ms</span>
+                          <span className="text-[10px] font-semibold text-arclogi-primary bg-arclogi-primary/5 px-3 py-1.5 rounded-full">{result.latency_ms}ms</span>
                         </div>
                       </div>
-                      <div className="bg-slate-50 rounded-xl p-6 border border-slate-100">
-                        <p className="text-xl font-bold text-gray-800 leading-relaxed text-left">{result.transcription}</p>
+                      <div className="bg-[#f4f4f4] rounded-xl p-6 border border-[#e0e0e0]">
+                        <p className="text-xl font-semibold text-[#161616] leading-relaxed text-left">{result.transcription}</p>
                       </div>
                       {result.confidence && (
                         <div className="mt-4 flex items-center space-x-3">
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Confidence</span>
-                          <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                          <span className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Confidence</span>
+                          <div className="flex-1 h-2 bg-[#e0e0e0] rounded-full overflow-hidden">
                             <motion.div initial={{ width: 0 }} animate={{ width: `${result.confidence * 100}%` }} className="h-full bg-arclogi-primary rounded-full" />
                           </div>
-                          <span className="text-xs font-bold text-arclogi-primary">{(result.confidence * 100).toFixed(1)}%</span>
+                          <span className="text-xs font-semibold text-arclogi-primary">{(result.confidence * 100).toFixed(1)}%</span>
                         </div>
                       )}
                     </motion.div>
@@ -817,11 +813,11 @@ const Dashboard = () => {
                   </div>
 
                   {/* Step 1: Voice Selection */}
-                  <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm p-6 md:p-8 mb-6">
+                  <div className="carbon-card mb-6 p-6 md:p-8">
                     <div className="flex items-center space-x-3 mb-6">
-                      <div className="w-8 h-8 rounded-full bg-arclogi-primary flex items-center justify-center text-white text-xs font-black">1</div>
-                      <h2 className="text-lg font-bold text-gray-900">Select Voice Profile</h2>
-                      <span className="text-[10px] font-bold text-arclogi-primary bg-arclogi-primary/5 px-3 py-1 rounded-full uppercase tracking-widest">Premium AI</span>
+                      <div className="flex h-8 w-8 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">1</div>
+                      <h2 className="text-lg font-semibold text-[#161616]">Select Voice Profile</h2>
+                      <span className="text-[10px] font-semibold text-arclogi-primary bg-arclogi-primary/5 px-3 py-1 rounded-full uppercase tracking-widest">Premium AI</span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -847,27 +843,27 @@ const Dashboard = () => {
                   </div>
 
                   {/* Step 2: Text Input */}
-                  <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm p-6 md:p-8 mb-6">
+                  <div className="carbon-card mb-6 p-6 md:p-8">
                     <div className="flex items-center space-x-3 mb-6">
-                      <div className="w-8 h-8 rounded-full bg-arclogi-primary flex items-center justify-center text-white text-xs font-black">2</div>
-                      <h2 className="text-lg font-bold text-gray-900">Enter Nepali Text</h2>
+                      <div className="flex h-8 w-8 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">2</div>
+                      <h2 className="text-lg font-semibold text-[#161616]">Enter Nepali Text</h2>
                     </div>
 
-                    <textarea 
-                      value={ttsText} 
-                      onChange={(e) => setTtsText(e.target.value)} 
-                      className="w-full h-36 bg-slate-50 border border-slate-200 rounded-xl p-5 text-base font-medium text-gray-800 focus:outline-none focus:border-arclogi-primary/40 focus:ring-2 focus:ring-arclogi-primary/10 transition-all resize-none" 
-                      placeholder="Type or paste Nepali text here..." 
+                    <textarea
+                      value={ttsText}
+                      onChange={(e) => setTtsText(e.target.value)}
+                      className="w-full h-36 bg-[#f4f4f4] border border-[#c6c6c6] rounded-xl p-5 text-base font-medium text-[#161616] focus:outline-none focus:border-arclogi-primary/40 focus:ring-2 focus:ring-arclogi-primary/10 transition-all resize-none"
+                      placeholder="Type or paste Nepali text here..."
                     />
 
                     <div className="flex items-center justify-between mt-4">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{ttsText.length} characters</span>
+                      <span className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest">{ttsText.length} characters</span>
                       <MagneticButton
                         onClick={handleSynthesize}
                         disabled={!ttsText || isLoading}
                         className={clsx(
-                          "px-10 py-3.5 rounded-full font-bold text-sm transition-all shadow-lg flex items-center",
-                          isLoading ? "bg-slate-200 text-slate-400 cursor-wait" : "bg-arclogi-primary text-white hover:shadow-xl hover:shadow-arclogi-primary/20 cursor-pointer"
+                          "carbon-button min-w-56 justify-center",
+                          (!ttsText || isLoading) ? "bg-[#c6c6c6] text-[#525252] cursor-wait" : "cursor-pointer"
                         )}
                       >
                         {isLoading ? (
@@ -881,7 +877,7 @@ const Dashboard = () => {
 
                   {/* Error display */}
                   {error && (
-                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-4 rounded-2xl bg-red-50 border border-red-100 text-red-600 flex items-center font-bold text-sm mt-6 mb-6">
+                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-4 rounded-2xl bg-red-50 border border-red-100 text-red-600 flex items-center font-semibold text-sm mt-6 mb-6">
                       <AlertCircle className="h-5 w-5 mr-3 flex-shrink-0" />
                       {error}
                     </motion.div>
@@ -889,25 +885,25 @@ const Dashboard = () => {
 
                   {/* Step 3: Audio Result */}
                   {result && result.audioBlob && (
-                    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-[2rem] border border-slate-200 shadow-sm overflow-hidden mt-6">
+                    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="carbon-card mt-6 overflow-hidden">
                       <div className="p-6 md:p-8">
                         <div className="flex items-center justify-between mb-6">
                           <div className="flex items-center space-x-3">
-                            <div className="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-white text-xs font-black">
+                            <div className="flex h-8 w-8 items-center justify-center bg-[#24a148] text-xs font-semibold text-white">
                               <Check className="h-4 w-4" />
                             </div>
-                            <h2 className="text-lg font-bold text-gray-900">Generated Audio</h2>
+                            <h2 className="text-lg font-semibold text-[#161616]">Generated Audio</h2>
                           </div>
                           <div className="flex items-center space-x-3">
-                            <span className="text-[10px] font-bold text-arclogi-primary bg-arclogi-primary/5 px-3 py-1.5 rounded-full">{result.latency_ms}ms</span>
+                            <span className="text-[10px] font-semibold text-arclogi-primary bg-arclogi-primary/5 px-3 py-1.5 rounded-full">{result.latency_ms}ms</span>
                           </div>
                         </div>
 
                         {/* Audio Player */}
-                        <div className="bg-slate-900 rounded-2xl p-6 text-white">
+                        <div className="bg-[#161616] rounded-2xl p-6 text-white">
                           <div className="flex items-center space-x-2 mb-4">
                             <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Neural Stream Ready</span>
+                            <span className="text-[10px] font-semibold uppercase tracking-widest text-[#6f6f6f]">Neural Stream Ready</span>
                           </div>
 
                           {/* Dedicated Waveform Visualization Area (Fixed Overlap) */}
@@ -915,13 +911,13 @@ const Dashboard = () => {
                             {frequencyBars.map((height, i) => (
                               <motion.div
                                 key={i}
-                                className="flex-1 bg-gradient-to-t from-arclogi-primary via-arclogi-accent to-white rounded-full"
-                                animate={{ 
+                                className="flex-1 bg-arclogi-primary rounded-full"
+                                animate={{
                                   height: `${Math.min(100, Math.max(8, height))}%`,
                                   opacity: 0.3 + (height / 100) * 0.7
                                 }}
                                 transition={{ type: "spring", stiffness: 350, damping: 25 }}
-                                style={{ 
+                                style={{
                                     originY: 0.5,
                                     boxShadow: height > 35 ? `0 0 20px rgba(8, 145, 178, ${height/250})` : 'none'
                                 }}
@@ -930,12 +926,12 @@ const Dashboard = () => {
                           </div>
 
                           <div className="flex items-center space-x-5">
-                            <button onClick={togglePlayPause} className="p-4 bg-white text-slate-900 rounded-full hover:scale-110 active:scale-95 transition-all shadow-xl flex-shrink-0">
+                            <button onClick={togglePlayPause} className="p-4 bg-white text-[#161616] rounded-full hover:scale-110 active:scale-95 transition-all shadow-xl flex-shrink-0">
                               {isPlaying ? <Pause className="h-6 w-6 fill-current" /> : <Play className="h-6 w-6 fill-current" />}
                             </button>
-                            
+
                             <div className="flex-grow space-y-2">
-                              <div className="flex justify-between text-[11px] font-black text-slate-400 tabular-nums">
+                              <div className="flex justify-between text-[11px] font-semibold text-[#6f6f6f] tabular-nums">
                                 <span className={isPlaying ? "text-arclogi-primary" : ""}>{formatTime(currentTime)}</span>
                                 <span>{formatTime(duration)}</span>
                               </div>
@@ -965,11 +961,11 @@ const Dashboard = () => {
                 { icon: <Zap className="h-5 w-5 text-arclogi-primary" />, title: 'Low Latency', desc: 'Real-time Processing' },
                 { icon: <Waves className="h-5 w-5 text-arclogi-primary" />, title: '16kHz Audio', desc: 'Studio Quality Input' },
               ].map((info, i) => (
-                <div key={i} className="flex items-center space-x-4 p-5 bg-white border border-slate-200 rounded-2xl shadow-sm">
+                <div key={i} className="flex items-center space-x-4 border border-[#c6c6c6] bg-white p-5">
                   <div className="p-2.5 bg-arclogi-primary/5 rounded-xl">{info.icon}</div>
                   <div>
-                    <p className="text-sm font-bold text-gray-900">{info.title}</p>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{info.desc}</p>
+                    <p className="text-sm font-semibold text-[#161616]">{info.title}</p>
+                    <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest">{info.desc}</p>
                   </div>
                 </div>
               ))}
