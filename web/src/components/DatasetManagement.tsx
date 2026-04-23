@@ -78,40 +78,40 @@ export const DatasetManagement = ({ datasets, onRefresh }: { datasets: Dataset[]
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-left">
-            <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 shadow-sm text-left lg:col-span-1">
-                <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center">
+            <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-8 shadow-sm text-left lg:col-span-1">
+                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] mb-6 flex items-center">
                     <UploadCloud className="h-4 w-4 mr-2" /> Ingest Dataset
                 </h3>
                 <form onSubmit={handleUpload} className="space-y-4">
                     <div>
-                        <label className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Dataset Identity (Name)</label>
+                        <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Dataset Identity (Name)</label>
                         <input
                             type="text"
                             required
                             value={name}
                             onChange={e => setName(e.target.value)}
                             placeholder="e.g. Nepali_Common_Voice_V2"
-                            className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-xs font-bold focus:outline-none focus:border-arclogi-primary"
+                            className="w-full px-4 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-xs font-semibold focus:outline-none focus:border-arclogi-primary"
                         />
                     </div>
                     <div>
-                        <label className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Description</label>
+                        <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Description</label>
                         <input
                             type="text"
                             value={description}
                             onChange={e => setDescription(e.target.value)}
                             placeholder="Optional context..."
-                            className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-xs font-bold focus:outline-none focus:border-arclogi-primary"
+                            className="w-full px-4 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-xs font-semibold focus:outline-none focus:border-arclogi-primary"
                         />
                     </div>
                     <div>
-                        <label className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Payload (ZIP Archive)</label>
+                        <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Payload (ZIP Archive)</label>
                         <input
                             type="file"
                             accept=".zip"
                             required
                             onChange={e => setFile(e.target.files?.[0] || null)}
-                            className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-xs font-bold focus:outline-none file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-[10px] file:font-black file:uppercase file:bg-arclogi-primary file:text-white"
+                            className="w-full px-4 py-2 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-xs font-semibold focus:outline-none file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:uppercase file:bg-arclogi-primary file:text-white"
                         />
                     </div>
 
@@ -119,8 +119,8 @@ export const DatasetManagement = ({ datasets, onRefresh }: { datasets: Dataset[]
                         type="submit"
                         disabled={uploading || !file || !name}
                         className={clsx(
-                            "w-full py-4 text-white rounded-xl font-black uppercase tracking-widest text-xs transition-all shadow-lg mt-4",
-                            uploading ? "bg-slate-400 cursor-not-allowed" : "bg-arclogi-primary hover:bg-cyan-600 shadow-arclogi-primary/30"
+                            "w-full py-4 text-white rounded-xl font-semibold uppercase tracking-widest text-xs transition-all shadow-lg mt-4",
+                            uploading ? "bg-[#8d8d8d] cursor-not-allowed" : "bg-arclogi-primary hover:bg-[#0353e9] shadow-arclogi-primary/30"
                         )}
                     >
                         {uploading ? "Extracting..." : "Transmit Payload"}
@@ -129,54 +129,54 @@ export const DatasetManagement = ({ datasets, onRefresh }: { datasets: Dataset[]
                     {uploadStatus === 'success' && (
                         <div className="flex items-center space-x-2 text-green-600 bg-green-50 p-3 rounded-xl mt-4">
                             <CheckCircle2 className="h-4 w-4" />
-                            <span className="text-[10px] font-black uppercase tracking-widest">{statusMessage}</span>
+                            <span className="text-[10px] font-semibold uppercase tracking-widest">{statusMessage}</span>
                         </div>
                     )}
                     {uploadStatus === 'error' && (
                         <div className="flex items-center space-x-2 text-red-600 bg-red-50 p-3 rounded-xl mt-4">
                             <AlertCircle className="h-4 w-4" />
-                            <span className="text-[10px] font-black uppercase tracking-widest">{statusMessage}</span>
+                            <span className="text-[10px] font-semibold uppercase tracking-widest">{statusMessage}</span>
                         </div>
                     )}
                 </form>
             </div>
 
-            <div className="lg:col-span-2 bg-white border border-slate-100 rounded-[2.5rem] p-8 shadow-sm text-left">
+            <div className="lg:col-span-2 bg-white border border-[#e0e0e0] rounded-[2.5rem] p-8 shadow-sm text-left">
                 <div className="flex justify-between items-center mb-6">
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 flex items-center">
+                    <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] flex items-center">
                         <Database className="h-4 w-4 mr-2" /> Dataset Registry
                     </h3>
-                    <button onClick={onRefresh} className="p-2 text-slate-300 hover:text-arclogi-primary transition-colors">
+                    <button onClick={onRefresh} className="p-2 text-[#8d8d8d] hover:text-arclogi-primary transition-colors">
                         <RefreshCw className="h-4 w-4" />
                     </button>
                 </div>
                 <div className="space-y-3 max-h-[500px] overflow-y-auto custom-scrollbar pr-2">
                     {datasets.length > 0 ? datasets.map((d, i) => (
-                        <div key={i} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100 group">
+                        <div key={i} className="flex items-center justify-between p-4 bg-[#f4f4f4] rounded-2xl border border-[#e0e0e0] group">
                             <div className="flex items-center space-x-4">
-                                <div className="p-3 bg-white rounded-xl shadow-sm border border-slate-100 text-arclogi-primary">
+                                <div className="p-3 bg-white rounded-xl shadow-sm border border-[#e0e0e0] text-arclogi-primary">
                                     <Archive className="h-5 w-5" />
                                 </div>
                                 <div>
-                                    <h4 className="font-black text-sm uppercase text-gray-900">{d.name}</h4>
-                                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">
+                                    <h4 className="font-semibold text-sm uppercase text-[#161616]">{d.name}</h4>
+                                    <p className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest mt-1">
                                         {d.sample_count} Samples • {(d.size_bytes / (1024 * 1024)).toFixed(2)} MB
                                     </p>
-                                    <p className="text-[9px] font-medium text-slate-400 mt-1 truncate max-w-xs">{d.path}</p>
+                                    <p className="text-[9px] font-medium text-[#6f6f6f] mt-1 truncate max-w-xs">{d.path}</p>
                                 </div>
                             </div>
                             <div className="flex items-center space-x-2">
-                                <span className="px-2 py-1 bg-cyan-50 text-cyan-600 rounded-lg text-[9px] font-black uppercase">{d.format}</span>
+                                <span className="px-2 py-1 bg-[#edf5ff] text-arclogi-primary rounded-lg text-[9px] font-semibold uppercase">{d.format}</span>
                                 <button 
                                     onClick={() => handleDelete(d.id)}
-                                    className="p-2 text-slate-300 hover:text-red-500 transition-colors"
+                                    className="p-2 text-[#8d8d8d] hover:text-red-500 transition-colors"
                                 >
                                     <Trash2 className="h-4 w-4" />
                                 </button>
                             </div>
                         </div>
                     )) : (
-                        <div className="h-40 flex items-center justify-center text-slate-400 font-bold uppercase tracking-widest text-xs italic border-2 border-dashed border-slate-100 rounded-[2rem]">
+                        <div className="h-40 flex items-center justify-center text-[#6f6f6f] font-semibold uppercase tracking-widest text-xs border-2 border-dashed border-[#e0e0e0] rounded-[2rem]">
                             No datasets in registry.
                         </div>
                     )}

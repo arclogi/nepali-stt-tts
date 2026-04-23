@@ -2,57 +2,62 @@
 import { motion, useMotionValue, useSpring } from 'framer-motion';
 import React, { useRef } from 'react';
 
-// Optimized Noise for Light Theme - very subtle grain
+const seededUnit = (seed: number) => {
+  const value = Math.sin(seed * 12.9898) * 43758.5453;
+  return value - Math.floor(value);
+};
+
+const NODE_FIELD_POINTS = Array.from({ length: 15 }, (_, i) => ({
+  id: i,
+  x: seededUnit(i + 1) * 100,
+  y: seededUnit(i + 21) * 100,
+  size: seededUnit(i + 41) * 2 + 1,
+  duration: 3 + seededUnit(i + 61) * 2,
+}));
+
+const AUDIO_PARTICLES = Array.from({ length: 20 }, (_, i) => ({
+  id: i,
+  initialX: seededUnit(i + 101) * 100,
+  durationY: 15 + seededUnit(i + 121) * 10,
+  speakX1: seededUnit(i + 141) * 100,
+  speakX2: seededUnit(i + 161) * 100 + (seededUnit(i + 181) - 0.5) * 5,
+}));
+
+// Very subtle Carbon-friendly texture. It keeps the UI from feeling sterile
+// without turning the product into a decorative sci-fi surface.
 export const NoiseTexture = () => (
-  <div className="fixed inset-0 z-[100] pointer-events-none opacity-[0.01] mix-blend-multiply select-none pointer-events-none" 
-       style={{ backgroundImage: `url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAADRJREFUeNo1y8ENADAIAzHu/f+ZRyS6fBAnAnAnAnAnAnAnAnAnAnAnAnAnAnAnAnAnAnAnAnP3wBC8S336YAAAAASUVORK5CYII=")` }}>
+  <div className="fixed inset-0 z-[100] pointer-events-none opacity-[0.015] mix-blend-multiply select-none"
+       style={{
+         backgroundImage: 'repeating-linear-gradient(0deg, rgba(22, 22, 22, 0.45) 0 1px, transparent 1px 2px)',
+       }}>
   </div>
 );
 
-// Soft Neural Grid for Light Theme
+// Flat technical grid for the IBM Carbon-inspired theme.
 export const NeuralGrid = ({ isProcessing = false }: { isProcessing?: boolean }) => {
   return (
-    <div className="fixed inset-0 -z-20 overflow-hidden pointer-events-none transform-gpu">
-      <div 
-        className={`absolute inset-0 transition-opacity duration-1000 ${isProcessing ? 'opacity-[0.6]' : 'opacity-[0.4]'}`}
-        style={{ 
-            backgroundImage: `radial-gradient(circle at 2px 2px, rgba(0, 229, 255, 0.1) 1.5px, transparent 0)`,
-            backgroundSize: '48px 48px'
-         }} 
+    <div className="fixed inset-0 -z-20 overflow-hidden pointer-events-none">
+      <div
+        className={`absolute inset-0 carbon-grid-bg transition-opacity duration-500 ${isProcessing ? 'opacity-100' : 'opacity-60'}`}
+        style={{
+          maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.45), transparent 70%)',
+          WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.45), transparent 70%)'
+         }}
       />
     </div>
   );
 };
 
-// Gentle light-themed Orbs
-export const FloatingOrbs = () => (
-    <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden transform-gpu">
-        <motion.div 
-            animate={{ x: [0, 30, 0], y: [0, -20, 0], scale: [1, 1.1, 1] }}
-            transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
-            className="absolute top-[5%] left-[5%] w-[600px] h-[600px] bg-arclogi-primary/[0.03] rounded-full blur-[120px] transform-gpu"
-        />
-        <motion.div 
-            animate={{ x: [0, -20, 0], y: [0, 30, 0], scale: [1, 1.15, 1] }}
-            transition={{ duration: 35, repeat: Infinity, ease: "linear", delay: 2 }}
-            className="absolute bottom-[5%] right-[5%] w-[700px] h-[700px] bg-arclogi-secondary/[0.03] rounded-full blur-[140px] transform-gpu"
-        />
-    </div>
-);
+// Kept for compatibility with existing pages. Carbon avoids decorative glow orbs.
+export const FloatingOrbs = () => null;
 
 // Faint Neural Node Field: Small glowing dots with thin connecting lines
 export const NeuralNodeField = () => {
-  const nodes = React.useMemo(() => Array.from({ length: 15 }, (_, i) => ({
-    id: i,
-    x: Math.random() * 100,
-    y: Math.random() * 100,
-    size: Math.random() * 2 + 1,
-    duration: 3 + Math.random() * 2
-  })), []);
+  const nodes = NODE_FIELD_POINTS;
 
   return (
-    <div className="fixed inset-0 -z-15 pointer-events-none opacity-[0.15]">
-      <svg className="w-full h-full text-arclogi-primary/20">
+    <div className="fixed inset-0 -z-15 pointer-events-none opacity-[0.08]">
+      <svg className="w-full h-full text-[#161616]">
         {nodes.map((node, i) => (
           <React.Fragment key={node.id}>
             {nodes.slice(i + 1, i + 4).map((target, j) => (
@@ -74,7 +79,6 @@ export const NeuralNodeField = () => {
               cy={`${node.y}%`}
               r={node.size}
               fill="currentColor"
-              className="text-arclogi-secondary"
               animate={{ opacity: [0.2, 0.6, 0.2], scale: [1, 1.2, 1] }}
               transition={{ duration: node.duration, repeat: Infinity, delay: i * 0.1 }}
             />
@@ -87,20 +91,14 @@ export const NeuralNodeField = () => {
 
 // Ambient Audio Particle Drift: Floating particles that react to audio activity
 export const AudioParticles = ({ isUserSpeaking = false, isSystemSpeaking = false }: { isUserSpeaking?: boolean, isSystemSpeaking?: boolean }) => {
-  const particles = React.useMemo(() => Array.from({ length: 20 }, (_, i) => ({ 
-    id: i,
-    initialX: Math.random() * 100,
-    durationY: 15 + Math.random() * 10,
-    speakX1: Math.random() * 100,
-    speakX2: Math.random() * 100 + (Math.random() - 0.5) * 5
-  })), []);
+  const particles = AUDIO_PARTICLES;
 
   return (
     <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
       {particles.map((p) => (
         <motion.div
           key={p.id}
-          className="absolute w-1.5 h-1.5 bg-arclogi-primary/10 rounded-full blur-[1px]"
+          className="absolute w-1 h-1 bg-arclogi-primary/20"
           initial={{ x: `${p.initialX}%`, y: "110%" }}
           animate={{
             y: "-10%",
@@ -120,11 +118,11 @@ export const AudioParticles = ({ isUserSpeaking = false, isSystemSpeaking = fals
 
 // Neural Breathing Ripples: Faint expanding circles from center
 export const BreathingRipples = () => (
-  <div className="fixed inset-0 -z-20 flex items-center justify-center pointer-events-none opacity-[0.03]">
+  <div className="fixed inset-0 -z-20 flex items-center justify-center pointer-events-none opacity-[0.02]">
     {[...Array(3)].map((_, i) => (
       <motion.div
         key={i}
-        className="absolute rounded-full border border-arclogi-primary"
+        className="absolute border border-arclogi-primary"
         initial={{ width: 0, height: 0, opacity: 0.5 }}
         animate={{ width: "100vmax", height: "100vmax", opacity: 0 }}
         transition={{ duration: 8, repeat: Infinity, delay: i * 2.5, ease: "easeOut" }}
@@ -135,7 +133,7 @@ export const BreathingRipples = () => (
 
 // Nepali Identity Background: Subtle mountain silhouette
 export const NepaliIdentity = () => (
-  <div className="fixed bottom-0 left-0 w-full -z-25 pointer-events-none opacity-[0.02] select-none translate-y-4">
+  <div className="fixed bottom-0 left-0 w-full -z-25 pointer-events-none opacity-[0.018] select-none translate-y-4">
     <svg viewBox="0 0 1440 320" xmlns="http://www.w3.org/2000/svg">
       <path
         fill="currentColor"
@@ -159,17 +157,29 @@ export const NepaliIdentity = () => (
 );
 
 // Scroll Reveal Wrapper for high-performance entrance animations
-export const ScrollReveal = ({ children, delay = 0, x = 0, y = 20 }: { children: React.ReactNode, delay?: number, x?: number, y?: number }) => (
+export const ScrollReveal = ({
+  children,
+  delay = 0,
+  x = 0,
+  y = 20,
+  className = '',
+}: {
+  children: React.ReactNode;
+  delay?: number;
+  x?: number;
+  y?: number;
+  className?: string;
+}) => (
   <motion.div
     initial={{ opacity: 0, x, y }}
     whileInView={{ opacity: 1, x: 0, y: 0 }}
     viewport={{ once: true, margin: "-50px" }}
-    transition={{ 
-      duration: 0.6, 
-      delay, 
+    transition={{
+      duration: 0.6,
+      delay,
       ease: [0.21, 0.47, 0.32, 0.98]
     }}
-    className="will-change-transform"
+    className={`will-change-transform ${className}`}
   >
     {children}
   </motion.div>
@@ -212,7 +222,7 @@ export const MagneticButton = ({ children, className, onClick, disabled, as = "b
       className={`relative group cursor-pointer transform-gpu ${className}`}
     >
       <div className="relative z-10">{children}</div>
-      <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity rounded-full pointer-events-none" />
+      <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
     </Component>
   );
 };
