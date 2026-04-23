@@ -90,11 +90,11 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
                 </button>
               </>
             ) : (
-              <div className="flex items-center">
-                <Link to="/signup" className="carbon-button-ghost h-14 min-h-14 px-4 text-[#78a9ff] hover:bg-[#262626] hover:text-white">
+              <div className="flex h-14 items-center border-l border-[#393939]">
+                <Link to="/signup" className="flex h-full items-center justify-center px-6 text-sm font-semibold text-[#78a9ff] transition-colors hover:bg-[#262626] hover:text-white">
                   Register
                 </Link>
-                <Link to="/login" className="carbon-button h-14 min-h-14 px-5">
+                <Link to="/login" className="flex h-full items-center justify-center border-l border-[#393939] bg-arclogi-primary px-6 text-sm font-semibold text-white transition-colors hover:bg-arclogi-primary/80">
                   Sign in
                 </Link>
               </div>
@@ -167,8 +167,8 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
       </main>
 
       {location.pathname !== '/admin' && (
-        <footer className="border-t border-[#e0e0e0] bg-[#f4f4f4] py-8">
-          <div className="carbon-container flex flex-col justify-between gap-6 md:flex-row md:items-center">
+        <footer className="border-t border-[#e0e0e0] bg-[#f4f4f4] py-4">
+          <div className="carbon-container flex flex-col justify-between gap-4 md:flex-row md:items-center">
             <p className="max-w-xl text-sm leading-6 text-[#525252]">
               Gunj is ArcLogi's Nepali speech intelligence platform for high-fidelity ASR, TTS, and model operations.
             </p>
