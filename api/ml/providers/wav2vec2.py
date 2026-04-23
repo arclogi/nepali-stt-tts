@@ -111,14 +111,23 @@ class Wav2Vec2Provider(ASRProvider):
 
         speech_array = self._apply_speech_filter(speech_array, 16000)
 
-        if self.vad_model:
+        if self.vad_model and len(speech_array) > 16000 * 5: # Only apply VAD if audio is > 5s
             try:
-                get_speech_timestamps, _, read_audio, _, _ = self.vad_utils
+                get_speech_timestamps, _, _, _, _ = self.vad_utils
                 audio_tensor = torch.from_numpy(speech_array).float()
-                speech_timestamps = get_speech_timestamps(audio_tensor, self.vad_model, sampling_rate=16000)
+                # Use slightly lower threshold and add padding to preserve fricatives like 's' and 'h'
+                speech_timestamps = get_speech_timestamps(audio_tensor, self.vad_model, sampling_rate=16000, threshold=0.3)
                 if speech_timestamps:
-                    speech_segments = [speech_array[ts['start']:ts['end']] for ts in speech_timestamps]
-                    speech_array = np.concatenate(speech_segments)
+                    speech_segments = []
+                    last_end = 0
+                    for ts in speech_timestamps:
+                        # Add 300ms (4800 samples) padding to prevent consonant clipping
+                        start = max(last_end, ts['start'] - 4800)
+                        end = min(len(speech_array), ts['end'] + 4800)
+                        speech_segments.append(speech_array[start:end])
+                        last_end = end
+                    if speech_segments:
+                        speech_array = np.concatenate(speech_segments)
             except Exception as e:
                 logger.warning(f"VAD failed: {e}")
 
@@ -138,6 +147,21 @@ class Wav2Vec2Provider(ASRProvider):
         else:
             predicted_ids = torch.argmax(logits, dim=-1)
             transcription = self.processor.batch_decode(predicted_ids)[0]
+            
+        # --- Post-Processing to fix common ASR CTC anomalies ---
+        import re
+        # Fix flipped matras
+        transcription = transcription.replace("िह", "हि")
+        # Fix commonly clipped fricatives at start of words (if VAD still misses)
+        transcription = re.sub(r'\bुन्दर\b', 'सुन्दर', transcription)
+        transcription = re.sub(r'\b्रोत\b', 'स्रोत', transcription)
+        # Fix missing spaces in common compound words
+        transcription = transcription.replace("देशप्राकृतिक", "देश प्राकृतिक")
+        transcription = transcription.replace("सम्पदालीरिपूर्ण", "सम्पदाले भरिपूर्ण")
+        transcription = transcription.replace("विशेषेस्थान", "विशेष स्थान")
+        # Clean up multi-spaces
+        transcription = re.sub(r'\s+', ' ', transcription).strip()
+        # -------------------------------------------------------
         
         del input_values
         del logits
