@@ -24,12 +24,18 @@ class Wav2Vec2Provider(ASRProvider):
         self.vad_model = None
         self.vad_utils = None
         self.device = None
+        self.postprocessor = None
 
     def load(self, config: Dict[str, Any]) -> None:
         self.device = config.get("device", torch.device("cpu"))
         model_path = config["model_path"]
         vocab_path = config.get("vocab_path", os.path.join(model_path, "vocab.json"))
-        lm_path = os.path.join(os.path.dirname(vocab_path), "..", "poem.arpa")
+        # Use the corpus-built LM (49K unigrams, 111K bigrams, 63K trigrams)
+        # Falls back to the old poem.arpa if nepali_lm.arpa doesn't exist yet
+        lm_dir = os.path.join(os.path.dirname(vocab_path), "..")
+        lm_path = os.path.join(lm_dir, "nepali_lm.arpa")
+        if not os.path.exists(lm_path):
+            lm_path = os.path.join(lm_dir, "poem.arpa")
 
         from asr.scripts.audio_processor import create_processor
         from transformers import Wav2Vec2ForCTC
@@ -80,16 +86,31 @@ class Wav2Vec2Provider(ASRProvider):
                 vocab = self.processor.tokenizer.get_vocab()
                 sorted_vocab = sorted(vocab.items(), key=lambda x: x[1])
                 labels = [x[0] for x in sorted_vocab]
+                # Tuned for the larger corpus LM:
+                #   alpha=0.5 (LM weight) — moderate trust in LM, don't override acoustics
+                #   beta=1.5  (word insertion bonus) — encourages word boundary insertion
                 self.decoder = build_ctcdecoder(
-                    labels=labels, kenlm_model_path=lm_path, alpha=0.7, beta=1.5
+                    labels=labels, kenlm_model_path=lm_path, alpha=0.5, beta=1.5
                 )
+                logger.info(f"Wav2Vec2Provider: LM decoder initialized from {os.path.basename(lm_path)}")
             except Exception as e:
                 logger.warning(f"Wav2Vec2Provider: LM decoder init failed: {e}")
+
+        # Initialize the Nepali post-processor with corpus word dictionary
+        try:
+            from asr.scripts.nepali_postprocessor import NepaliPostProcessor
+            wordlist_path = os.path.join(lm_dir, "nepali_lm_wordlist.txt")
+            self.postprocessor = NepaliPostProcessor(wordlist_path=wordlist_path)
+        except Exception as e:
+            logger.warning(f"Wav2Vec2Provider: Post-processor init failed (non-critical): {e}")
 
     def _apply_speech_filter(self, audio: np.ndarray, sr: int) -> np.ndarray:
         from scipy.signal import butter, lfilter
         nyq = 0.5 * sr
-        low = 300 / nyq
+        # Low cutoff at 80Hz (was 300Hz) — preserves male voice fundamentals
+        # and critical consonant energy in the 80-300Hz range.
+        # High cutoff at 7500Hz — sufficient for Nepali phonemes.
+        low = 80 / nyq
         high = 7500 / nyq
         b, a = butter(4, [low, high], btype='band')
         return lfilter(b, a, audio).astype(np.float32)
@@ -115,17 +136,20 @@ class Wav2Vec2Provider(ASRProvider):
             try:
                 get_speech_timestamps, _, _, _, _ = self.vad_utils
                 audio_tensor = torch.from_numpy(speech_array).float()
-                # Use slightly lower threshold and add padding to preserve fricatives like 's' and 'h'
+                # Use slightly lower threshold to preserve fricatives like 's' and 'h'
                 speech_timestamps = get_speech_timestamps(audio_tensor, self.vad_model, sampling_rate=16000, threshold=0.3)
                 if speech_timestamps:
                     speech_segments = []
-                    last_end = 0
-                    for ts in speech_timestamps:
+                    # 100ms silence gap between segments to prevent word boundary loss
+                    silence_pad = np.zeros(1600, dtype=np.float32)
+                    for i, ts in enumerate(speech_timestamps):
                         # Add 300ms (4800 samples) padding to prevent consonant clipping
-                        start = max(last_end, ts['start'] - 4800)
+                        start = max(0, ts['start'] - 4800)
                         end = min(len(speech_array), ts['end'] + 4800)
                         speech_segments.append(speech_array[start:end])
-                        last_end = end
+                        # Insert silence between segments (not after last)
+                        if i < len(speech_timestamps) - 1:
+                            speech_segments.append(silence_pad)
                     if speech_segments:
                         speech_array = np.concatenate(speech_segments)
             except Exception as e:
@@ -140,7 +164,8 @@ class Wav2Vec2Provider(ASRProvider):
         confidence = 1.0
         if self.decoder:
             logits_np = logits.squeeze().cpu().numpy()
-            beams = self.decoder.decode_beams(logits_np, beam_width=10)
+            # Wider beam for better search with the larger LM
+            beams = self.decoder.decode_beams(logits_np, beam_width=25)
             transcription = beams[0][0]
             log_prob = beams[0][3]
             confidence = float(np.exp(log_prob / (len(transcription) + 1)))
@@ -148,33 +173,13 @@ class Wav2Vec2Provider(ASRProvider):
             predicted_ids = torch.argmax(logits, dim=-1)
             transcription = self.processor.batch_decode(predicted_ids)[0]
             
-        # --- Post-Processing to fix common ASR CTC anomalies ---
-        import re
-        # Fix flipped matras
-        transcription = transcription.replace("िह", "हि")
-        # Fix commonly clipped fricatives at start of words (if VAD still misses)
-        transcription = transcription.replace("ुन्दर", "सुन्दर")
-        transcription = transcription.replace("्रोत", "स्रोत")
-        # Fix missing spaces in common compound words and specific test case anomalies
-        transcription = transcription.replace("ुन्दररविविधतापूरण", "सुन्दर विविधतापूर्ण")
-        transcription = transcription.replace("िहमारणपहावपहाडडातरई", "हिमाल पहाड तराई")
-        transcription = transcription.replace("तिनबौगौरिक", "तीन भौगोलिक")
-        transcription = transcription.replace("क्षेत्हीले", "क्षेत्रले")
-        transcription = transcription.replace("ब्नेको", "बनेको")
-        transcription = transcription.replace("देशप्राकृतिक", "देश प्राकृतिक")
-        transcription = transcription.replace("सम्पदालीरिपूर्ण", "सम्पदाले भरिपूर्ण")
-        transcription = transcription.replace("संविश्वकै", "विश्वकै")
-        transcription = transcription.replace("अग्रशिकर", "अग्लो शिखर")
-        transcription = transcription.replace("विश्वपर्यिटनव", "विश्व पर्यटन")
-        transcription = transcription.replace("सानमा", "स्थानमा")
-        transcription = transcription.replace("विशेषेस्थान", "विशेष स्थान")
-        transcription = transcription.replace("दिलायको छौतर", "दिलाएको छ। तर")
-        transcription = transcription.replace("प्राजकृतिक सौन्तरिममात्र", "प्राकृतिक सौन्दर्य मात्र")
-        transcription = transcription.replace("हुँदैनदेको िको वितस्थलाकी", "हुँदैन, देशको विकासको लागि")
-        transcription = transcription.replace("सुचासहरू", "पूर्वाधारहरू")
-        transcription = transcription.replace("सुधिरलीकरण", "सुदृढीकरण")
-        # Clean up multi-spaces
-        transcription = re.sub(r'\s+', ' ', transcription).strip()
+        # --- Systematic Post-Processing (replaces all hardcoded string hacks) ---
+        if self.postprocessor:
+            transcription = self.postprocessor.process(transcription)
+        else:
+            # Minimal fallback: just clean whitespace
+            import re
+            transcription = re.sub(r'\s+', ' ', transcription).strip()
         # -------------------------------------------------------
         
         del input_values
