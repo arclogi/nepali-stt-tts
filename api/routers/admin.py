@@ -25,9 +25,8 @@ def governance_key_func(request: Request):
 
 limiter = Limiter(key_func=governance_key_func)
 
-# Simple in-memory cache for system settings
-_settings_cache = {"data": None, "expires_at": 0}
-_SETTINGS_TTL = 60  # seconds
+# No in-memory cache to prevent distributed state issues across multiple uvicorn workers.
+# SQLite is fast enough for direct querying on these tiny settings tables.
 
 
 def load_system_settings():
@@ -40,11 +39,6 @@ def load_system_settings():
         "ip_blocking_enabled": True,
         "file_validation_enabled": True
     }
-
-    # Return cached copy if still fresh
-    now = _time.monotonic()
-    if _settings_cache["data"] is not None and now < _settings_cache["expires_at"]:
-        return _settings_cache["data"]
 
     try:
         with get_db_connection() as conn:
@@ -62,15 +56,12 @@ def load_system_settings():
                 else:
                     defaults[k] = bool(v)
 
-        _settings_cache["data"] = defaults
-        _settings_cache["expires_at"] = now + _SETTINGS_TTL
         return defaults
     except Exception as e:
         print(f"Settings Load Error: {e}")
         return defaults
 
 def update_setting_in_db(key: str, value: Union[str, bool, int, float]):
-    global _settings_cache
     with get_db_connection() as conn:
         cursor = conn.cursor()
         val_str = str(value).lower() if isinstance(value, bool) else str(value)
@@ -79,9 +70,6 @@ def update_setting_in_db(key: str, value: Union[str, bool, int, float]):
             (key, val_str)
         )
         conn.commit()
-    # Invalidate cache after any update
-    _settings_cache["data"] = None
-    _settings_cache["expires_at"] = 0
 
 def save_audit_log_to_db(admin_id, action, old_val, new_val, ip):
     with get_db_connection() as conn:
