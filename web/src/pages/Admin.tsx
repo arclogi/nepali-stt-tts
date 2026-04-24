@@ -1002,15 +1002,20 @@ const SystemSettingsView = ({ settings, onToggle }: { settings: SystemSettings |
                             <p className="font-semibold text-[#161616] uppercase tracking-normal text-sm text-left">{key.replace(/_/g, ' ')}</p>
                             <p className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest text-left">Toggle state for module governance</p>
                         </div>
-                        <button
-                            onClick={() => onToggle(key)}
-                            className={clsx("w-10 h-5 rounded-full relative transition-colors", val ? "bg-arclogi-primary" : "bg-[#e0e0e0]")}
-                        >
-                            <motion.div
-                                animate={{ x: val ? 20 : 4 }}
-                                className="absolute top-0.5 w-3 h-3 bg-white rounded-full shadow-sm"
-                            />
-                        </button>
+                        <div className="flex items-center space-x-4">
+                            <span className={clsx("text-[10px] font-bold uppercase tracking-widest", val ? "text-arclogi-primary" : "text-[#8d8d8d]")}>
+                                {val ? "ENABLED" : "DISABLED"}
+                            </span>
+                            <button
+                                onClick={() => onToggle(key)}
+                                className={clsx("w-12 h-6 rounded-full relative transition-colors flex items-center px-1", val ? "bg-arclogi-primary" : "bg-[#d0d0d0]")}
+                            >
+                                <motion.div
+                                    animate={{ x: val ? 24 : 0 }}
+                                    className="w-4 h-4 bg-white rounded-full shadow-md"
+                                />
+                            </button>
+                        </div>
                     </div>
                 )) : <p className="text-[#6f6f6f] font-semibold uppercase tracking-widest text-xs animate-pulse text-left">Synchronizing neural configurations...</p>}
             </div>
@@ -1434,12 +1439,21 @@ const Admin = () => {
     if (!token || !settings) return;
     const newValue = !settings[key];
     try {
-      await axios.post(
-        `${API_BASE_URL}/admin/settings/update`,
-        { key, value: newValue },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      setSettings({ ...settings, [key]: newValue });
+      if (key === 'maintenance_mode' && newValue === true) {
+        await Promise.all([
+          axios.post(`${API_BASE_URL}/admin/settings/update`, { key: 'maintenance_mode', value: true }, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.post(`${API_BASE_URL}/admin/settings/update`, { key: 'asr_enabled', value: false }, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.post(`${API_BASE_URL}/admin/settings/update`, { key: 'tts_enabled', value: false }, { headers: { Authorization: `Bearer ${token}` } })
+        ]);
+        setSettings({ ...settings, maintenance_mode: true, asr_enabled: false, tts_enabled: false });
+      } else {
+        await axios.post(
+          `${API_BASE_URL}/admin/settings/update`,
+          { key, value: newValue },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        setSettings({ ...settings, [key]: newValue });
+      }
       fetchData();
     } catch (err) {
       console.error("Failed to update setting", err);
