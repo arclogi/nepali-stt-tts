@@ -23,8 +23,8 @@ services:
       - "./api:/app/api"
       - "./database:/app/database"
       - "./scripts:/app/scripts"
-      - "./asr/model:/app/asr/model"
-      - "./tts/model:/app/tts/model"
+      - "./asr:/app/asr"
+      - "./tts:/app/tts"
     environment:
       - REDIS_URL=redis://redis:6379/0
     depends_on:
@@ -35,8 +35,8 @@ services:
     # Use full path to uvicorn in venv
     command: ["/opt/venv/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
     volumes:
-      - "./asr/model:/app/asr/model"
-      - "./tts/model:/app/tts/model"
+      - "./asr:/app/asr"
+      - "./tts:/app/tts"
       - "./api:/app/api"
       - "./database:/app/database"
       - "./datasets:/app/datasets"
@@ -54,8 +54,8 @@ services:
     image: nepali-stt-tts-backend:latest
     command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q asr_queue --loglevel=info --concurrency=2
     volumes:
-      - "./asr/model:/app/asr/model"
-      - "./tts/model:/app/tts/model"
+      - "./asr:/app/asr"
+      - "./tts:/app/tts"
       - "./api:/app/api"
       - "./database:/app/database"
       - "./datasets:/app/datasets"
@@ -72,8 +72,8 @@ services:
     image: nepali-stt-tts-backend:latest
     command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q tts_queue --loglevel=info --concurrency=2
     volumes:
-      - "./asr/model:/app/asr/model"
-      - "./tts/model:/app/tts/model"
+      - "./asr:/app/asr"
+      - "./tts:/app/tts"
       - "./api:/app/api"
       - "./database:/app/database"
       - "./datasets:/app/datasets"
@@ -90,8 +90,8 @@ services:
     image: nepali-stt-tts-backend:latest
     command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q training_queue,celery --loglevel=info --concurrency=1
     volumes:
-      - "./asr/model:/app/asr/model"
-      - "./tts/model:/app/tts/model"
+      - "./asr:/app/asr"
+      - "./tts:/app/tts"
       - "./api:/app/api"
       - "./database:/app/database"
       - "./datasets:/app/datasets"
