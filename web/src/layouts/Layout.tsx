@@ -8,12 +8,7 @@ import type { DecodedUser } from '../utils/config';
 
 const GunjLogo = () => (
   <div className="flex h-12 items-center gap-3">
-    <div className="grid h-8 w-8 grid-cols-2 gap-0.5 bg-white p-1">
-      <span className="bg-arclogi-primary" />
-      <span className="bg-white" />
-      <span className="bg-white" />
-      <span className="bg-arclogi-primary" />
-    </div>
+    <img src="/favicon.png" alt="Gunj Logo" className="h-8 w-auto object-contain" />
     <div className="leading-none">
       <div className="text-base font-semibold tracking-normal text-white">Gunj</div>
       <div className="mt-1 text-[11px] font-normal tracking-[0.32px] text-[#c6c6c6]">Nepali speech AI</div>
