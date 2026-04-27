@@ -9,6 +9,10 @@ import { API_BASE_URL } from '../utils/config';
 type AuthMode = 'signin' | '2fa_verify';
 type ResetStep = 'request' | 'verify' | 'success';
 
+const ADMIN_ROLES = ['super_admin', 'researcher', 'model_trainer', 'staff'];
+const landingPathForRole = (role: string | null | undefined) =>
+  role && ADMIN_ROLES.includes(role) ? '/admin' : '/dashboard';
+
 const Login = () => {
   const [mode, setMode] = useState<AuthMode>('signin');
   const [email, setEmail] = useState('');
@@ -80,7 +84,8 @@ const Login = () => {
   useEffect(() => {
     const existingToken = localStorage.getItem('arclogi_token');
     if (existingToken) {
-      navigate('/admin', { replace: true });
+      const existingRole = localStorage.getItem('arclogi_role');
+      navigate(landingPathForRole(existingRole), { replace: true });
     }
   }, [navigate]);
 
@@ -105,13 +110,13 @@ const Login = () => {
         } else {
           localStorage.setItem('arclogi_token', res.data.access_token);
           localStorage.setItem('arclogi_role', res.data.role);
-          navigate('/admin');
+          navigate(landingPathForRole(res.data.role), { replace: true });
         }
       } else if (mode === '2fa_verify') {
         const res = await axios.post(`${API_BASE_URL}/auth/verify-2fa`, { email, token: totpToken });
         localStorage.setItem('arclogi_token', res.data.access_token);
         localStorage.setItem('arclogi_role', res.data.role);
-        navigate('/admin');
+        navigate(landingPathForRole(res.data.role), { replace: true });
       }
     } catch (err) {
       if (axios.isAxiosError(err)) {
