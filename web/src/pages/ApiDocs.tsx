@@ -14,26 +14,36 @@ import {
   Settings2,
   ShieldCheck,
   Terminal,
+  Zap,
+  Globe,
+  FileText,
 } from 'lucide-react';
 import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
+
+const heroStats = [
+  { value: 'v1', label: 'API version' },
+  { value: 'REST', label: 'Protocol' },
+  { value: 'JWT', label: 'Auth scheme' },
+  { value: 'JSON', label: 'Payload type' },
+];
 
 const tocSections = [
   { id: 'overview', label: '01', title: 'Overview' },
   { id: 'base-url', label: '02', title: 'Base URL' },
-  { id: 'authentication', label: '03', title: 'Authentication' },
-  { id: 'endpoints', label: '04', title: 'Core Endpoints' },
-  { id: 'examples', label: '05', title: 'Code Examples' },
-  { id: 'errors', label: '06', title: 'Error Handling' },
-  { id: 'limits', label: '07', title: 'Limits & Constraints' },
-  { id: 'workflow', label: '08', title: 'Async Workflow' },
-  { id: 'support', label: '09', title: 'Support & Versioning' },
+  { id: 'authentication', label: '03', title: 'Auth' },
+  { id: 'endpoints', label: '04', title: 'Endpoints' },
+  { id: 'examples', label: '05', title: 'Examples' },
+  { id: 'errors', label: '06', title: 'Errors' },
+  { id: 'limits', label: '07', title: 'Limits' },
+  { id: 'workflow', label: '08', title: 'Workflow' },
+  { id: 'support', label: '09', title: 'Support' },
 ];
 
 const errorCodes = [
-  { code: '400 Bad Request', tone: 'text-[#da1e28]', body: 'Incorrect parameters. Missing audio payload or invalid format wrapper.' },
-  { code: '401 Unauthorized', tone: 'text-[#f1c21b]', body: 'Bearer token is missing, expired, or invalid.' },
-  { code: '403 Forbidden', tone: 'text-[#da1e28]', body: 'Guest rate limit exceeded (25 requests / 2 hours) or insufficient role permissions.' },
-  { code: '500 Server Error', tone: 'text-[#8a3ffc]', body: 'Internal failure inside the inference nodes or database pipelines.' },
+  { code: '400', title: 'Bad Request', tone: 'text-[#da1e28]', body: 'Incorrect parameters. Missing audio payload or invalid format wrapper.' },
+  { code: '401', title: 'Unauthorized', tone: 'text-[#f1c21b]', body: 'Bearer token is missing, expired, or invalid.' },
+  { code: '403', title: 'Forbidden', tone: 'text-[#da1e28]', body: 'Guest rate limit exceeded (25 requests / 2 hours) or insufficient role permissions.' },
+  { code: '500', title: 'Server Error', tone: 'text-[#8a3ffc]', body: 'Internal failure inside the inference nodes or database pipelines.' },
 ];
 
 const limits = [
@@ -46,8 +56,8 @@ const limits = [
 ];
 
 const workflowSteps = [
-  { step: '01', title: 'POST /asr/transcribe', body: 'Submit Audio' },
-  { step: '02', title: 'Receive Job ID', body: 'Status: enqueued' },
+  { step: '01', title: 'POST /asr/transcribe', body: 'Submit audio multipart' },
+  { step: '02', title: 'Receive job_id', body: 'Status enqueued' },
   { step: '03', title: 'GET /asr/status/{id}', body: 'Poll until complete' },
 ];
 
@@ -79,7 +89,7 @@ const CodeBlock = ({ language, code }: { language: string; code: string }) => (
 
 const Endpoint = ({ method, path, description, children }: { method: string; path: string; description: string; children: React.ReactNode }) => (
   <div className="border border-[#e0e0e0] bg-white">
-    <div className="flex items-center gap-3 border-b border-[#e0e0e0] bg-[#f4f4f4] px-5 py-3">
+    <div className="flex flex-wrap items-center gap-3 border-b border-[#e0e0e0] bg-[#f4f4f4] px-5 py-3">
       <span className="border border-[#24a148] bg-white px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.32px] text-[#24a148]">
         {method}
       </span>
@@ -103,243 +113,262 @@ const ApiDocs = () => {
         <NeuralGrid />
         <NoiseTexture />
 
-        <section className="relative border-b border-[#e0e0e0] bg-white py-16 md:py-20">
-          <div className="carbon-container grid gap-10 lg:grid-cols-12 lg:items-end">
-            <ScrollReveal y={12} className="lg:col-span-7">
-              <div className="max-w-[920px]">
-                <div className="mb-4 inline-flex items-center gap-2 border border-[#c6c6c6] bg-[#f4f4f4] px-3 py-2">
-                  <BookOpen className="h-4 w-4 text-arclogi-primary" />
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.32px] text-arclogi-primary">Developer Reference</span>
-                </div>
-                <h1 className="carbon-display text-4xl md:text-6xl">
-                  Gunj API documentation. Build voice intelligence into your stack.
-                </h1>
-                <p className="carbon-body carbon-readable mt-6">
-                  REST endpoints for Nepali Automatic Speech Recognition, neural Text-to-Speech, and asynchronous job orchestration on the ArcLogi inference grid.
-                </p>
-                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                  <a href="#endpoints" className="carbon-button">
-                    Browse endpoints
-                    <ArrowRight className="h-4 w-4" />
-                  </a>
-                  <a href="#examples" className="carbon-button-ghost">
-                    <Code2 className="h-4 w-4" />
-                    Code examples
-                  </a>
-                </div>
+        <section className="relative border-b border-[#e0e0e0] bg-white py-12 md:py-16">
+          <div className="carbon-container">
+            <ScrollReveal y={12}>
+              <div className="mb-6 inline-flex items-center gap-2 border border-[#c6c6c6] bg-[#f4f4f4] px-3 py-2">
+                <BookOpen className="h-4 w-4 text-arclogi-primary" />
+                <span className="text-[10px] font-semibold uppercase tracking-[0.32px] text-arclogi-primary">Developer Reference</span>
+              </div>
+              <h1 className="carbon-display text-4xl md:text-6xl">Gunj API documentation. Build voice intelligence into your stack.</h1>
+              <p className="carbon-body mt-6 max-w-3xl">
+                REST endpoints for Nepali Automatic Speech Recognition, neural Text-to-Speech, and asynchronous job orchestration on the ArcLogi inference grid.
+              </p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <a href="#endpoints" className="carbon-button">
+                  Browse endpoints
+                  <ArrowRight className="h-4 w-4" />
+                </a>
+                <a href="#examples" className="carbon-button-ghost">
+                  <Code2 className="h-4 w-4" />
+                  Code examples
+                </a>
               </div>
             </ScrollReveal>
 
-            <ScrollReveal delay={0.1} y={12} className="lg:col-span-5">
-              <div className="carbon-card">
-                <div className="grid grid-cols-2 border-b border-[#e0e0e0]">
-                  <div className="border-r border-[#e0e0e0] p-6">
-                    <div className="font-mono text-3xl font-normal text-[#161616]">v1</div>
-                    <div className="carbon-label mt-2">API version</div>
+            <ScrollReveal delay={0.08} y={12}>
+              <div className="mt-10 grid grid-cols-2 gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-4">
+                {heroStats.map((s) => (
+                  <div key={s.label} className="bg-white p-5 md:p-6">
+                    <div className="font-mono text-2xl font-normal text-[#161616] md:text-3xl">{s.value}</div>
+                    <div className="carbon-label mt-2">{s.label}</div>
                   </div>
-                  <div className="p-6">
-                    <div className="font-mono text-3xl font-normal text-[#161616]">REST</div>
-                    <div className="carbon-label mt-2">Protocol</div>
-                  </div>
-                </div>
-                <div className="p-6">
-                  <div className="carbon-label mb-3">Engine Status</div>
-                  <div className="space-y-3 font-mono text-sm text-[#525252]">
-                    <div className="flex justify-between border-b border-[#e0e0e0] pb-2"><span>ASR /transcribe</span><span className="text-[#24a148]">live</span></div>
-                    <div className="flex justify-between border-b border-[#e0e0e0] pb-2"><span>TTS /synthesize</span><span className="text-[#24a148]">live</span></div>
-                    <div className="flex justify-between"><span>Polling /status</span><span className="text-arclogi-primary">async</span></div>
-                  </div>
-                </div>
+                ))}
               </div>
             </ScrollReveal>
           </div>
         </section>
 
-        <section className="bg-white py-12 md:py-16">
-          <div className="carbon-container grid gap-10 lg:grid-cols-12">
-            <aside className="lg:col-span-4">
-              <div className="sticky top-28 border border-[#e0e0e0] bg-[#f4f4f4] p-6">
-                <div className="carbon-label mb-4">Reference Index</div>
-                <nav className="space-y-3 font-mono text-sm">
-                  {tocSections.map((section) => (
-                    <a
-                      key={section.id}
-                      href={`#${section.id}`}
-                      className="flex justify-between border-b border-[#e0e0e0] pb-2 text-[#525252] transition-colors hover:text-arclogi-primary"
-                    >
-                      <span>{section.title}</span>
-                      <span className="text-arclogi-primary">{section.label}</span>
-                    </a>
-                  ))}
-                </nav>
-              </div>
-            </aside>
+        <section className="carbon-band border-b border-[#e0e0e0] py-6">
+          <div className="carbon-container flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="carbon-label">Reference Index</div>
+            <nav className="flex flex-wrap gap-2">
+              {tocSections.map((s) => (
+                <a
+                  key={s.id}
+                  href={`#${s.id}`}
+                  className="inline-flex items-center gap-2 border border-[#c6c6c6] bg-white px-3 py-2 text-sm transition-colors hover:bg-arclogi-primary hover:text-white"
+                >
+                  <span className="font-mono text-xs text-arclogi-primary">{s.label}</span>
+                  <span className="font-medium text-[#161616]">{s.title}</span>
+                </a>
+              ))}
+            </nav>
+          </div>
+        </section>
 
-            <div className="space-y-12 lg:col-span-8">
-              <ScrollReveal>
-                <SectionHead id="overview" label="01" icon={Layers} title="Overview" />
-                <div className="border border-[#e0e0e0] bg-white p-6 md:p-8">
+        <section className="bg-white py-12 md:py-16">
+          <div className="carbon-container space-y-12">
+            <ScrollReveal>
+              <SectionHead id="overview" label="01" icon={Layers} title="Overview" />
+              <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2">
+                <div className="bg-white p-6 md:p-8">
+                  <div className="carbon-label mb-3">What it is</div>
                   <p className="text-sm leading-7 text-[#525252]">
                     The Gunj API provides programmatic access to the underlying neural <strong className="text-[#161616]">Automatic Speech Recognition</strong> and <strong className="text-[#161616]">Text-to-Speech</strong> engines for the Nepali language.
                   </p>
-                  <p className="mt-4 text-sm leading-7 text-[#525252]">
-                    <strong className="text-[#161616]">Target Audience:</strong> developers, data scientists, and ML researchers integrating Nepali linguistic capabilities into enterprise applications, mobile platforms, IVR, or telephony workflows.
+                </div>
+                <div className="bg-white p-6 md:p-8">
+                  <div className="carbon-label mb-3">Who it's for</div>
+                  <p className="text-sm leading-7 text-[#525252]">
+                    Developers, data scientists, and ML researchers integrating Nepali linguistic capabilities into enterprise applications, mobile platforms, IVR, or telephony workflows.
                   </p>
                 </div>
-              </ScrollReveal>
+              </div>
+            </ScrollReveal>
 
-              <ScrollReveal delay={0.05}>
-                <SectionHead id="base-url" label="02" icon={LinkIcon} title="Base URL" />
-                <div className="border border-[#e0e0e0] bg-white p-6 md:p-8">
-                  <p className="mb-4 text-sm text-[#525252]">All API requests route through the production base URL:</p>
+            <ScrollReveal delay={0.05}>
+              <SectionHead id="base-url" label="02" icon={LinkIcon} title="Base URL" />
+              <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2">
+                <div className="bg-white p-6 md:p-8">
+                  <div className="carbon-label mb-3">Production root</div>
                   <code className="block select-all border border-[#393939] bg-[#161616] p-4 font-mono text-sm text-[#78a9ff]">
                     https://gunj.arclogi.com/api/v1
                   </code>
                 </div>
-              </ScrollReveal>
-
-              <ScrollReveal delay={0.1}>
-                <SectionHead id="authentication" label="03" icon={Key} title="Authentication" />
-                <div className="border border-[#e0e0e0] bg-white p-6 md:p-8">
+                <div className="bg-white p-6 md:p-8">
+                  <div className="carbon-label mb-3">Notes</div>
                   <p className="text-sm leading-7 text-[#525252]">
-                    Operational endpoints are protected with JWT (JSON Web Token) authentication. Supply the token as a Bearer token inside the <code className="border border-[#e0e0e0] bg-[#f4f4f4] px-1.5 py-0.5 font-mono text-xs text-arclogi-primary">Authorization</code> header on every request.
-                  </p>
-                  <CodeBlock language="HTTP Header" code="Authorization: Bearer <your_jwt_token>" />
-                  <p className="mt-2 text-xs text-[#6f6f6f]">
-                    Tokens are issued by the <code className="font-mono text-arclogi-primary">/auth/login</code> endpoint and refreshed via <code className="font-mono text-arclogi-primary">/auth/refresh</code>.
+                    All endpoints share the same prefix. Use HTTPS only — plain HTTP is rejected at the ingress. Cloudflare is in <code className="font-mono text-arclogi-primary">Full (strict)</code> mode.
                   </p>
                 </div>
-              </ScrollReveal>
+              </div>
+            </ScrollReveal>
 
-              <ScrollReveal delay={0.15}>
-                <SectionHead id="endpoints" label="04" icon={Settings2} title="Core Endpoints" />
-                <div className="space-y-6">
-                  <Endpoint
-                    method="POST"
-                    path="/asr/transcribe"
-                    description="Initiates an asynchronous request to process an audio file for text extraction. Returns a Celery background job identifier."
-                  >
-                    <h4 className="mt-2 font-semibold text-[#161616]">Request Structure</h4>
-                    <ul className="mt-3 space-y-2 border-l-2 border-[#e0e0e0] pl-4 text-sm text-[#525252]">
-                      <li><strong className="text-[#161616]">Headers:</strong> <code className="font-mono bg-[#f4f4f4] px-1">Authorization: Bearer &lt;token&gt;</code></li>
-                      <li><strong className="text-[#161616]">Body:</strong> multipart/form-data</li>
-                      <li><strong className="text-[#161616]">Field:</strong> <code className="font-mono bg-[#f4f4f4] px-1">file</code> (binary - wav, mp3, flac, ogg)</li>
-                    </ul>
-                    <h4 className="mt-6 font-semibold text-[#161616]">Success Response (200 OK)</h4>
-                    <CodeBlock language="JSON" code={`{\n  "status": "enqueued",\n  "job_id": "c1f7a2db-..."\n}`} />
-                    <h4 className="mt-4 font-semibold text-[#161616]">Error Response (400 Bad Request)</h4>
-                    <CodeBlock language="JSON" code={`{\n  "detail": "Invalid audio format. Please upload WAV or MP3."\n}`} />
-                  </Endpoint>
+            <ScrollReveal delay={0.1}>
+              <SectionHead id="authentication" label="03" icon={Key} title="Authentication" />
+              <div className="border border-[#e0e0e0] bg-white p-6 md:p-8">
+                <p className="text-sm leading-7 text-[#525252]">
+                  Operational endpoints are protected with JWT (JSON Web Token) authentication. Supply the token as a Bearer token inside the <code className="border border-[#e0e0e0] bg-[#f4f4f4] px-1.5 py-0.5 font-mono text-xs text-arclogi-primary">Authorization</code> header on every request.
+                </p>
+                <CodeBlock language="HTTP Header" code="Authorization: Bearer <your_jwt_token>" />
+                <p className="mt-2 text-xs text-[#6f6f6f]">
+                  Tokens are issued by the <code className="font-mono text-arclogi-primary">/auth/login</code> endpoint and refreshed via <code className="font-mono text-arclogi-primary">/auth/refresh</code>.
+                </p>
+              </div>
+            </ScrollReveal>
 
-                  <Endpoint
-                    method="POST"
-                    path="/tts/synthesize"
-                    description="Submits a Nepali string payload to be processed into an audio waveform by the VITS neural voice model. Operates asynchronously."
-                  >
-                    <h4 className="mt-2 font-semibold text-[#161616]">Request Structure</h4>
-                    <ul className="mt-3 space-y-2 border-l-2 border-[#e0e0e0] pl-4 text-sm text-[#525252]">
-                      <li><strong className="text-[#161616]">Headers:</strong> <code className="font-mono bg-[#f4f4f4] px-1">Authorization: Bearer &lt;token&gt;</code>, <code className="font-mono bg-[#f4f4f4] px-1">Content-Type: application/json</code></li>
-                      <li><strong className="text-[#161616]">Body:</strong> JSON</li>
-                    </ul>
-                    <CodeBlock language="JSON" code={`{\n  "text": "तपाईंलाई कस्तो छ?",\n  "voice": "Kriti-Neural-v1",\n  "tempo": 1.0\n}`} />
-                    <h4 className="mt-4 font-semibold text-[#161616]">Success Response (200 OK)</h4>
-                    <CodeBlock language="JSON" code={`{\n  "status": "enqueued",\n  "job_id": "8e3b-..."\n}`} />
-                  </Endpoint>
+            <ScrollReveal delay={0.15}>
+              <SectionHead id="endpoints" label="04" icon={Settings2} title="Core Endpoints" />
+              <div className="space-y-6">
+                <Endpoint
+                  method="POST"
+                  path="/asr/transcribe"
+                  description="Initiates an asynchronous request to process an audio file for text extraction. Returns a Celery background job identifier."
+                >
+                  <h4 className="mt-2 font-semibold text-[#161616]">Request Structure</h4>
+                  <ul className="mt-3 space-y-2 border-l-2 border-[#e0e0e0] pl-4 text-sm text-[#525252]">
+                    <li><strong className="text-[#161616]">Headers:</strong> <code className="font-mono bg-[#f4f4f4] px-1">Authorization: Bearer &lt;token&gt;</code></li>
+                    <li><strong className="text-[#161616]">Body:</strong> multipart/form-data</li>
+                    <li><strong className="text-[#161616]">Field:</strong> <code className="font-mono bg-[#f4f4f4] px-1">file</code> (binary - wav, mp3, flac, ogg)</li>
+                  </ul>
+                  <div className="mt-6 grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2">
+                    <div className="bg-white p-4">
+                      <h4 className="font-semibold text-[#161616]">Success (200 OK)</h4>
+                      <CodeBlock language="JSON" code={`{\n  "status": "enqueued",\n  "job_id": "c1f7a2db-..."\n}`} />
+                    </div>
+                    <div className="bg-white p-4">
+                      <h4 className="font-semibold text-[#161616]">Error (400 Bad Request)</h4>
+                      <CodeBlock language="JSON" code={`{\n  "detail": "Invalid audio format. Please upload WAV or MP3."\n}`} />
+                    </div>
+                  </div>
+                </Endpoint>
 
-                  <Endpoint
-                    method="GET"
-                    path="/asr/status/{job_id}"
-                    description="Poll an ASR or TTS job by identifier. Returns runtime state, completion timestamps, and the result payload when ready."
-                  >
-                    <h4 className="mt-2 font-semibold text-[#161616]">Success Response (200 OK)</h4>
-                    <CodeBlock language="JSON" code={`{\n  "job_id": "c1f7a2db-...",\n  "status": "complete",\n  "transcript": "नमस्ते संसार",\n  "duration_ms": 1843\n}`} />
-                  </Endpoint>
-                </div>
-              </ScrollReveal>
+                <Endpoint
+                  method="POST"
+                  path="/tts/synthesize"
+                  description="Submits a Nepali string payload to be processed into an audio waveform by the VITS neural voice model. Operates asynchronously."
+                >
+                  <h4 className="mt-2 font-semibold text-[#161616]">Request Structure</h4>
+                  <ul className="mt-3 space-y-2 border-l-2 border-[#e0e0e0] pl-4 text-sm text-[#525252]">
+                    <li><strong className="text-[#161616]">Headers:</strong> <code className="font-mono bg-[#f4f4f4] px-1">Authorization: Bearer &lt;token&gt;</code>, <code className="font-mono bg-[#f4f4f4] px-1">Content-Type: application/json</code></li>
+                    <li><strong className="text-[#161616]">Body:</strong> JSON</li>
+                  </ul>
+                  <div className="mt-6 grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2">
+                    <div className="bg-white p-4">
+                      <h4 className="font-semibold text-[#161616]">Request payload</h4>
+                      <CodeBlock language="JSON" code={`{\n  "text": "तपाईंलाई कस्तो छ?",\n  "voice": "Kriti-Neural-v1",\n  "tempo": 1.0\n}`} />
+                    </div>
+                    <div className="bg-white p-4">
+                      <h4 className="font-semibold text-[#161616]">Success (200 OK)</h4>
+                      <CodeBlock language="JSON" code={`{\n  "status": "enqueued",\n  "job_id": "8e3b-..."\n}`} />
+                    </div>
+                  </div>
+                </Endpoint>
 
-              <ScrollReveal delay={0.2}>
-                <SectionHead id="examples" label="05" icon={Code2} title="Code Examples" />
-                <div className="border border-[#e0e0e0] bg-white p-6 md:p-8">
-                  <p className="text-sm text-[#525252]">Practical implementation footprints below.</p>
+                <Endpoint
+                  method="GET"
+                  path="/asr/status/{job_id}"
+                  description="Poll an ASR or TTS job by identifier. Returns runtime state, completion timestamps, and the result payload when ready."
+                >
+                  <h4 className="mt-2 font-semibold text-[#161616]">Success Response (200 OK)</h4>
+                  <CodeBlock
+                    language="JSON"
+                    code={`{\n  "job_id": "c1f7a2db-...",\n  "status": "complete",\n  "transcript": "नमस्ते संसार",\n  "duration_ms": 1843\n}`}
+                  />
+                </Endpoint>
+              </div>
+            </ScrollReveal>
 
-                  <h4 className="mt-6 font-semibold text-[#161616]">Python (Requests) — Synthesize TTS</h4>
+            <ScrollReveal delay={0.2}>
+              <SectionHead id="examples" label="05" icon={Code2} title="Code Examples" />
+              <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2">
+                <div className="bg-white p-6 md:p-8">
+                  <h4 className="font-semibold text-[#161616]">Python (Requests) — Synthesize TTS</h4>
                   <CodeBlock
                     language="Python"
                     code={`import requests\n\nurl = "https://gunj.arclogi.com/api/v1/tts/synthesize"\nheaders = {"Authorization": "Bearer YOUR_TOKEN"}\npayload = {"text": "नमस्ते संसार"}\n\nresponse = requests.post(url, json=payload, headers=headers)\nprint(response.json())`}
                   />
-
-                  <h4 className="mt-6 font-semibold text-[#161616]">JavaScript (Fetch) — Transcribe ASR</h4>
+                </div>
+                <div className="bg-white p-6 md:p-8">
+                  <h4 className="font-semibold text-[#161616]">JavaScript (Fetch) — Transcribe ASR</h4>
                   <CodeBlock
                     language="JavaScript"
                     code={`const formData = new FormData();\nformData.append("file", fileInput.files[0]);\n\nfetch("https://gunj.arclogi.com/api/v1/asr/transcribe", {\n  method: "POST",\n  headers: { "Authorization": "Bearer YOUR_TOKEN" },\n  body: formData\n})\n  .then(res => res.json())\n  .then(data => console.log(data));`}
                   />
-
-                  <h4 className="mt-6 font-semibold text-[#161616]">cURL — Status Polling</h4>
+                </div>
+                <div className="bg-white p-6 md:p-8 md:col-span-2">
+                  <h4 className="font-semibold text-[#161616]">cURL — Status Polling</h4>
                   <CodeBlock
                     language="Bash"
                     code={`curl -X GET "https://gunj.arclogi.com/api/v1/asr/status/{job_id}" \\\n     -H "Authorization: Bearer YOUR_TOKEN"`}
                   />
                 </div>
-              </ScrollReveal>
+              </div>
+            </ScrollReveal>
 
-              <ScrollReveal delay={0.25}>
-                <SectionHead id="errors" label="06" icon={AlertCircle} title="Error Handling" />
-                <div className="border border-[#e0e0e0] bg-white p-6 md:p-8">
-                  <p className="mb-6 text-sm leading-7 text-[#525252]">
-                    The API uses standard HTTP status codes to communicate the result of every request. Each response also returns a JSON <code className="font-mono text-arclogi-primary">detail</code> field with a human-readable message.
-                  </p>
-
-                  <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] sm:grid-cols-2">
-                    {errorCodes.map((err) => (
-                      <div key={err.code} className="bg-white p-5">
-                        <div className={`font-mono text-sm font-semibold ${err.tone}`}>{err.code}</div>
-                        <p className="mt-2 text-sm leading-6 text-[#525252]">{err.body}</p>
-                      </div>
-                    ))}
+            <ScrollReveal delay={0.25}>
+              <SectionHead id="errors" label="06" icon={AlertCircle} title="Error Handling" />
+              <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] sm:grid-cols-2 xl:grid-cols-4">
+                {errorCodes.map((err) => (
+                  <div key={err.code} className="bg-white p-5">
+                    <div className="flex items-baseline justify-between border-b border-[#e0e0e0] pb-2">
+                      <div className={`font-mono text-2xl font-semibold ${err.tone}`}>{err.code}</div>
+                      <div className={`font-mono text-xs uppercase tracking-[0.32px] ${err.tone}`}>{err.title}</div>
+                    </div>
+                    <p className="mt-3 text-sm leading-6 text-[#525252]">{err.body}</p>
                   </div>
-                </div>
-              </ScrollReveal>
+                ))}
+              </div>
+            </ScrollReveal>
 
-              <ScrollReveal delay={0.3}>
-                <SectionHead id="limits" label="07" icon={ShieldCheck} title="Limits & Constraints" />
-                <div className="border border-[#e0e0e0] bg-white p-6 md:p-8">
-                  <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
-                    {limits.map(([label, value]) => (
-                      <div key={label} className="grid grid-cols-1 gap-2 bg-white p-4 sm:grid-cols-12 sm:items-center sm:gap-4">
-                        <div className="font-mono text-xs uppercase tracking-[0.32px] text-[#525252] sm:col-span-5">{label}</div>
-                        <div className="font-mono text-sm text-[#161616] sm:col-span-7">{value}</div>
-                      </div>
-                    ))}
+            <ScrollReveal delay={0.3}>
+              <SectionHead id="limits" label="07" icon={ShieldCheck} title="Limits & Constraints" />
+              <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2 lg:grid-cols-3">
+                {limits.map(([label, value]) => (
+                  <div key={label} className="bg-white p-5">
+                    <div className="font-mono text-xs uppercase tracking-[0.32px] text-[#525252]">{label}</div>
+                    <div className="mt-3 font-mono text-sm font-semibold text-[#161616]">{value}</div>
                   </div>
-                </div>
-              </ScrollReveal>
+                ))}
+              </div>
+            </ScrollReveal>
 
-              <ScrollReveal delay={0.35}>
-                <SectionHead id="workflow" label="08" icon={ActivitySquare} title="Asynchronous Workflow" />
-                <div className="border border-[#e0e0e0] bg-white p-6 md:p-8">
-                  <p className="mb-6 text-sm leading-7 text-[#525252]">
-                    Inference is queued. Endpoints return a <code className="font-mono text-arclogi-primary">job_id</code> immediately, and clients poll the status endpoint until the job reports <code className="font-mono text-arclogi-primary">complete</code>.
-                  </p>
-
-                  <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-3">
-                    {workflowSteps.map((s, i) => (
-                      <div key={s.step} className={`bg-white p-5 ${i === 2 ? 'bg-[#f4f4f4]' : ''}`}>
+            <ScrollReveal delay={0.35}>
+              <SectionHead id="workflow" label="08" icon={ActivitySquare} title="Asynchronous Workflow" />
+              <div className="border border-[#e0e0e0] bg-white p-6 md:p-8">
+                <p className="mb-6 text-sm leading-7 text-[#525252]">
+                  Inference is queued. Endpoints return a <code className="font-mono text-arclogi-primary">job_id</code> immediately, and clients poll the status endpoint until the job reports <code className="font-mono text-arclogi-primary">complete</code>.
+                </p>
+                <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-3">
+                  {workflowSteps.map((s, i) => (
+                    <div key={s.step} className={`p-5 ${i === 2 ? 'bg-[#f4f4f4]' : 'bg-white'}`}>
+                      <div className="flex items-center justify-between">
                         <div className="font-mono text-sm text-arclogi-primary">{s.step}</div>
-                        <div className="mt-3 font-mono text-sm font-semibold text-[#161616]">{s.title}</div>
-                        <div className="mt-2 text-xs uppercase tracking-[0.32px] text-[#525252]">{s.body}</div>
+                        {i < 2 ? <ArrowRight className="h-4 w-4 text-[#c6c6c6]" /> : <Zap className="h-4 w-4 text-[#24a148]" />}
                       </div>
-                    ))}
-                  </div>
+                      <div className="mt-3 font-mono text-sm font-semibold text-[#161616]">{s.title}</div>
+                      <div className="mt-2 text-xs uppercase tracking-[0.32px] text-[#525252]">{s.body}</div>
+                    </div>
+                  ))}
                 </div>
-              </ScrollReveal>
+              </div>
+            </ScrollReveal>
 
-              <ScrollReveal delay={0.4}>
-                <SectionHead id="support" label="09" icon={HelpCircle} title="Support & Versioning" />
-                <div className="border border-[#e0e0e0] bg-white p-6 md:p-8 text-sm leading-7 text-[#525252]">
-                  <p>
-                    Endpoints are governed beneath the <code className="font-mono font-semibold text-arclogi-primary">/v1/</code> path. Breaking changes, deprecations, or contract modifications will ship under a new <code className="font-mono font-semibold text-arclogi-primary">/v2/</code> path with at least a 90-day migration window.
+            <ScrollReveal delay={0.4}>
+              <SectionHead id="support" label="09" icon={HelpCircle} title="Support & Versioning" />
+              <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2">
+                <div className="bg-white p-6 md:p-8">
+                  <div className="carbon-label mb-3">Versioning Policy</div>
+                  <p className="text-sm leading-7 text-[#525252]">
+                    Endpoints are governed beneath the <code className="font-mono font-semibold text-arclogi-primary">/v1/</code> path. Breaking changes ship under a new <code className="font-mono font-semibold text-arclogi-primary">/v2/</code> path with at least a 90-day migration window.
                   </p>
-                  <p className="mt-4">For integration support, error matrices, or escalations, contact the ArcLogi developer team:</p>
+                </div>
+                <div className="bg-white p-6 md:p-8">
+                  <div className="carbon-label mb-3">Developer Support</div>
+                  <p className="text-sm leading-7 text-[#525252]">
+                    For integration support, error matrices, or escalations, contact the ArcLogi developer team:
+                  </p>
                   <a
                     href="mailto:support@arclogi.com"
                     className="mt-4 inline-flex items-center gap-2 border-b border-arclogi-primary pb-1 font-mono text-sm font-semibold text-arclogi-primary transition-colors hover:text-arclogi-secondary"
@@ -348,36 +377,53 @@ const ApiDocs = () => {
                     <ArrowRight className="h-4 w-4" />
                   </a>
                 </div>
-              </ScrollReveal>
-            </div>
+              </div>
+            </ScrollReveal>
           </div>
         </section>
 
         <section className="carbon-dark py-12 md:py-16">
-          <div className="carbon-container grid gap-8 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-7">
-              <div className="carbon-label mb-4 text-[#78a9ff]">Build with Gunj</div>
-              <h2 className="text-3xl font-light leading-tight text-white md:text-5xl">
-                Open the workspace, generate a token, and ship Nepali speech features.
-              </h2>
-              <p className="mt-6 max-w-2xl text-base leading-7 text-[#c6c6c6]">
+          <div className="carbon-container">
+            <div className="mb-8 grid gap-4 md:grid-cols-12 md:items-end">
+              <div className="md:col-span-7">
+                <div className="carbon-label mb-4 text-[#78a9ff]">Build with Gunj</div>
+                <h2 className="text-3xl font-light leading-tight text-white md:text-5xl">
+                  Open the workspace, generate a token, and ship Nepali speech features.
+                </h2>
+              </div>
+              <p className="text-base leading-7 text-[#c6c6c6] md:col-span-5">
                 Authenticated users can issue tokens directly from the workspace settings panel. Enterprise customers can request scoped service tokens through ArcLogi support.
               </p>
             </div>
-            <div className="grid gap-px border border-[#393939] bg-[#393939] sm:grid-cols-2 lg:col-span-5">
-              <Link to="/dashboard" className="bg-[#262626] p-6 transition-colors hover:bg-[#393939]">
-                <div className="mb-5 flex h-10 w-10 items-center justify-center bg-[#393939] text-[#78a9ff]">
-                  <Terminal className="h-5 w-5" />
+
+            <div className="grid gap-px border border-[#393939] bg-[#393939] md:grid-cols-2 lg:grid-cols-4">
+              <Link to="/dashboard" className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]">
+                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff]"><Terminal className="h-5 w-5" /></div>
+                <div>
+                  <h3 className="text-base font-semibold text-white">Open workspace</h3>
+                  <p className="mt-1 text-sm leading-6 text-[#c6c6c6]">Issue a token and try inference.</p>
                 </div>
-                <h3 className="text-lg font-semibold text-white">Open workspace</h3>
-                <p className="mt-3 text-sm leading-6 text-[#c6c6c6]">Issue a token and try inference live.</p>
               </Link>
-              <Link to="/contact" className="bg-[#262626] p-6 transition-colors hover:bg-[#393939]">
-                <div className="mb-5 flex h-10 w-10 items-center justify-center bg-[#393939] text-[#78a9ff]">
-                  <HelpCircle className="h-5 w-5" />
+              <Link to="/contact" className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]">
+                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff]"><Globe className="h-5 w-5" /></div>
+                <div>
+                  <h3 className="text-base font-semibold text-white">Contact ArcLogi</h3>
+                  <p className="mt-1 text-sm leading-6 text-[#c6c6c6]">Enterprise quotas and partnerships.</p>
                 </div>
-                <h3 className="text-lg font-semibold text-white">Contact ArcLogi</h3>
-                <p className="mt-3 text-sm leading-6 text-[#c6c6c6]">Enterprise quotas, custom voices, and partnerships.</p>
+              </Link>
+              <Link to="/privacy" className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]">
+                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff]"><ShieldCheck className="h-5 w-5" /></div>
+                <div>
+                  <h3 className="text-base font-semibold text-white">Privacy Policy</h3>
+                  <p className="mt-1 text-sm leading-6 text-[#c6c6c6]">Data handling and retention.</p>
+                </div>
+              </Link>
+              <Link to="/terms" className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]">
+                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff]"><FileText className="h-5 w-5" /></div>
+                <div>
+                  <h3 className="text-base font-semibold text-white">Terms of Service</h3>
+                  <p className="mt-1 text-sm leading-6 text-[#c6c6c6]">Usage and obligations.</p>
+                </div>
               </Link>
             </div>
           </div>
