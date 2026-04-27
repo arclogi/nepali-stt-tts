@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Gunj — Nepali Voice Intelligence">
+  <title>Gunj</title>
+  <desc>Carbon-style mark: dark square holding a centered audio waveform that resolves into a stylised G — representing the convergence of speech recognition and synthesis.</desc>
+
+  <!-- Charcoal canvas (Carbon brand surface) -->
+  <rect x="0" y="0" width="64" height="64" rx="6" ry="6" fill="#161616"/>
+
+  <!-- Subtle inner stroke -->
+  <rect x="0.5" y="0.5" width="63" height="63" rx="6" ry="6" fill="none" stroke="#393939" stroke-width="1"/>
+
+  <!-- Waveform — 7 vertical bars in IBM Carbon Blue, ascending then descending,
+       evoking the pulse of speech entering and leaving the model. -->
+  <g fill="#0f62fe">
+    <rect x="9"  y="28" width="4" height="8"  rx="1"/>
+    <rect x="16" y="22" width="4" height="20" rx="1"/>
+    <rect x="23" y="16" width="4" height="32" rx="1"/>
+    <rect x="30" y="10" width="4" height="44" rx="1" fill="#78a9ff"/>
+    <rect x="37" y="16" width="4" height="32" rx="1"/>
+    <rect x="44" y="22" width="4" height="20" rx="1"/>
+    <rect x="51" y="28" width="4" height="8"  rx="1"/>
+  </g>
+
+  <!-- Accent dot anchoring the mark — neural "carrier" -->
+  <circle cx="32" cy="56" r="1.6" fill="#0f62fe"/>
+</svg>

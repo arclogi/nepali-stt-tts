@@ -220,9 +220,8 @@ async def verify_2fa(request: Request, data: Verify2FA):
 async def get_user_history(user: dict = Depends(get_current_user)):
     try:
         with get_db_connection() as conn:
-            conn.row_factory = sqlite3.Row
             cursor = conn.execute(
-                "SELECT service, content, timestamp FROM user_history WHERE user_email = ? ORDER BY timestamp DESC LIMIT 50",
+                "SELECT id, service, content, timestamp FROM user_history WHERE user_email = ? ORDER BY timestamp DESC LIMIT 50",
                 (user["email"],)
             )
             rows = cursor.fetchall()
@@ -349,15 +348,23 @@ async def update_profile_picture(request: Request, user: dict = Depends(get_curr
         raise HTTPException(status_code=400, detail=f"Image synchronization failure: {str(e)}")
 
 @router.get("/me/history")
-async def get_user_history(user: dict = Depends(get_current_user)):
-    """Return the transcription and synthesis history for the current user"""
-    with get_db_connection() as conn:
-        cursor = conn.execute(
-            "SELECT id, service, content, timestamp FROM user_history WHERE user_email = ? ORDER BY timestamp DESC LIMIT 50",
-            (user["email"],)
-        )
-        history = [dict(row) for row in cursor.fetchall()]
-    return history
+async def get_me_history(user: dict = Depends(get_current_user)):
+    """Return the transcription and synthesis history for the current user.
+
+    Mirrors the response shape of GET /auth/history so both endpoints can be
+    consumed interchangeably by the Neural Archive panel.
+    """
+    try:
+        with get_db_connection() as conn:
+            cursor = conn.execute(
+                "SELECT id, service, content, timestamp FROM user_history WHERE user_email = ? ORDER BY timestamp DESC LIMIT 50",
+                (user["email"],)
+            )
+            history = [dict(row) for row in cursor.fetchall()]
+        return {"history": history}
+    except Exception as e:
+        logger.error(f"Error fetching history for {user['email']}: {e}")
+        return {"history": []}
 
 @router.post("/logout")
 async def logout(request: Request):

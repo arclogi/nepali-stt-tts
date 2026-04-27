@@ -31,10 +31,11 @@ export function decodeUserFromToken(token: string): DecodedUser | null {
     const parts = token.split('.');
     if (parts.length < 2) return null;
     const payload = JSON.parse(atob(parts[1]));
+    const email = payload.email || payload.sub || '';
     return {
-      name: payload.name || payload.email || 'User',
+      name: payload.name || payload.full_name || email || 'User',
       full_name: payload.full_name || '',
-      email: payload.email || '',
+      email,
       picture: payload.picture || '',
       profile_picture: payload.profile_picture || '',
       role: payload.role || 'user',

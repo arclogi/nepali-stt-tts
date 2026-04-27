@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
-import { ShieldCheck, ShieldAlert, Smartphone, Loader2, CheckCircle2, User, Mail, Fingerprint, Camera, Mic, Volume2 } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, Smartphone, Loader2, CheckCircle2, User, Mail, Fingerprint, Camera, Mic, Volume2, RefreshCw } from 'lucide-react';
 import { PageTransition, MagneticButton, NeuralGrid, FloatingOrbs, NoiseTexture } from '../components/VisualElements';
 import { API_BASE_URL } from '../utils/config';
 
@@ -138,6 +138,11 @@ const Profile = () => {
     useEffect(() => {
         fetchProfile();
         fetchHistory();
+        // Refresh Neural Archive when the user returns to the tab — covers the
+        // "ran ASR/TTS in another tab, expect the entry to appear" flow.
+        const onFocus = () => fetchHistory();
+        window.addEventListener('focus', onFocus);
+        return () => window.removeEventListener('focus', onFocus);
     }, []);
 
     const initiate2faSetup = async () => {
@@ -456,11 +461,19 @@ const Profile = () => {
                                 <div className="flex items-center justify-between mb-8">
                                     <div>
                                         <h2 className="text-2xl font-semibold text-[#161616] uppercase tracking-normal">Neural Archive</h2>
-                                        <p className="text-[#525252] font-medium text-xs mt-1">Past transcription and synthesis history.</p>
+                                        <p className="text-[#525252] font-medium text-xs mt-1">Auto-saved TTS inputs and ASR transcriptions for your account.</p>
                                     </div>
-                                    <div className="flex items-center space-x-2 text-[#6f6f6f]">
-                                        <Loader2 className={clsx("h-4 w-4", isHistoryLoading ? "animate-spin" : "hidden")} />
+                                    <div className="flex items-center space-x-3 text-[#6f6f6f]">
                                         <span className="text-[10px] font-semibold uppercase tracking-widest">{history.length} Records</span>
+                                        <button
+                                            onClick={fetchHistory}
+                                            disabled={isHistoryLoading}
+                                            className="p-2 rounded-full border border-[#e0e0e0] hover:border-arclogi-primary/40 hover:text-arclogi-primary transition-colors disabled:opacity-40"
+                                            title="Refresh archive"
+                                            aria-label="Refresh Neural Archive"
+                                        >
+                                            <RefreshCw className={clsx("h-3.5 w-3.5", isHistoryLoading && "animate-spin")} />
+                                        </button>
                                     </div>
                                 </div>
 
@@ -482,12 +495,17 @@ const Profile = () => {
                                                     <div className="flex items-center">
                                                         <div className={clsx(
                                                             "p-2 rounded-xl mr-3",
-                                                            record.service === 'asr' ? "bg-[#edf5ff] text-arclogi-primary" : "bg-[#edf5ff] text-arclogi-primary"
+                                                            record.service === 'asr'
+                                                                ? "bg-arclogi-primary/10 text-arclogi-primary"
+                                                                : "bg-[#161616] text-white"
                                                         )}>
                                                             {record.service === 'asr' ? <Mic className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
                                                         </div>
-                                                        <span className="text-[10px] font-semibold uppercase tracking-widest text-[#6f6f6f]">
-                                                            {record.service === 'asr' ? "Speech to Text" : "Neural Synthesis"}
+                                                        <span className={clsx(
+                                                            "text-[10px] font-semibold uppercase tracking-widest",
+                                                            record.service === 'asr' ? "text-arclogi-primary" : "text-[#161616]"
+                                                        )}>
+                                                            {record.service === 'asr' ? "ASR · Output" : "TTS · Input"}
                                                         </span>
                                                     </div>
                                                     <span className="text-[8px] font-semibold text-[#8d8d8d] uppercase tracking-widest">
