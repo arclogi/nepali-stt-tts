@@ -46,26 +46,6 @@ const MaintenanceView = ({ type }: { type: 'ASR' | 'TTS' }) => (
   </motion.div>
 );
 
-/* ─── Step Badge ─── */
-const StepBadge = ({ number, label, active = false }: { number: number; label: string; active?: boolean }) => (
-  <div className="flex flex-col items-center space-y-2">
-    <div className={clsx(
-      "flex h-9 w-9 items-center justify-center border text-sm font-semibold transition-colors",
-      active ? "border-arclogi-primary bg-arclogi-primary text-white" : "border-[#c6c6c6] bg-[#f4f4f4] text-[#6f6f6f]"
-    )}>
-      {number}
-    </div>
-    <span className={clsx(
-      "text-[10px] font-semibold uppercase tracking-[0.32px]",
-      active ? "text-arclogi-primary" : "text-[#6f6f6f]"
-    )}>{label}</span>
-  </div>
-);
-
-/* ─── Step Connector ─── */
-const StepConnector = ({ active = false }: { active?: boolean }) => (
-  <div className={clsx("mt-[-18px] h-px flex-1", active ? "bg-arclogi-primary" : "bg-[#e0e0e0]")} />
-);
 
 /* ─── Voice Card ─── */
 const VoiceCard = ({ name, subtitle, badge, selected, modelInfo, onClick }: {
@@ -245,11 +225,6 @@ const Dashboard = () => {
   // Audio queue for batch processing
   const [audioQueue, setAudioQueue] = useState<QueueItem[]>([]);
   const [processingFileName, setProcessingFileName] = useState<string | null>(null);
-
-  // Determine current step for ASR
-  const asrStep = result ? 3 : file ? 2 : 1;
-  // Determine current step for TTS
-  const ttsStep = result ? 3 : ttsText ? 2 : 1;
 
   useEffect(() => {
     if (location.hash === '#tts') {
@@ -626,22 +601,25 @@ const Dashboard = () => {
               settings && settings.asr_enabled === false ? (
                 <MaintenanceView key="asr-m" type="ASR" />
               ) : (
-                <motion.div key="asr" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.3 }}>
-
-                  {/* Step Indicators */}
-                  <div className="flex items-center justify-center max-w-md mx-auto mb-5 space-x-0">
-                    <StepBadge number={1} label="Upload" active={asrStep >= 1} />
-                    <StepConnector active={asrStep >= 2} />
-                    <StepBadge number={2} label="Preview" active={asrStep >= 2} />
-                    <StepConnector active={asrStep >= 3} />
-                    <StepBadge number={3} label="Result" active={asrStep >= 3} />
-                  </div>
+                <motion.div key="asr" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }}>
 
                   {/* Step 1: Upload / Record */}
-                  <div className="carbon-card mb-3 p-4 md:p-5">
-                    <div className="flex items-center space-x-3 mb-4">
-                      <div className="flex h-7 w-7 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">1</div>
-                      <h2 className="text-lg font-semibold text-[#161616]">Upload or Record Audio</h2>
+                  <div className="carbon-card mb-3 p-5 md:p-6">
+                    <div className="flex items-center justify-between gap-4 mb-5 flex-wrap">
+                      <div>
+                        <div className="carbon-label text-arclogi-primary mb-1">Step 1 · Upload</div>
+                        <h2 className="carbon-heading text-xl">Upload or record audio</h2>
+                      </div>
+                      <div className="flex items-center gap-2 flex-wrap text-[11px] font-semibold uppercase tracking-[0.32px]">
+                        <span className="inline-flex items-center gap-2 border border-[#c6c6c6] bg-white px-3 py-1.5 text-[#0043ce]">
+                          <span className="h-1.5 w-1.5 bg-arclogi-primary" />
+                          Max file · {asrMaxFileMb} MB
+                        </span>
+                        <span className="inline-flex items-center gap-2 border border-[#c6c6c6] bg-white px-3 py-1.5 text-[#0043ce]">
+                          <span className="h-1.5 w-1.5 bg-arclogi-primary" />
+                          Max duration · {Math.round(asrMaxDurationSec / 60)} min
+                        </span>
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -651,11 +629,11 @@ const Dashboard = () => {
                         <label htmlFor="audio-upload" className="relative flex flex-col h-28 items-center justify-center border-2 border-dashed border-[#c6c6c6] rounded-xl p-4 cursor-pointer overflow-hidden transition-all hover:bg-[#f4f4f4] hover:border-arclogi-primary/30 group">
 
                           <div className="relative z-10 text-center">
-                            <div className="bg-arclogi-primary/10 p-3.5 rounded-xl inline-block mb-3 group-hover:bg-arclogi-primary/20 transition-colors">
-                              <Upload className="h-6 w-6 text-arclogi-primary" />
+                            <div className="bg-[#edf5ff] p-3 inline-block mb-3 group-hover:bg-arclogi-primary/15 transition-colors">
+                              <Upload className="h-5 w-5 text-arclogi-primary" />
                             </div>
-                            <h3 className="text-base font-semibold mb-1 text-[#161616]">{file && !isRecording ? file.name : "Choose audio file"}</h3>
-                            <p className="text-[#6f6f6f] font-medium text-xs">WAV, MP3, FLAC · max {asrMaxFileMb} MB · {Math.round(asrMaxDurationSec / 60)} min</p>
+                            <h3 className="text-sm font-semibold mb-1 text-[#161616]">{file && !isRecording ? file.name : "Choose audio file"}</h3>
+                            <p className="text-[#6f6f6f] text-xs">WAV, MP3, FLAC · max {asrMaxFileMb} MB · {Math.round(asrMaxDurationSec / 60)} min</p>
                           </div>
                         </label>
                       </div>
@@ -665,42 +643,42 @@ const Dashboard = () => {
                         onClick={isRecording ? stopRecording : startRecording}
                         disabled={isLoading}
                         className={clsx(
-                          "relative flex flex-col h-28 w-full items-center justify-center border-2 border-dashed rounded-xl p-4 transition-all overflow-hidden group",
-                          isRecording ? "border-red-400 bg-red-50/30" : "border-[#c6c6c6] hover:bg-[#f4f4f4] hover:border-arclogi-primary/30",
+                          "relative flex flex-col h-28 w-full items-center justify-center border border-dashed p-4 transition-colors overflow-hidden group",
+                          isRecording ? "border-[#da1e28] bg-[#fff1f1]" : "border-[#c6c6c6] hover:bg-[#f4f4f4] hover:border-arclogi-primary",
                           isLoading && "opacity-50 pointer-events-none cursor-not-allowed"
                         )}
                       >
                         {isRecording && (
-                          <motion.div animate={{ opacity: [0.1, 0.3, 0.1], scale: [1, 1.05, 1] }} transition={{ duration: 2, repeat: Infinity }} className="absolute inset-0 bg-red-400/10" />
+                          <motion.div animate={{ opacity: [0.1, 0.3, 0.1], scale: [1, 1.05, 1] }} transition={{ duration: 2, repeat: Infinity }} className="absolute inset-0 bg-[#da1e28]/10" />
                         )}
                         <div className="relative z-10 text-center">
                           <div className={clsx(
-                            "p-3.5 rounded-xl inline-block mb-3 transition-all",
-                            isRecording ? "bg-red-500 text-white animate-pulse" : "bg-arclogi-primary/10 text-arclogi-primary group-hover:bg-arclogi-primary/20"
+                            "p-3 inline-block mb-3 transition-colors",
+                            isRecording ? "bg-[#da1e28] text-white animate-pulse" : "bg-[#edf5ff] text-arclogi-primary group-hover:bg-arclogi-primary/15"
                           )}>
-                            {isRecording ? <Square className="h-6 w-6 fill-current" /> : <Mic className="h-6 w-6" />}
+                            {isRecording ? <Square className="h-5 w-5 fill-current" /> : <Mic className="h-5 w-5" />}
                           </div>
-                          <h3 className={clsx("text-base font-semibold mb-1", isRecording ? "text-red-600" : "text-[#161616]")}>
-                            {isRecording ? "Listening... Click to stop" : "Record from microphone"}
+                          <h3 className={clsx("text-sm font-semibold mb-1", isRecording ? "text-[#a2191f]" : "text-[#161616]")}>
+                            {isRecording ? "Listening — click to stop" : "Record from microphone"}
                           </h3>
-                          <p className="text-[#6f6f6f] font-medium text-xs">Real-time 16kHz capture</p>
+                          <p className="text-[#6f6f6f] text-xs">Real-time 16 kHz capture</p>
                         </div>
                       </button>
                     </div>
 
                     {/* Processing Status & Queue */}
                     {(isLoading || audioQueue.length > 0) && (
-                      <div className="mt-6 space-y-3">
+                      <div className="mt-5 space-y-3">
                         {/* Currently Processing */}
                         {isLoading && processingFileName && (
-                          <div className="flex items-center space-x-3 p-4 bg-arclogi-primary/5 border border-arclogi-primary/10 rounded-2xl">
+                          <div className="flex items-center gap-3 p-3 bg-[#edf5ff] border border-arclogi-primary/30">
                             <div className="relative flex-shrink-0">
-                              <div className="h-3 w-3 bg-arclogi-primary animate-pulse" />
-                              <div className="absolute inset-0 h-3 w-3 bg-arclogi-primary animate-ping opacity-30" />
+                              <div className="h-2 w-2 bg-arclogi-primary animate-pulse" />
+                              <div className="absolute inset-0 h-2 w-2 bg-arclogi-primary animate-ping opacity-30" />
                             </div>
                             <div className="flex-1 min-w-0">
-                              <p className="text-[10px] font-semibold text-arclogi-primary uppercase tracking-widest">Currently Processing</p>
-                              <p className="text-sm font-semibold text-[#161616] truncate">{processingFileName}</p>
+                              <p className="carbon-label text-arclogi-primary">Currently processing</p>
+                              <p className="text-sm font-medium text-[#161616] truncate">{processingFileName}</p>
                             </div>
                             <Loader2 className="h-4 w-4 text-arclogi-primary animate-spin flex-shrink-0" />
                           </div>
@@ -709,19 +687,19 @@ const Dashboard = () => {
                         {/* Queue */}
                         {audioQueue.length > 0 && (
                           <div className="space-y-2">
-                            <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest px-1">Queue — {audioQueue.length} pending</p>
+                            <p className="carbon-label px-1">Queue · {audioQueue.length} pending</p>
                             {audioQueue.map((item, idx) => (
-                              <div key={item.id} className="flex items-center space-x-3 p-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl">
-                                <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center bg-[#e0e0e0] text-[9px] font-semibold text-[#525252]">
+                              <div key={item.id} className="flex items-center gap-3 p-3 bg-[#f4f4f4] border border-[#e0e0e0]">
+                                <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center bg-[#e0e0e0] text-[10px] font-semibold text-[#525252]">
                                   {idx + 1}
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                  <p className="text-xs font-semibold text-[#525252] truncate">{item.name}</p>
-                                  <p className="text-[9px] text-[#6f6f6f] font-medium">Waiting in queue</p>
+                                  <p className="text-xs font-medium text-[#525252] truncate">{item.name}</p>
+                                  <p className="text-[10px] text-[#6f6f6f]">Waiting in queue</p>
                                 </div>
                                 <button
                                   onClick={() => setAudioQueue(prev => prev.filter(q => q.id !== item.id))}
-                                  className="p-1.5 text-[#8d8d8d] hover:text-red-500 transition-colors flex-shrink-0"
+                                  className="p-1.5 text-[#8d8d8d] hover:text-[#a2191f] transition-colors flex-shrink-0"
                                   title="Remove from queue"
                                 >
                                   <X className="h-3.5 w-3.5" />
@@ -736,7 +714,7 @@ const Dashboard = () => {
 
                   {/* Error */}
                   {error && (
-                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-4 rounded-2xl bg-red-50 border border-red-100 text-red-600 flex items-center font-semibold text-sm mb-6">
+                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-4 bg-[#fff1f1] border border-[#da1e28] text-[#a2191f] flex items-center font-semibold text-sm mb-3">
                       <AlertCircle className="h-5 w-5 mr-3 flex-shrink-0" />
                       {error}
                     </motion.div>
@@ -744,14 +722,14 @@ const Dashboard = () => {
 
                   {/* Step 2: Preview & Transcribe */}
                   {file && !isRecording && (
-                    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="carbon-card mb-3 p-4 md:p-5">
-                      <div className="flex items-center space-x-3 mb-4">
-                        <div className="flex h-7 w-7 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">2</div>
-                        <h2 className="text-lg font-semibold text-[#161616]">Preview & Transcribe</h2>
+                    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="carbon-card mb-3 p-5 md:p-6">
+                      <div className="mb-5">
+                        <div className="carbon-label text-arclogi-primary mb-1">Step 2 · Preview</div>
+                        <h2 className="carbon-heading text-xl">Confirm and transcribe</h2>
                       </div>
 
-                      <div className="bg-[#f4f4f4] rounded-xl p-4 mb-6 border border-[#e0e0e0]">
-                        <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mb-2">Audio Preview</p>
+                      <div className="bg-white border border-[#e0e0e0] p-4 mb-5">
+                        <p className="carbon-label mb-2">Audio preview</p>
                         <audio src={URL.createObjectURL(file)} controls className="w-full outline-none h-10" />
                       </div>
 
@@ -761,13 +739,13 @@ const Dashboard = () => {
                           disabled={isLoading}
                           className={clsx(
                             "carbon-button min-w-56 justify-center",
-                            isLoading ? "bg-[#c6c6c6] text-[#525252] cursor-wait" : "cursor-pointer"
+                            isLoading && "cursor-wait opacity-70"
                           )}
                         >
                           {isLoading ? (
-                            <div className="flex items-center whitespace-nowrap"><Loader2 className="h-5 w-5 animate-spin mr-3" /><span>Processing...</span></div>
+                            <span className="flex items-center whitespace-nowrap"><Loader2 className="h-4 w-4 animate-spin mr-3" />Processing</span>
                           ) : (
-                            <div className="flex items-center whitespace-nowrap"><Play className="h-5 w-5 mr-3 fill-current" /><span>Transcribe Audio</span></div>
+                            <span className="flex items-center whitespace-nowrap"><Play className="h-4 w-4 mr-3 fill-current" />Transcribe audio</span>
                           )}
                         </MagneticButton>
                       </div>
@@ -776,27 +754,27 @@ const Dashboard = () => {
 
                   {/* Step 3: Result */}
                   {result && (
-                    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="carbon-card p-6 md:p-8">
-                      <div className="flex items-center justify-between mb-6">
-                        <div className="flex items-center space-x-3">
-                          <div className="flex h-8 w-8 items-center justify-center bg-[#24a148] text-xs font-semibold text-white">
-                            <Check className="h-4 w-4" />
+                    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="carbon-card p-5 md:p-6">
+                      <div className="flex items-center justify-between gap-4 mb-5 flex-wrap">
+                        <div>
+                          <div className="carbon-label text-[#24a148] mb-1 inline-flex items-center gap-2">
+                            <Check className="h-3 w-3" /> Step 3 · Result
                           </div>
-                          <h2 className="text-lg font-semibold text-[#161616]">Transcription Result</h2>
+                          <h2 className="carbon-heading text-xl">Transcription</h2>
                         </div>
-                        <div className="flex items-center space-x-3">
+                        <div className="flex items-center gap-2">
                           <button
                             onClick={copyToClipboard}
-                            className="flex items-center space-x-1.5 text-xs font-semibold text-arclogi-primary hover:opacity-70 transition-opacity px-3 py-1.5 rounded-full bg-arclogi-primary/5"
+                            className="inline-flex items-center gap-1.5 border border-[#c6c6c6] bg-white px-3 py-1.5 text-xs font-semibold text-arclogi-primary hover:bg-[#edf5ff] transition-colors"
                           >
                             {isCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                            <span>{isCopied ? "Copied!" : "Copy"}</span>
+                            <span>{isCopied ? "Copied" : "Copy"}</span>
                           </button>
-                          <span className="text-[10px] font-semibold text-arclogi-primary bg-arclogi-primary/5 px-3 py-1.5 rounded-full">{result.latency_ms}ms</span>
+                          <span className="inline-flex items-center border border-[#c6c6c6] bg-white px-3 py-1.5 text-xs font-semibold text-[#525252] tabular-nums">{result.latency_ms} ms</span>
                         </div>
                       </div>
-                      <div className="bg-[#f4f4f4] rounded-xl p-6 border border-[#e0e0e0]">
-                        <p className="text-xl font-semibold text-[#161616] leading-relaxed text-left">{result.transcription}</p>
+                      <div className="bg-white border border-[#e0e0e0] p-5">
+                        <p className="text-xl font-medium text-[#161616] leading-relaxed text-left">{result.transcription}</p>
                       </div>
                       {result.confidence && (
                         <div className="mt-4 flex items-center space-x-3">
@@ -815,23 +793,16 @@ const Dashboard = () => {
               settings && settings.tts_enabled === false ? (
                 <MaintenanceView key="tts-m" type="TTS" />
               ) : (
-                <motion.div key="tts" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.3 }}>
-
-                  {/* Step Indicators */}
-                  <div className="flex items-center justify-center max-w-md mx-auto mb-5 space-x-0">
-                    <StepBadge number={1} label="Select Voice" active={ttsStep >= 1} />
-                    <StepConnector active={ttsStep >= 2} />
-                    <StepBadge number={2} label="Enter Text" active={ttsStep >= 2} />
-                    <StepConnector active={ttsStep >= 3} />
-                    <StepBadge number={3} label="Result" active={ttsStep >= 3} />
-                  </div>
+                <motion.div key="tts" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }}>
 
                   {/* Step 1: Voice Selection */}
-                  <div className="carbon-card mb-3 p-4 md:p-5">
-                    <div className="flex items-center space-x-3 mb-4">
-                      <div className="flex h-7 w-7 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">1</div>
-                      <h2 className="text-lg font-semibold text-[#161616]">Select Voice Profile</h2>
-                      <span className="text-[10px] font-semibold text-arclogi-primary bg-arclogi-primary/5 px-3 py-1 rounded-full uppercase tracking-widest">Premium AI</span>
+                  <div className="carbon-card mb-3 p-5 md:p-6">
+                    <div className="flex items-center justify-between gap-4 mb-5 flex-wrap">
+                      <div>
+                        <div className="carbon-label text-arclogi-primary mb-1">Step 1 · Voice</div>
+                        <h2 className="carbon-heading text-xl">Select voice profile</h2>
+                      </div>
+                      <span className="carbon-tag">Premium neural</span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -857,32 +828,61 @@ const Dashboard = () => {
                   </div>
 
                   {/* Step 2: Text Input */}
-                  <div className="carbon-card mb-3 p-4 md:p-5">
-                    <div className="flex items-center space-x-3 mb-4">
-                      <div className="flex h-7 w-7 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">2</div>
-                      <h2 className="text-lg font-semibold text-[#161616]">Enter Nepali Text</h2>
+                  <div className="carbon-card mb-3 p-5 md:p-6">
+                    <div className="flex items-center justify-between gap-4 mb-5 flex-wrap">
+                      <div>
+                        <div className="carbon-label text-arclogi-primary mb-1">Step 2 · Script</div>
+                        <h2 className="carbon-heading text-xl">Enter Nepali text</h2>
+                      </div>
+                      <div className="flex items-center gap-2 flex-wrap text-[11px] font-semibold uppercase tracking-[0.32px]">
+                        <span className="inline-flex items-center gap-2 border border-[#c6c6c6] bg-white px-3 py-1.5 text-[#0043ce]">
+                          <span className="h-1.5 w-1.5 bg-arclogi-primary" />
+                          Max chars · {ttsMaxChars}
+                        </span>
+                        <span className="inline-flex items-center gap-2 border border-[#c6c6c6] bg-white px-3 py-1.5 text-[#0043ce]">
+                          <span className="h-1.5 w-1.5 bg-arclogi-primary" />
+                          Max words · {ttsMaxWords}
+                        </span>
+                      </div>
                     </div>
 
                     <textarea
                       value={ttsText}
                       onChange={(e) => setTtsText(e.target.value)}
-                      className="w-full h-36 bg-[#f4f4f4] border border-[#c6c6c6] rounded-xl p-5 text-base font-medium text-[#161616] focus:outline-none focus:border-arclogi-primary/40 focus:ring-2 focus:ring-arclogi-primary/10 transition-all resize-none"
+                      className={clsx(
+                        "w-full h-40 bg-[#f4f4f4] border-0 border-b-2 px-4 py-3 text-base font-normal text-[#161616] focus:outline-none transition-colors resize-none",
+                        ttsOverLimit ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-arclogi-primary"
+                      )}
                       placeholder="Type or paste Nepali text here..."
                     />
 
-                    <div className="flex items-center justify-between mt-4">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-widest">
-                          <span className={ttsText.length > ttsMaxChars ? "text-red-500" : "text-[#6f6f6f]"}>
-                            {ttsText.length}/{ttsMaxChars} chars
+                    <div className="flex items-center justify-between mt-5 gap-4 flex-wrap">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center gap-2 text-sm font-medium tabular-nums">
+                          <span className={clsx(
+                            "inline-flex items-center gap-2 border px-3 py-1.5",
+                            ttsText.length > ttsMaxChars
+                              ? "border-[#da1e28] bg-[#fff1f1] text-[#a2191f]"
+                              : "border-[#e0e0e0] bg-white text-[#525252]"
+                          )}>
+                            <span className="carbon-label">Chars</span>
+                            <span className="font-semibold">{ttsText.length} / {ttsMaxChars}</span>
                           </span>
-                          <span className="text-[#c6c6c6]">·</span>
-                          <span className={ttsWordCount > ttsMaxWords ? "text-red-500" : "text-[#6f6f6f]"}>
-                            {ttsWordCount}/{ttsMaxWords} words
+                          <span className={clsx(
+                            "inline-flex items-center gap-2 border px-3 py-1.5",
+                            ttsWordCount > ttsMaxWords
+                              ? "border-[#da1e28] bg-[#fff1f1] text-[#a2191f]"
+                              : "border-[#e0e0e0] bg-white text-[#525252]"
+                          )}>
+                            <span className="carbon-label">Words</span>
+                            <span className="font-semibold">{ttsWordCount} / {ttsMaxWords}</span>
                           </span>
                         </div>
                         {ttsOverLimit && (
-                          <p className="text-[10px] font-semibold text-red-500">Over limit — trim before synthesizing.</p>
+                          <p className="text-xs font-semibold text-[#a2191f] flex items-center gap-2">
+                            <AlertCircle className="h-3.5 w-3.5" />
+                            Over the synthesis limit. Trim the text before submitting.
+                          </p>
                         )}
                       </div>
                       <MagneticButton
@@ -890,13 +890,13 @@ const Dashboard = () => {
                         disabled={!ttsText || isLoading || ttsOverLimit}
                         className={clsx(
                           "carbon-button min-w-56 justify-center",
-                          (!ttsText || isLoading || ttsOverLimit) ? "bg-[#c6c6c6] text-[#525252] cursor-wait" : "cursor-pointer"
+                          (!ttsText || isLoading || ttsOverLimit) && "cursor-not-allowed opacity-60"
                         )}
                       >
                         {isLoading ? (
-                          <div className="flex items-center whitespace-nowrap"><Loader2 className="h-4 w-4 animate-spin mr-2" /><span>Synthesizing...</span></div>
+                          <span className="flex items-center whitespace-nowrap"><Loader2 className="h-4 w-4 animate-spin mr-2" />Synthesizing</span>
                         ) : (
-                          <div className="flex items-center whitespace-nowrap"><Sparkles className="h-4 w-4 mr-2" /><span>Convert to Speech</span><ArrowRight className="h-4 w-4 ml-2" /></div>
+                          <span className="flex items-center whitespace-nowrap"><Sparkles className="h-4 w-4 mr-2" />Convert to speech<ArrowRight className="h-4 w-4 ml-2" /></span>
                         )}
                       </MagneticButton>
                     </div>
@@ -904,7 +904,7 @@ const Dashboard = () => {
 
                   {/* Error display */}
                   {error && (
-                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-4 rounded-2xl bg-red-50 border border-red-100 text-red-600 flex items-center font-semibold text-sm mt-6 mb-6">
+                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-4 bg-[#fff1f1] border border-[#da1e28] text-[#a2191f] flex items-center font-semibold text-sm mt-3 mb-3">
                       <AlertCircle className="h-5 w-5 mr-3 flex-shrink-0" />
                       {error}
                     </motion.div>
@@ -912,22 +912,20 @@ const Dashboard = () => {
 
                   {/* Step 3: Audio Result */}
                   {result && result.audioBlob && (
-                    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="carbon-card mt-3 overflow-hidden">
-                      <div className="p-4 md:p-5">
-                        <div className="flex items-center justify-between mb-4">
-                          <div className="flex items-center space-x-3">
-                            <div className="flex h-8 w-8 items-center justify-center bg-[#24a148] text-xs font-semibold text-white">
-                              <Check className="h-4 w-4" />
+                    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="carbon-card mt-3 overflow-hidden">
+                      <div className="p-5 md:p-6">
+                        <div className="flex items-center justify-between gap-4 mb-5 flex-wrap">
+                          <div>
+                            <div className="carbon-label text-[#24a148] mb-1 inline-flex items-center gap-2">
+                              <Check className="h-3 w-3" /> Step 3 · Result
                             </div>
-                            <h2 className="text-lg font-semibold text-[#161616]">Generated Audio</h2>
+                            <h2 className="carbon-heading text-xl">Generated audio</h2>
                           </div>
-                          <div className="flex items-center space-x-3">
-                            <span className="text-[10px] font-semibold text-arclogi-primary bg-arclogi-primary/5 px-3 py-1.5 rounded-full">{result.latency_ms}ms</span>
-                          </div>
+                          <span className="inline-flex items-center border border-[#c6c6c6] bg-white px-3 py-1.5 text-xs font-semibold text-[#525252] tabular-nums">{result.latency_ms} ms</span>
                         </div>
 
                         {/* Audio Player */}
-                        <div className="bg-[#161616] rounded-2xl p-6 text-white">
+                        <div className="carbon-dark-panel p-6 text-white">
                           <div className="flex items-center space-x-2 mb-4">
                             <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
                             <span className="text-[10px] font-semibold uppercase tracking-widest text-[#6f6f6f]">Neural Stream Ready</span>
@@ -982,17 +980,17 @@ const Dashboard = () => {
 
           {/* ─── Info Bar ─── */}
           <ScrollReveal delay={0.3}>
-            <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
               {[
-                { icon: <Cpu className="h-5 w-5 text-arclogi-primary" />, title: activeTab === 'asr' ? 'Wav2Vec2 XLSR' : 'VITS Neural', desc: 'Model Architecture' },
-                { icon: <Zap className="h-5 w-5 text-arclogi-primary" />, title: 'Low Latency', desc: 'Real-time Processing' },
-                { icon: <Waves className="h-5 w-5 text-arclogi-primary" />, title: '16kHz Audio', desc: 'Studio Quality Input' },
+                { icon: <Cpu className="h-4 w-4" />, title: activeTab === 'asr' ? 'Wav2Vec2 XLSR' : 'VITS Neural', desc: 'Model architecture' },
+                { icon: <Zap className="h-4 w-4" />, title: 'Low latency', desc: 'Real-time processing' },
+                { icon: <Waves className="h-4 w-4" />, title: '16 kHz audio', desc: 'Studio-quality input' },
               ].map((info, i) => (
-                <div key={i} className="flex items-center space-x-4 border border-[#c6c6c6] bg-white p-5">
-                  <div className="p-2.5 bg-arclogi-primary/5 rounded-xl">{info.icon}</div>
+                <div key={i} className="flex items-center gap-4 bg-white p-5">
+                  <div className="flex h-9 w-9 items-center justify-center bg-[#edf5ff] text-arclogi-primary">{info.icon}</div>
                   <div>
                     <p className="text-sm font-semibold text-[#161616]">{info.title}</p>
-                    <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest">{info.desc}</p>
+                    <p className="carbon-label">{info.desc}</p>
                   </div>
                 </div>
               ))}
