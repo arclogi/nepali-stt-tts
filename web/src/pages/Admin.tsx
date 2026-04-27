@@ -483,45 +483,154 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
     );
 };
 
-const DashboardStats = ({ telemetry, stats }: { telemetry: TelemetryStats[], stats: TelemetryStats | null }) => (
-  <div className="grid grid-cols-1 gap-6 text-left">
-    <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-6 lg:p-8 shadow-sm h-72 lg:h-80 flex flex-col">
-      <div className="flex justify-between items-center mb-6 text-left shrink-0">
-        <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] text-left">Neural Flux History</h3>
-        <RefreshCw className="h-4 w-4 text-[#8d8d8d]" />
-      </div>
-      <div className="flex-grow w-full min-h-0 text-left">
-        <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={telemetry || []}>
-            <defs>
-                <linearGradient id="flux" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#0891B2" stopOpacity={0.1}/>
-                <stop offset="95%" stopColor="#0891B2" stopOpacity={0}/>
+const TELEMETRY_TOOLTIP_STYLE = {
+  background: '#161616',
+  border: '1px solid #393939',
+  borderRadius: 0,
+  color: '#f4f4f4',
+  fontSize: 11,
+  padding: '8px 12px',
+};
+
+const formatTelemetryTime = (ts: number) => {
+  if (!ts) return '';
+  const d = new Date(ts * 1000);
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+};
+
+const DashboardStats = ({ telemetry, stats }: { telemetry: TelemetryStats[], stats: TelemetryStats | null }) => {
+  const cpu = stats?.cpu_usage ?? 0;
+  const mem = stats?.memory_usage ?? 0;
+  const vram = stats?.vram_usage ?? null;
+  const queue = stats?.queue_depth ?? 0;
+  const reqRate = stats?.request_rate ?? 0;
+  const latency = stats?.avg_latency ?? 0;
+
+  const tiles: { label: string; value: string; sub: string; tone: 'primary' | 'dark' | 'plain' }[] = [
+    { label: 'CPU', value: `${cpu.toFixed(0)}%`, sub: 'Process load', tone: cpu > 80 ? 'primary' : 'plain' },
+    { label: 'Memory', value: `${mem.toFixed(0)}%`, sub: 'System RAM', tone: 'plain' },
+    { label: 'VRAM', value: vram == null ? '—' : `${(vram / 1024).toFixed(1)} GB`, sub: 'GPU memory', tone: 'plain' },
+    { label: 'Queue', value: `${queue}`, sub: 'Pending tasks', tone: queue > 0 ? 'primary' : 'plain' },
+    { label: 'Req/s', value: `${reqRate.toFixed(1)}`, sub: 'Live throughput', tone: 'dark' },
+    { label: 'Latency', value: `${latency.toFixed(0)} ms`, sub: 'Mean response', tone: 'plain' },
+  ];
+
+  return (
+    <div className="grid gap-3 lg:grid-cols-12 lg:items-stretch">
+      {/* Chart — large, smooth, multi-metric */}
+      <div className="lg:col-span-8 carbon-card flex flex-col p-5 md:p-6 min-h-[360px]">
+        <div className="flex items-start justify-between gap-4 mb-4 flex-wrap">
+          <div>
+            <div className="carbon-label text-arclogi-primary mb-1">Live telemetry</div>
+            <h3 className="carbon-heading text-lg">Neural flux · last 30 ticks</h3>
+          </div>
+          <div className="flex items-center gap-3 text-xs">
+            <span className="inline-flex items-center gap-1.5 text-[#0353e9] font-semibold">
+              <span className="h-2 w-2 bg-[#0353e9]" /> CPU
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[#525252] font-semibold">
+              <span className="h-2 w-2 bg-[#525252]" /> Memory
+            </span>
+          </div>
+        </div>
+        <div className="flex-grow min-h-[260px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={telemetry || []} margin={{ top: 6, right: 12, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id="cpuFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#0353e9" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="#0353e9" stopOpacity={0} />
                 </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-            <Area type="monotone" dataKey="cpu_usage" stroke="#0891B2" strokeWidth={3} fill="url(#flux)" isAnimationActive={false} />
+                <linearGradient id="memFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#525252" stopOpacity={0.18} />
+                  <stop offset="100%" stopColor="#525252" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="#e0e0e0" />
+              <XAxis
+                dataKey="timestamp"
+                tickFormatter={formatTelemetryTime}
+                stroke="#8d8d8d"
+                tick={{ fontSize: 10, fill: '#6f6f6f' }}
+                axisLine={false}
+                tickLine={false}
+                minTickGap={24}
+              />
+              <YAxis
+                domain={[0, 100]}
+                ticks={[0, 25, 50, 75, 100]}
+                stroke="#8d8d8d"
+                tick={{ fontSize: 10, fill: '#6f6f6f' }}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={(v) => `${v}%`}
+                width={32}
+              />
+              <Tooltip
+                contentStyle={TELEMETRY_TOOLTIP_STYLE}
+                cursor={{ stroke: '#0f62fe', strokeWidth: 1, strokeDasharray: '3 3' }}
+                labelFormatter={(label) => formatTelemetryTime(Number(label))}
+                formatter={(value, name) => [`${Number(value ?? 0).toFixed(1)}%`, name === 'cpu_usage' ? 'CPU' : 'Memory']}
+              />
+              <Area
+                type="natural"
+                dataKey="memory_usage"
+                stroke="#525252"
+                strokeWidth={1.5}
+                fill="url(#memFill)"
+                isAnimationActive={false}
+              />
+              <Area
+                type="natural"
+                dataKey="cpu_usage"
+                stroke="#0353e9"
+                strokeWidth={2}
+                fill="url(#cpuFill)"
+                isAnimationActive={false}
+              />
             </AreaChart>
-        </ResponsiveContainer>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Stat tiles — compact 2x3 grid that fits the same row height */}
+      <div className="lg:col-span-4 grid grid-cols-2 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+        {tiles.map((t) => (
+          <div
+            key={t.label}
+            className={clsx(
+              'p-4 flex flex-col justify-between min-h-[110px]',
+              t.tone === 'dark'
+                ? 'bg-[#161616] text-white'
+                : t.tone === 'primary'
+                  ? 'bg-[#edf5ff]'
+                  : 'bg-white'
+            )}
+          >
+            <div className={clsx(
+              'carbon-label',
+              t.tone === 'dark' ? 'text-[#78a9ff]' : t.tone === 'primary' ? 'text-arclogi-primary' : 'text-[#525252]'
+            )}>
+              {t.label}
+            </div>
+            <div className={clsx(
+              'font-mono text-2xl tabular-nums leading-none',
+              t.tone === 'dark' ? 'text-white' : 'text-[#161616]'
+            )}>
+              {t.value}
+            </div>
+            <div className={clsx(
+              'text-[10px]',
+              t.tone === 'dark' ? 'text-[#c6c6c6]' : 'text-[#6f6f6f]'
+            )}>
+              {t.sub}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 lg:gap-6 text-left">
-        <div className="bg-[#161616] rounded-3xl p-6 text-white relative overflow-hidden group text-left">
-            <Zap className="absolute -right-4 -bottom-4 h-24 w-24 opacity-5" />
-            <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mb-1 text-left">Requests / Sec</p>
-            <p className="text-3xl font-semibold tabular-nums text-left">{stats?.request_rate || 0}</p>
-        </div>
-        <div className="bg-white border border-[#e0e0e0] rounded-3xl p-6 shadow-sm text-left">
-            <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mb-1 text-left">Avg Latency</p>
-            <p className="text-3xl font-semibold tabular-nums text-[#161616] text-left">{stats?.avg_latency || 0}ms</p>
-        </div>
-        <div className="bg-white border border-[#e0e0e0] rounded-3xl p-6 shadow-sm text-left">
-            <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mb-1 text-left">Inference Queue</p>
-            <p className="text-3xl font-semibold tabular-nums text-arclogi-primary text-left">{stats?.queue_depth || 0}</p>
-        </div>
-    </div>
-  </div>
-);
+  );
+};
 
 interface UserManagementProps {
   users: User[];
@@ -761,94 +870,83 @@ const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', mode
 );
 };
 
-interface MetricCardProps {
-  label: string;
-  value: string | number;
-  icon: React.ReactNode;
-}
 
-const MetricCard = ({ label, value, icon }: MetricCardProps) => (
-  <div className="bg-white border border-[#e0e0e0] p-4 lg:p-6 rounded-3xl shadow-sm text-left">
-    <div className="flex justify-between items-start mb-4">
-      <div className="p-2 lg:p-3 bg-[#f4f4f4] rounded-2xl text-[#6f6f6f]">{icon}</div>
-    </div>
-    <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mb-1">{label}</p>
-    <p className="text-2xl font-semibold text-[#161616] tabular-nums">{value}</p>
-  </div>
-);
-
-const AnalyticsView = ({ analytics }: { analytics: Analytics | null }) => (
-    <div className="space-y-8">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-            <MetricCard label="Lab Requests" value={analytics?.requests_today || 0} icon={<Activity className="h-4 w-4" />} />
-            <MetricCard label="Average WER" value={`${((analytics?.avg_wer || 0.11) * 100).toFixed(1)}%`} icon={<Zap className="h-4 w-4" />} />
-            <MetricCard label="Active Personnel" value={analytics?.active_users || 0} icon={<Users className="h-4 w-4" />} />
-            <MetricCard label="System Success" value={`${analytics?.success_rate || 99.8}%`} icon={<Shield className="h-4 w-4" />} />
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 bg-white border border-[#e0e0e0] rounded-[2.5rem] p-6 lg:p-8 shadow-sm">
-                <div className="flex justify-between items-center mb-8 text-left">
-                    <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] text-left">Neural Traffic Flow</h3>
-                    <div className="flex space-x-2 text-left">
-                        <div className="w-2 h-2 rounded-full bg-arclogi-primary animate-pulse" />
-                        <span className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Active Link</span>
+const AnalyticsView = ({ analytics }: { analytics: Analytics | null }) => {
+    const traffic = (analytics?.traffic_data || []).map((val: number, i: number) => ({ name: i, value: val }));
+    const peakHour = traffic.reduce((acc, d, i) => d.value > traffic[acc].value ? i : acc, 0);
+    return (
+        <div className="grid gap-3 lg:grid-cols-12">
+            {/* Top stats — single row */}
+            <div className="lg:col-span-12 grid grid-cols-2 md:grid-cols-4 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                {[
+                    { l: 'Requests today', v: `${analytics?.requests_today || 0}` },
+                    { l: 'Average WER', v: `${((analytics?.avg_wer || 0.11) * 100).toFixed(1)}%` },
+                    { l: 'Active personnel', v: `${analytics?.active_users || 0}` },
+                    { l: 'Success rate', v: `${analytics?.success_rate || 99.8}%` },
+                ].map((s) => (
+                    <div key={s.l} className="bg-white p-4">
+                        <div className="carbon-label">{s.l}</div>
+                        <div className="font-mono text-2xl tabular-nums text-[#161616] mt-1">{s.v}</div>
                     </div>
+                ))}
+            </div>
+
+            {/* Traffic chart (8) + model perf (4) */}
+            <div className="lg:col-span-8 carbon-card p-5 flex flex-col min-h-[260px]">
+                <div className="flex items-start justify-between mb-3">
+                    <div>
+                        <div className="carbon-label text-arclogi-primary mb-1">Traffic flow</div>
+                        <h3 className="carbon-heading text-base">Hourly requests · last 24 h</h3>
+                    </div>
+                    <span className="carbon-tag">Peak {peakHour.toString().padStart(2, '0')}:00</span>
                 </div>
-                <div className="h-64 text-left">
+                <div className="flex-grow min-h-[180px]">
                     <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={(analytics?.traffic_data || []).map((val: number, i: number) => ({ name: i, value: val }))}>
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-                            <XAxis dataKey="name" hide />
-                            <YAxis hide />
-                            <Tooltip />
-                            <Bar dataKey="value" fill="#0891B2" radius={[4, 4, 0, 0]} />
+                        <BarChart data={traffic} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+                            <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="#e0e0e0" />
+                            <XAxis dataKey="name" stroke="#8d8d8d" tick={{ fontSize: 10, fill: '#6f6f6f' }} axisLine={false} tickLine={false} tickFormatter={(h) => `${h}`} />
+                            <YAxis stroke="#8d8d8d" tick={{ fontSize: 10, fill: '#6f6f6f' }} axisLine={false} tickLine={false} width={28} />
+                            <Tooltip contentStyle={TELEMETRY_TOOLTIP_STYLE} cursor={{ fill: '#edf5ff' }} formatter={(v) => [`${Number(v ?? 0)} req`, 'Volume']} labelFormatter={(h) => `${h}:00`} />
+                            <Bar dataKey="value" fill="#0f62fe" />
                         </BarChart>
                     </ResponsiveContainer>
                 </div>
             </div>
 
-            <div className="bg-[#161616] rounded-[2.5rem] p-6 lg:p-8 text-white shadow-xl flex flex-col justify-between text-left">
-                <div>
-                    <h3 className="text-sm font-semibold uppercase tracking-widest text-[#525252] mb-8 text-left">Model Performance</h3>
-                    <div className="space-y-6 text-left">
-                        <div className="space-y-2 text-left">
-                            <div className="flex justify-between text-[10px] font-semibold uppercase tracking-widest text-left">
-                                <span className="text-[#6f6f6f]">ASR Confidence</span>
-                                <span className="text-arclogi-primary">{((analytics?.avg_confidence || 0.89) * 100).toFixed(1)}%</span>
-                            </div>
-                            <div className="h-1.5 w-full bg-[#262626] rounded-full overflow-hidden text-left">
-                                <motion.div
-                                    initial={{ width: 0 }}
-                                    animate={{ width: `${(analytics?.avg_confidence || 0.89) * 100}%` }}
-                                    className="h-full bg-arclogi-primary shadow-[0_0_10px_rgba(0,240,255,0.5)]"
-                                />
-                            </div>
+            <div className="lg:col-span-4 carbon-dark-panel p-5 flex flex-col min-h-[260px]">
+                <div className="carbon-label text-[#78a9ff] mb-1">Model performance</div>
+                <h3 className="carbon-heading text-base text-white mb-5">Quality metrics</h3>
+
+                <div className="space-y-5">
+                    <div>
+                        <div className="flex items-baseline justify-between mb-2">
+                            <span className="text-xs font-semibold text-[#c6c6c6]">ASR confidence</span>
+                            <span className="font-mono text-xl tabular-nums text-[#78a9ff]">{((analytics?.avg_confidence || 0.89) * 100).toFixed(1)}%</span>
                         </div>
-                        <div className="space-y-2 text-left">
-                            <div className="flex justify-between text-[10px] font-semibold uppercase tracking-widest text-left">
-                                <span className="text-[#6f6f6f]">TTS Syllabic Clarity</span>
-                                <span className="text-[#78a9ff]">94.2%</span>
-                            </div>
-                            <div className="h-1.5 w-full bg-[#262626] rounded-full overflow-hidden text-left">
-                                <motion.div
-                                    initial={{ width: 0 }}
-                                    animate={{ width: '94.2%' }}
-                                    className="h-full bg-[#78a9ff]"
-                                />
-                            </div>
+                        <div className="h-1.5 w-full bg-[#393939] overflow-hidden">
+                            <motion.div initial={{ width: 0 }} animate={{ width: `${(analytics?.avg_confidence || 0.89) * 100}%` }} className="h-full bg-arclogi-primary" />
+                        </div>
+                    </div>
+                    <div>
+                        <div className="flex items-baseline justify-between mb-2">
+                            <span className="text-xs font-semibold text-[#c6c6c6]">TTS syllabic clarity</span>
+                            <span className="font-mono text-xl tabular-nums text-[#78a9ff]">94.2%</span>
+                        </div>
+                        <div className="h-1.5 w-full bg-[#393939] overflow-hidden">
+                            <motion.div initial={{ width: 0 }} animate={{ width: '94.2%' }} className="h-full bg-[#78a9ff]" />
                         </div>
                     </div>
                 </div>
-                <div className="mt-8 pt-8 border-t border-[#393939] text-left">
-                    <p className="text-[10px] text-[#525252] font-semibold uppercase leading-relaxed text-left">
-                        Neural engines are operating at <span className="text-white">Optimal Efficiency</span>. Latency remains within established laboratory parameters.
+
+                <div className="mt-auto pt-5 border-t border-[#393939]">
+                    <p className="text-[11px] text-[#8d8d8d] leading-relaxed">
+                        Engines operating at <span className="text-white font-semibold">optimal efficiency</span>. Latency within laboratory parameters.
                     </p>
                 </div>
             </div>
         </div>
-    </div>
-);
+    );
+};
 
 interface BlockedIP {
     ip: string;
@@ -1023,47 +1121,58 @@ const SystemSettingsView = ({ settings, onToggle }: { settings: SystemSettings |
     </div>
 );
 
-const SystemLogsView = ({ logs }: { logs: SystemLog[] }) => (
-    <div className="bg-[#161616] border border-[#393939] rounded-[2.5rem] overflow-hidden shadow-2xl text-left h-[700px] flex flex-col">
-        <div className="p-6 border-b border-white/5 flex justify-between items-center bg-white/5">
-            <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] flex items-center">
-                <Terminal className="h-4 w-4 mr-2" /> Laboratory Event Stream
-            </h3>
-            <div className="flex items-center space-x-2 bg-black/40 px-3 py-1.5 rounded-full border border-white/5">
-                <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.6)]" />
-                <span className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Live Monitoring</span>
+const SystemLogsView = ({ logs }: { logs: SystemLog[] }) => {
+    const errorCount = (logs || []).filter(l => l.level === 'ERROR').length;
+    const warnCount = (logs || []).filter(l => l.level === 'WARNING').length;
+    const infoCount = (logs || []).filter(l => l.level === 'INFO').length;
+
+    return (
+        <div className="grid gap-3 lg:grid-cols-12">
+            {/* Stat strip */}
+            <div className="lg:col-span-12 grid grid-cols-3 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                <div className="bg-white p-3"><div className="carbon-label">Errors</div><div className="font-mono text-xl tabular-nums text-[#a2191f] mt-1">{errorCount}</div></div>
+                <div className="bg-white p-3"><div className="carbon-label">Warnings</div><div className="font-mono text-xl tabular-nums text-[#a26500] mt-1">{warnCount}</div></div>
+                <div className="bg-white p-3"><div className="carbon-label">Info</div><div className="font-mono text-xl tabular-nums text-[#0353e9] mt-1">{infoCount}</div></div>
+            </div>
+
+            {/* Log stream — fixed height with internal scroll */}
+            <div className="lg:col-span-12 carbon-dark-panel flex flex-col h-[calc(100vh-360px)] min-h-[300px] max-h-[600px]">
+                <div className="flex items-center justify-between border-b border-[#393939] px-4 py-3">
+                    <div className="inline-flex items-center gap-2 text-[#c6c6c6]">
+                        <Terminal className="h-4 w-4" />
+                        <span className="carbon-label text-[#78a9ff]">Event stream</span>
+                    </div>
+                    <div className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.32px] text-[#c6c6c6]">
+                        <span className="h-2 w-2 bg-[#24a148] animate-pulse" />
+                        Live
+                    </div>
+                </div>
+                <div className="flex-1 overflow-y-auto custom-scrollbar font-mono text-[11px]">
+                    {(logs || []).length > 0 ? (logs || []).map((l, i) => (
+                        <div
+                            key={i}
+                            className="flex flex-col sm:flex-row sm:items-baseline sm:gap-4 border-l-2 px-4 py-2 hover:bg-white/[0.03] transition-colors"
+                            style={{ borderColor: l.level === 'ERROR' ? '#da1e28' : l.level === 'WARNING' ? '#f1c21b' : '#0f62fe' }}
+                        >
+                            <span className="text-[#6f6f6f] tabular-nums w-20 shrink-0">{l.timestamp.split(' ')[1]}</span>
+                            <span className={clsx(
+                                "font-semibold uppercase w-16 shrink-0 text-[10px]",
+                                l.level === 'ERROR' ? 'text-[#fa4d56]' : l.level === 'WARNING' ? 'text-[#f1c21b]' : 'text-[#78a9ff]'
+                            )}>{l.level}</span>
+                            <span className="text-[#8d8d8d] w-28 shrink-0 truncate uppercase tracking-[0.2em] text-[10px]">{l.module}</span>
+                            <span className="text-[#e0e0e0] leading-relaxed flex-1 break-all">{l.message}</span>
+                        </div>
+                    )) : (
+                        <div className="h-full flex flex-col items-center justify-center text-[#6f6f6f] py-10">
+                            <Database className="h-10 w-10 mb-3 opacity-20" />
+                            <span className="carbon-label">No events yet</span>
+                        </div>
+                    )}
+                </div>
             </div>
         </div>
-        <div className="p-6 overflow-y-auto flex-grow font-mono text-[11px] custom-scrollbar space-y-4">
-            {(logs || []).length > 0 ? (logs || []).map((l, i) => (
-                <div key={i} className="flex flex-col sm:flex-row sm:space-x-4 border-l-2 pl-4 py-1" style={{ borderColor: l.level === 'ERROR' ? '#ef4444' : l.level === 'WARNING' ? '#f97316' : '#06b6d4' }}>
-                    <div className="flex flex-col w-32 shrink-0 mb-1 sm:mb-0">
-                        <span className="text-[#525252] font-medium">[{l.timestamp.split(' ')[1]}]</span>
-                        <span className={clsx(
-                            "font-semibold uppercase text-[10px] mt-1",
-                            l.level === 'ERROR' ? 'text-red-500' : l.level === 'WARNING' ? 'text-orange-500' : 'text-arclogi-primary'
-                        )}>{l.level}</span>
-                    </div>
-                    <div className="flex flex-col">
-                        <div className="flex items-center space-x-2 mb-1">
-                            <span className="text-[9px] px-2 py-0.5 rounded bg-white/10 text-[#8d8d8d] uppercase font-semibold tracking-widest">
-                                {l.module}
-                            </span>
-                        </div>
-                        <span className="text-[#e0e0e0] leading-relaxed font-medium">{l.message}</span>
-                    </div>
-                </div>
-            )) : (
-                <div className="h-full flex flex-col items-center justify-center text-[#6f6f6f]">
-                    <Database className="h-12 w-12 mb-4 opacity-20" />
-                    <span className="uppercase font-semibold tracking-widest text-xs">
-                        Waiting for laboratory events...
-                    </span>
-                </div>
-            )}
-        </div>
-    </div>
-);
+    );
+};
 
 const getReadableActivity = (service: string, _method: string, path: string) => {
     const p = path.toLowerCase();
