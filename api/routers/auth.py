@@ -80,13 +80,16 @@ async def login(request: Request, data: UserLogin):
 
     user = dict(user)
     if LaboratorySecurity.verify_password(data.password, user["password_hash"]):
+        if not user.get("is_active"):
+            raise HTTPException(status_code=403, detail="Account deactivated. Contact your administrator.")
+
         # Check if 2FA is enabled for this user
         if user["totp_secret"]:
             return {
                 "status": "pending_2fa",
                 "message": "Step 1 verified. Provide 2FA token."
             }
-        
+
         # Bypass 2FA if not established
         expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
         token = jwt.encode(
@@ -200,6 +203,8 @@ async def verify_2fa(request: Request, data: Verify2FA):
         raise HTTPException(status_code=404, detail="Identity not found")
 
     user = dict(user)
+    if not user.get("is_active"):
+        raise HTTPException(status_code=403, detail="Account deactivated. Contact your administrator.")
     if not user["totp_secret"]:
         raise HTTPException(status_code=400, detail="2FA not established for this identity. Reset required.")
 
