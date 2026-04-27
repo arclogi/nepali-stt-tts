@@ -614,7 +614,109 @@ const Dashboard = () => {
             </div>
           </ScrollReveal>
 
-          {/* ─── Content ─── */}
+          {/* ─── Two-column workspace ─── */}
+          <div className="grid gap-4 lg:grid-cols-12 lg:items-start">
+
+            {/* Sticky info column — model/engine specs, caps, tips. Stays put while the
+                right-hand workflow scrolls. Renders below the workflow on mobile. */}
+            <aside className="order-2 lg:order-1 lg:col-span-4 lg:sticky lg:top-24 space-y-px bg-[#e0e0e0] border border-[#e0e0e0]">
+              <div className="bg-white p-5 md:p-6">
+                <div className="carbon-label text-arclogi-primary mb-2">Active engine</div>
+                <h3 className="carbon-heading text-2xl">
+                  {activeTab === 'asr' ? 'Wav2Vec2 · XLSR-53' : 'VITS · Nepali Neural'}
+                </h3>
+                <p className="carbon-body text-sm mt-2">
+                  {activeTab === 'asr'
+                    ? 'Multilingual self-supervised speech encoder fine-tuned on Nepali corpora with a 49K-word KenLM rescorer.'
+                    : 'End-to-end neural vocoder + acoustic model trained on Nepali phoneme transcripts.'}
+                </p>
+              </div>
+
+              <div className="bg-white p-5 md:p-6">
+                <div className="carbon-label text-[#525252] mb-3">Specs</div>
+                <dl className="grid grid-cols-2 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                  {(activeTab === 'asr'
+                    ? [
+                        ['Parameters', '300M'],
+                        ['Sample rate', '16 kHz'],
+                        ['Decoder', 'CTC + KenLM'],
+                        ['Inference', 'CPU · 2 workers'],
+                      ]
+                    : [
+                        ['Parameters', '150M'],
+                        ['Output rate', '22.05 kHz'],
+                        ['Voices', '2 profiles'],
+                        ['Inference', 'CPU · 2 workers'],
+                      ]
+                  ).map(([k, v]) => (
+                    <div key={k} className="bg-white p-3">
+                      <div className="font-mono text-base font-normal text-[#161616]">{v}</div>
+                      <div className="carbon-label mt-1">{k}</div>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+
+              <div className="bg-white p-5 md:p-6">
+                <div className="carbon-label text-[#525252] mb-3">Resource caps</div>
+                <ul className="space-y-2 text-sm text-[#525252]">
+                  {activeTab === 'asr' ? (
+                    <>
+                      <li className="flex items-center justify-between gap-3 pb-2 border-b border-[#e0e0e0]">
+                        <span>Max file size</span>
+                        <span className="font-mono font-semibold text-[#161616] tabular-nums">{asrMaxFileMb} MB</span>
+                      </li>
+                      <li className="flex items-center justify-between gap-3 pb-2 border-b border-[#e0e0e0]">
+                        <span>Max audio duration</span>
+                        <span className="font-mono font-semibold text-[#161616] tabular-nums">{Math.round(asrMaxDurationSec / 60)} min</span>
+                      </li>
+                      <li className="flex items-center justify-between gap-3">
+                        <span>Formats</span>
+                        <span className="font-mono font-semibold text-[#161616]">WAV · MP3 · FLAC</span>
+                      </li>
+                    </>
+                  ) : (
+                    <>
+                      <li className="flex items-center justify-between gap-3 pb-2 border-b border-[#e0e0e0]">
+                        <span>Max characters</span>
+                        <span className="font-mono font-semibold text-[#161616] tabular-nums">{ttsMaxChars}</span>
+                      </li>
+                      <li className="flex items-center justify-between gap-3 pb-2 border-b border-[#e0e0e0]">
+                        <span>Max words</span>
+                        <span className="font-mono font-semibold text-[#161616] tabular-nums">{ttsMaxWords}</span>
+                      </li>
+                      <li className="flex items-center justify-between gap-3">
+                        <span>Output</span>
+                        <span className="font-mono font-semibold text-[#161616]">WAV · 22.05 kHz</span>
+                      </li>
+                    </>
+                  )}
+                </ul>
+              </div>
+
+              <div className="bg-white p-5 md:p-6">
+                <div className="carbon-label text-[#525252] mb-3">Operating tips</div>
+                <ul className="space-y-2 text-sm text-[#525252] list-disc pl-4 marker:text-arclogi-primary">
+                  {activeTab === 'asr' ? (
+                    <>
+                      <li>Trim long recordings into 1–2 minute chunks for the cleanest transcription.</li>
+                      <li>Native 16 kHz mono WAV bypasses the FFmpeg re-encode and is the fastest path.</li>
+                      <li>Multiple uploads queue automatically; remove items from the queue if you change your mind.</li>
+                    </>
+                  ) : (
+                    <>
+                      <li>Punctuation drives prosody — split long thoughts with full stops or "।" for natural pauses.</li>
+                      <li>Hindi/English acronyms are auto-expanded; Devanagari digits are read as words.</li>
+                      <li>Word count drives audio length: ~150 words ≈ 1 minute of speech.</li>
+                    </>
+                  )}
+                </ul>
+              </div>
+            </aside>
+
+            {/* Workflow column — all existing controls + cards live here */}
+            <div className="order-1 lg:order-2 lg:col-span-8 space-y-3">
+
           <AnimatePresence mode="wait">
             {activeTab === 'asr' ? (
               settings && settings.asr_enabled === false ? (
@@ -996,6 +1098,8 @@ const Dashboard = () => {
               )
             )}
           </AnimatePresence>
+            </div> {/* /workflow column */}
+          </div> {/* /two-column grid */}
 
           {/* ─── Info Bar ─── */}
           <ScrollReveal delay={0.3}>
