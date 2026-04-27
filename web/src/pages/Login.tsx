@@ -78,9 +78,15 @@ const Login = () => {
   };
 
   useEffect(() => {
+    const existingToken = localStorage.getItem('arclogi_token');
+    if (existingToken) {
+      navigate('/admin', { replace: true });
+    }
+  }, [navigate]);
+
+  useEffect(() => {
     if (location.state?.message) {
       setSuccessMessage(location.state.message);
-      // Clear state so message doesn't persist on refresh
       window.history.replaceState({}, document.title);
     }
   }, [location]);

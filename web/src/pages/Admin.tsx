@@ -1474,7 +1474,6 @@ const Admin = () => {
             const res = await axios.get(url, config);
             return res.data;
         } catch (e) {
-            if (axios.isAxiosError(e) && e.response?.status === 401) handleLogout();
             console.error(`API Error [${url}]:`, e);
             return null;
         }
