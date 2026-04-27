@@ -162,21 +162,22 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
       </main>
 
       {location.pathname !== '/admin' && (
-        <footer className="border-t border-[#e0e0e0] bg-[#f4f4f4] py-4">
+        <footer className="border-t border-[#e0e0e0] bg-[#f4f4f4] py-6">
           <div className="carbon-container flex flex-col justify-between gap-4 md:flex-row md:items-center">
             <p className="max-w-xl text-sm leading-6 text-[#525252]">
               Gunj is ArcLogi's Nepali speech intelligence platform for high-fidelity ASR, TTS, and model operations.
             </p>
-              <div className="flex flex-col md:flex-row items-center gap-4 md:gap-6 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                  <div className="flex space-x-6">
-                      <Link to="/api-docs" className="text-arclogi-primary hover:text-arclogi-primary/80 transition-colors">API Docs</Link>
-                      <Link to="/terms" className="hover:text-arclogi-primary transition-colors">Terms</Link>
-                      <Link to="/privacy" className="hover:text-arclogi-primary transition-colors">Privacy</Link>
-                  </div>
-                  <span className="md:border-l border-slate-200 md:pl-6">
-                      © Gunj by <a href="https://www.arclogi.com" target="_blank" rel="noopener noreferrer" className="text-cyan-500 hover:text-cyan-400 transition-colors">ArcLogi</a>
-                  </span>
-              </div>
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
+              <nav className="flex flex-wrap gap-5 font-mono text-xs uppercase tracking-[0.32px]">
+                <Link to="/api-docs" className="text-arclogi-primary transition-colors hover:text-arclogi-secondary">API Docs</Link>
+                <Link to="/terms" className="text-[#525252] transition-colors hover:text-arclogi-primary">Terms</Link>
+                <Link to="/privacy" className="text-[#525252] transition-colors hover:text-arclogi-primary">Privacy</Link>
+              </nav>
+              <span className="font-mono text-xs uppercase tracking-[0.32px] text-[#525252] md:border-l md:border-[#e0e0e0] md:pl-6">
+                © Gunj by{' '}
+                <a href="https://www.arclogi.com" target="_blank" rel="noopener noreferrer" className="text-arclogi-primary transition-colors hover:text-arclogi-secondary">ArcLogi</a>
+              </span>
+            </div>
           </div>
         </footer>
       )}
