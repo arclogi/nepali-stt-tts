@@ -69,7 +69,11 @@ export interface SystemSettings {
     rate_limiting_enabled: boolean;
     ip_blocking_enabled: boolean;
     file_validation_enabled: boolean;
-    [key: string]: boolean | string | undefined;
+    asr_max_file_size_mb?: number;
+    asr_max_duration_seconds?: number;
+    tts_max_chars?: number;
+    tts_max_words?: number;
+    [key: string]: boolean | string | number | undefined;
 }
 
 export interface AuditLog {

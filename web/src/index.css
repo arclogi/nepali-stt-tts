@@ -218,6 +218,11 @@
     background: var(--cds-layer-01);
     color: var(--cds-text-primary);
     padding: 0 16px;
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+
+  .carbon-input:hover {
+    background: var(--cds-layer-hover);
   }
 
   .carbon-input:focus {
@@ -227,6 +232,11 @@
 
   .carbon-input::placeholder {
     color: var(--cds-text-placeholder);
+  }
+
+  .carbon-input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   .carbon-textarea {
@@ -267,6 +277,21 @@
 
   .custom-scrollbar::-webkit-scrollbar-thumb {
     background: var(--cds-border-strong);
+    border-radius: 4px;
+    transition: background 120ms ease;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: var(--cds-text-placeholder);
+  }
+
+  /* Smooth fade-in for newly mounted content */
+  .fade-in {
+    animation: fadein 200ms ease-out both;
+  }
+  @keyframes fadein {
+    from { opacity: 0; transform: translateY(2px); }
+    to   { opacity: 1; transform: translateY(0); }
   }
 }
 

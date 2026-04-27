@@ -2,11 +2,12 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Eye, EyeOff, Loader2, LockKeyhole, Mail, ShieldCheck, UserPlus } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Eye, EyeOff, Loader2, LockKeyhole, Mail, ShieldCheck, UserPlus, KeyRound, X } from 'lucide-react';
 import { NeuralGrid, NoiseTexture, PageTransition } from '../components/VisualElements';
 import { API_BASE_URL } from '../utils/config';
 
 type AuthMode = 'signin' | '2fa_verify';
+type ResetStep = 'request' | 'verify' | 'success';
 
 const Login = () => {
   const [mode, setMode] = useState<AuthMode>('signin');
@@ -18,8 +19,63 @@ const Login = () => {
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  // Forgot-password modal state
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetStep, setResetStep] = useState<ResetStep>('request');
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetOtp, setResetOtp] = useState('');
+  const [resetNewPassword, setResetNewPassword] = useState('');
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [resetInfo, setResetInfo] = useState<string | null>(null);
+
   const navigate = useNavigate();
   const location = useLocation();
+
+  const closeReset = () => {
+    setResetOpen(false);
+    setResetStep('request');
+    setResetEmail('');
+    setResetOtp('');
+    setResetNewPassword('');
+    setResetError(null);
+    setResetInfo(null);
+  };
+
+  const requestReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setResetLoading(true);
+    setResetError(null);
+    setResetInfo(null);
+    try {
+      const res = await axios.post(`${API_BASE_URL}/auth/forgot-password`, { email: resetEmail });
+      setResetInfo(res.data?.message || "If the account exists, a reset code has been sent.");
+      setResetStep('verify');
+    } catch (err) {
+      setResetError(axios.isAxiosError(err) ? err.response?.data?.detail || "Could not send code." : "Network error.");
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
+  const submitResetWithOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setResetLoading(true);
+    setResetError(null);
+    try {
+      await axios.post(`${API_BASE_URL}/auth/reset-password`, {
+        email: resetEmail,
+        otp: resetOtp,
+        new_password: resetNewPassword,
+      });
+      setResetStep('success');
+      setResetInfo("Password updated. You can now sign in with your new credentials.");
+    } catch (err) {
+      setResetError(axios.isAxiosError(err) ? err.response?.data?.detail || "Reset failed." : "Network error.");
+    } finally {
+      setResetLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (location.state?.message) {
@@ -169,7 +225,16 @@ const Login = () => {
                           {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
                       </div>
-                      <p className="mt-2 text-sm text-[#6f6f6f]">Use the password you created for your Gunj account.</p>
+                      <div className="mt-2 flex items-center justify-between text-sm">
+                        <span className="text-[#6f6f6f]">Use the password you created for your Gunj account.</span>
+                        <button
+                          type="button"
+                          onClick={() => { setResetEmail(email); setResetOpen(true); }}
+                          className="font-semibold text-arclogi-primary transition-colors hover:text-arclogi-secondary"
+                        >
+                          Forgot password?
+                        </button>
+                      </div>
                     </div>
                   </motion.div>
                 ) : (
@@ -251,6 +316,148 @@ const Login = () => {
           </div>
           </section>
         </div>
+
+        <AnimatePresence>
+          {resetOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+              onClick={closeReset}
+            >
+              <motion.div
+                initial={{ y: 12, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: 12, opacity: 0 }}
+                className="relative w-full max-w-md border border-[#c6c6c6] bg-white p-6 md:p-8"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  onClick={closeReset}
+                  className="absolute right-3 top-3 p-2 text-[#6f6f6f] hover:text-[#161616]"
+                  aria-label="Close"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+
+                <div className="mb-5">
+                  <div className="carbon-label mb-2 text-arclogi-primary">Password reset</div>
+                  <h3 className="text-2xl font-semibold text-[#161616]">
+                    {resetStep === 'request' && 'Send reset code'}
+                    {resetStep === 'verify' && 'Enter the code from your email'}
+                    {resetStep === 'success' && 'Password updated'}
+                  </h3>
+                  <p className="mt-2 text-sm text-[#525252]">
+                    {resetStep === 'request' && "We'll email you a 6-digit code valid for 10 minutes."}
+                    {resetStep === 'verify' && `Sent to ${resetEmail || 'your email'}. Check spam if you don't see it.`}
+                    {resetStep === 'success' && "Your account password has been updated."}
+                  </p>
+                </div>
+
+                {resetError && (
+                  <div className="mb-4 border border-[#da1e28] bg-[#fff1f1] p-3 text-sm text-[#a2191f]">
+                    {resetError}
+                  </div>
+                )}
+                {resetInfo && resetStep !== 'success' && (
+                  <div className="mb-4 border border-[#0f62fe] bg-[#edf5ff] p-3 text-sm text-[#0043ce]">
+                    {resetInfo}
+                  </div>
+                )}
+
+                {resetStep === 'request' && (
+                  <form onSubmit={requestReset} className="space-y-4">
+                    <div>
+                      <label htmlFor="reset-email" className="carbon-label mb-2 block">Account email</label>
+                      <div className="relative">
+                        <Mail className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6f6f6f]" />
+                        <input
+                          id="reset-email"
+                          type="email"
+                          required
+                          value={resetEmail}
+                          onChange={(e) => setResetEmail(e.target.value)}
+                          className="carbon-input pl-11"
+                          placeholder="you@example.com"
+                        />
+                      </div>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={resetLoading || !resetEmail}
+                      className="carbon-button w-full justify-center disabled:cursor-not-allowed disabled:bg-[#c6c6c6] disabled:text-[#525252]"
+                    >
+                      {resetLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <span className="flex items-center">Send code <ArrowRight className="ml-2 h-4 w-4" /></span>}
+                    </button>
+                  </form>
+                )}
+
+                {resetStep === 'verify' && (
+                  <form onSubmit={submitResetWithOtp} className="space-y-4">
+                    <div>
+                      <label htmlFor="reset-otp" className="carbon-label mb-2 block">6-digit code</label>
+                      <input
+                        id="reset-otp"
+                        type="text"
+                        required
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        value={resetOtp}
+                        onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        className="carbon-input text-center font-mono text-2xl tracking-[0.4em]"
+                        placeholder="000000"
+                        maxLength={6}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="reset-newpw" className="carbon-label mb-2 block">New password</label>
+                      <div className="relative">
+                        <KeyRound className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6f6f6f]" />
+                        <input
+                          id="reset-newpw"
+                          type="password"
+                          required
+                          minLength={8}
+                          value={resetNewPassword}
+                          onChange={(e) => setResetNewPassword(e.target.value)}
+                          className="carbon-input pl-11"
+                          placeholder="8+ chars, mixed case, digit, symbol"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setResetStep('request')}
+                        className="flex-1 border border-[#c6c6c6] bg-white py-3 text-sm font-semibold text-[#161616] hover:bg-[#f4f4f4]"
+                      >
+                        Back
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={resetLoading || resetOtp.length !== 6 || resetNewPassword.length < 8}
+                        className="carbon-button flex-1 justify-center disabled:cursor-not-allowed disabled:bg-[#c6c6c6] disabled:text-[#525252]"
+                      >
+                        {resetLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Reset password"}
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {resetStep === 'success' && (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3 border border-[#24a148] bg-[#defbe6] p-4 text-sm text-[#0e6027]">
+                      <CheckCircle2 className="h-4 w-4" /> {resetInfo}
+                    </div>
+                    <button onClick={closeReset} className="carbon-button w-full justify-center">Sign in</button>
+                  </div>
+                )}
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </PageTransition>
   );

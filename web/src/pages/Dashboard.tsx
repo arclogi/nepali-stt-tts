@@ -135,6 +135,14 @@ const Dashboard = () => {
   const [ttsText, setTtsText] = useState("नेपाल दक्षिण एशियामा अवस्थित एक सुन्दर, विविधतापूर्ण र सांस्कृतिक रूपमा समृद्ध देश हो। हिमाल, पहाड र तराई गरी तीन भौगोलिक क्षेत्रले बनेको हाम्रो देश प्राकृतिक स्रोत र सम्पदाले भरिपूर्ण छ।");
   const [selectedVoice, setSelectedVoice] = useState("Kriti-Neural-v1");
 
+  // Resource caps — admin-controlled, fetched via /admin/settings/public
+  const asrMaxFileMb = Number(settings?.asr_max_file_size_mb ?? 10);
+  const asrMaxDurationSec = Number(settings?.asr_max_duration_seconds ?? 180);
+  const ttsMaxChars = Number(settings?.tts_max_chars ?? 2000);
+  const ttsMaxWords = Number(settings?.tts_max_words ?? 350);
+  const ttsWordCount = ttsText.trim() ? ttsText.trim().split(/\s+/).length : 0;
+  const ttsOverLimit = ttsText.length > ttsMaxChars || ttsWordCount > ttsMaxWords;
+
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -323,6 +331,12 @@ const Dashboard = () => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const newFile = e.target.files[0];
+      const cap = asrMaxFileMb * 1024 * 1024;
+      if (newFile.size > cap) {
+        setError(`File ${(newFile.size / (1024 * 1024)).toFixed(1)} MB exceeds the ${asrMaxFileMb} MB limit.`);
+        e.target.value = "";
+        return;
+      }
       if (isLoading) {
         setAudioQueue(prev => [...prev, {
           id: Date.now().toString(),
@@ -641,7 +655,7 @@ const Dashboard = () => {
                               <Upload className="h-6 w-6 text-arclogi-primary" />
                             </div>
                             <h3 className="text-base font-semibold mb-1 text-[#161616]">{file && !isRecording ? file.name : "Choose audio file"}</h3>
-                            <p className="text-[#6f6f6f] font-medium text-xs">WAV, MP3, FLAC supported</p>
+                            <p className="text-[#6f6f6f] font-medium text-xs">WAV, MP3, FLAC · max {asrMaxFileMb} MB · {Math.round(asrMaxDurationSec / 60)} min</p>
                           </div>
                         </label>
                       </div>
@@ -857,13 +871,26 @@ const Dashboard = () => {
                     />
 
                     <div className="flex items-center justify-between mt-4">
-                      <span className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest">{ttsText.length} characters</span>
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-widest">
+                          <span className={ttsText.length > ttsMaxChars ? "text-red-500" : "text-[#6f6f6f]"}>
+                            {ttsText.length}/{ttsMaxChars} chars
+                          </span>
+                          <span className="text-[#c6c6c6]">·</span>
+                          <span className={ttsWordCount > ttsMaxWords ? "text-red-500" : "text-[#6f6f6f]"}>
+                            {ttsWordCount}/{ttsMaxWords} words
+                          </span>
+                        </div>
+                        {ttsOverLimit && (
+                          <p className="text-[10px] font-semibold text-red-500">Over limit — trim before synthesizing.</p>
+                        )}
+                      </div>
                       <MagneticButton
                         onClick={handleSynthesize}
-                        disabled={!ttsText || isLoading}
+                        disabled={!ttsText || isLoading || ttsOverLimit}
                         className={clsx(
                           "carbon-button min-w-56 justify-center",
-                          (!ttsText || isLoading) ? "bg-[#c6c6c6] text-[#525252] cursor-wait" : "cursor-pointer"
+                          (!ttsText || isLoading || ttsOverLimit) ? "bg-[#c6c6c6] text-[#525252] cursor-wait" : "cursor-pointer"
                         )}
                       >
                         {isLoading ? (

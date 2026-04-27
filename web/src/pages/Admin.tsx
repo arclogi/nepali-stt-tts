@@ -71,7 +71,7 @@ const MLOpsTab = ({ id, label, icon: Icon, activeTab, setActiveTab }: { id:strin
 
 const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets: Dataset[], jobs: TrainingJob[], onStart: (t: string, p: string, e: number, extra: Record<string, unknown>) => void, onStop: (id: string) => void, fetchData: () => void }) => {
 
-    const [activeTab, setActiveTab] = useState('workbench');
+    const [activeTab, setActiveTab] = useState('datasets');
     const [modelType, setModelType] = useState('asr');
     const [datasetPath, setDatasetPath] = useState('');
     const [epochs, setEpochs] = useState(50);
@@ -1631,8 +1631,8 @@ const Admin = () => {
           </button>
         </aside>
 
-        <main className="flex-grow px-4 md:px-6 py-8 lg:px-8 lg:py-10 overflow-y-auto z-30 lg:ml-80 text-left">
-          <header className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-8">
+        <main className="flex-grow px-4 md:px-6 lg:px-8 overflow-y-auto z-30 lg:ml-80 text-left">
+          <header className="sticky top-0 z-20 -mx-4 md:-mx-6 lg:-mx-8 px-4 md:px-6 lg:px-8 pt-8 lg:pt-10 pb-6 mb-8 bg-white/95 backdrop-blur-xl border-b border-[#e0e0e0] flex flex-col md:flex-row justify-between items-start md:items-end gap-8">
             <div className="w-full md:w-auto flex flex-col space-y-4">
               <div className="flex items-center justify-between lg:hidden">
                 <div className="text-left">

@@ -42,6 +42,18 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_SECRET: str = ""
     GOOGLE_REDIRECT_URI: str = "http://localhost:8000/api/v1/auth/google/callback"
 
+    # SMTP — used for password-reset OTP emails. Defaults target Gmail's
+    # SMTP relay; SMTP_USER/SMTP_PASSWORD must be a Gmail account + App
+    # Password (https://support.google.com/accounts/answer/185833). When
+    # credentials are blank the mailer logs the OTP instead of sending so
+    # local dev still works.
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = ""
+    SMTP_FROM_NAME: str = "ArcLogi Neural"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 settings = Settings()

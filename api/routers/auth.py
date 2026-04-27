@@ -1,8 +1,11 @@
 from typing import Optional
+import secrets
 from fastapi import APIRouter, HTTPException, Request, status, Depends
 from pydantic import BaseModel, EmailStr
 from api.utils.config import settings
 from api.utils.security import LaboratorySecurity
+from api.utils.mailer import send_password_reset_otp
+from api.utils.redis_client import get_redis_client
 from api.routers.admin import get_db_connection, get_real_ip, save_audit_log_to_db, limiter, get_current_user
 from datetime import datetime, timedelta
 from jose import jwt, JWTError
@@ -13,6 +16,10 @@ import base64
 import re
 import logging
 import sqlite3
+
+# Password reset OTP lifetime
+PASSWORD_RESET_TTL_SECONDS = 600  # 10 minutes
+PASSWORD_RESET_MAX_ATTEMPTS = 5
 
 logger = logging.getLogger(__name__)
 
@@ -215,6 +222,146 @@ async def verify_2fa(request: Request, data: Verify2FA):
     )
 
     return {"status": "success", "access_token": token, "role": user["role"]}
+
+# --- Password reset (email OTP) ---
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class VerifyOTPRequest(BaseModel):
+    email: EmailStr
+    otp: str
+
+
+class ResetPasswordRequest(BaseModel):
+    email: EmailStr
+    otp: str
+    new_password: str
+
+
+def _otp_key(email: str) -> str:
+    return f"pwreset:otp:{email.lower()}"
+
+
+def _otp_attempts_key(email: str) -> str:
+    return f"pwreset:attempts:{email.lower()}"
+
+
+@router.post("/forgot-password")
+@limiter.limit("3/minute")
+async def forgot_password(request: Request, data: ForgotPasswordRequest):
+    """Generate a 6-digit OTP, email it, and store the hash in Redis with TTL.
+
+    Always returns a generic success response to avoid disclosing whether
+    an account exists (account-enumeration mitigation).
+    """
+    generic_response = {
+        "status": "ok",
+        "message": "If an account with that email exists, a reset code has been sent.",
+        "ttl_minutes": PASSWORD_RESET_TTL_SECONDS // 60,
+    }
+
+    with get_db_connection() as conn:
+        user = conn.execute(
+            "SELECT email, is_active, auth_provider FROM users WHERE email = ?",
+            (data.email,)
+        ).fetchone()
+
+    if not user or not user["is_active"]:
+        save_audit_log_to_db(data.email, "PASSWORD_RESET_REQUEST_UNKNOWN", "None", "None", get_real_ip(request))
+        return generic_response
+
+    if (user["auth_provider"] or "local") != "local":
+        # Google/SSO accounts have no local password to reset
+        save_audit_log_to_db(data.email, "PASSWORD_RESET_REQUEST_SSO", "None", user["auth_provider"], get_real_ip(request))
+        return generic_response
+
+    otp = f"{secrets.randbelow(1_000_000):06d}"
+    otp_hash = LaboratorySecurity.hash_password(otp)  # PBKDF2 — keeps OTP at rest opaque
+
+    redis = get_redis_client()
+    redis.set(_otp_key(data.email), otp_hash, ex=PASSWORD_RESET_TTL_SECONDS)
+    redis.set(_otp_attempts_key(data.email), "0", ex=PASSWORD_RESET_TTL_SECONDS)
+
+    delivered = send_password_reset_otp(data.email, otp, PASSWORD_RESET_TTL_SECONDS // 60)
+    save_audit_log_to_db(
+        data.email,
+        "PASSWORD_RESET_REQUESTED",
+        "None",
+        "delivered" if delivered else "smtp_unconfigured",
+        get_real_ip(request),
+    )
+    return generic_response
+
+
+def _consume_attempt(email: str) -> int:
+    """Increment attempt counter; if it exceeds the cap, invalidate the OTP."""
+    redis = get_redis_client()
+    raw = redis.incr(_otp_attempts_key(email))
+    attempts = int(raw or 0)
+    if attempts > PASSWORD_RESET_MAX_ATTEMPTS:
+        redis.set(_otp_key(email), "", ex=1)  # invalidate
+    return attempts
+
+
+@router.post("/verify-otp")
+@limiter.limit("10/minute")
+async def verify_password_otp(request: Request, data: VerifyOTPRequest):
+    """Confirm an OTP without resetting yet. Used by the UI to gate the new-password step."""
+    redis = get_redis_client()
+    raw = redis.get(_otp_key(data.email))
+    stored = raw.decode() if isinstance(raw, (bytes, bytearray)) else raw
+    if not stored:
+        raise HTTPException(status_code=400, detail="Reset code expired or not requested.")
+
+    attempts = _consume_attempt(data.email)
+    if attempts > PASSWORD_RESET_MAX_ATTEMPTS:
+        raise HTTPException(status_code=429, detail="Too many failed attempts. Request a new code.")
+
+    if not LaboratorySecurity.verify_password(data.otp, stored):
+        raise HTTPException(status_code=401, detail="Invalid reset code.")
+
+    return {"status": "verified", "message": "Code accepted. Submit a new password to complete reset."}
+
+
+@router.post("/reset-password")
+@limiter.limit("5/minute")
+async def reset_password(request: Request, data: ResetPasswordRequest):
+    is_valid, error_msg = validate_password(data.new_password)
+    if not is_valid:
+        raise HTTPException(status_code=400, detail=error_msg)
+
+    redis = get_redis_client()
+    raw = redis.get(_otp_key(data.email))
+    stored = raw.decode() if isinstance(raw, (bytes, bytearray)) else raw
+    if not stored:
+        raise HTTPException(status_code=400, detail="Reset code expired or not requested.")
+
+    attempts = _consume_attempt(data.email)
+    if attempts > PASSWORD_RESET_MAX_ATTEMPTS:
+        raise HTTPException(status_code=429, detail="Too many failed attempts. Request a new code.")
+
+    if not LaboratorySecurity.verify_password(data.otp, stored):
+        raise HTTPException(status_code=401, detail="Invalid reset code.")
+
+    new_hash = LaboratorySecurity.hash_password(data.new_password)
+    with get_db_connection() as conn:
+        result = conn.execute(
+            "UPDATE users SET password_hash = ? WHERE email = ? AND is_active = 1",
+            (new_hash, data.email)
+        )
+        conn.commit()
+        if result.rowcount == 0:
+            raise HTTPException(status_code=400, detail="Account not eligible for password reset.")
+
+    # Burn the OTP so it cannot be replayed
+    redis.set(_otp_key(data.email), "", ex=1)
+    redis.set(_otp_attempts_key(data.email), "0", ex=1)
+
+    save_audit_log_to_db(data.email, "PASSWORD_RESET_COMPLETED", "None", "None", get_real_ip(request))
+    return {"status": "success", "message": "Password updated. Sign in with your new credentials."}
+
 
 @router.get("/history")
 async def get_user_history(user: dict = Depends(get_current_user)):

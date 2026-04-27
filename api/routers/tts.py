@@ -20,6 +20,8 @@ class SynthesizeRequest(BaseModel):
 async def synthesize_text(request: Request, data: SynthesizeRequest):
     # 0. Check System Governance
     settings_data = load_system_settings()
+    if settings_data.get("maintenance_mode", False):
+        raise HTTPException(status_code=503, detail="Maintenance mode active. Try again shortly.")
     if not settings_data.get("tts_enabled", True):
         raise HTTPException(status_code=503, detail="TTS Engine is currently disabled by administrator.")
 
@@ -52,9 +54,18 @@ async def synthesize_text(request: Request, data: SynthesizeRequest):
 
     if not data.text:
         raise HTTPException(status_code=400, detail="Text is required.")
-    
-    if len(data.text) > 2000:
-        raise HTTPException(status_code=400, detail="Text exceeds safety limit (2000 chars).")
+
+    max_chars = int(settings_data.get("tts_max_chars", 2000))
+    max_words = int(settings_data.get("tts_max_words", 350))
+    text_stripped = data.text.strip()
+    if len(text_stripped) > max_chars:
+        raise HTTPException(status_code=400, detail=f"Text exceeds {max_chars} character limit.")
+    word_count = len(text_stripped.split())
+    if word_count > max_words:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Text has {word_count} words; limit is {max_words}. Trim or split into batches."
+        )
 
     try:
         task = tts_synthesize_task.delay(data.text, data.voice, data.tempo, data.pitch, user_identity)

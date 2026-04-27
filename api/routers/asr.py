@@ -10,7 +10,38 @@ from typing import Optional
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
-MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB Laboratory Limit
+# Hard ceiling — admin-tunable cap from system_settings is enforced first;
+# this absolute limit guards the queue regardless of misconfiguration.
+ABSOLUTE_MAX_FILE_SIZE = 50 * 1024 * 1024  # 50 MB hard cap
+
+
+def _wav_duration_seconds(contents: bytes) -> float | None:
+    """Cheap duration probe for WAV files. Returns None for non-WAV."""
+    if not (contents.startswith(b"RIFF") and len(contents) >= 44 and contents[8:12] == b"WAVE"):
+        return None
+    try:
+        import struct
+        # Walk RIFF chunks to find 'fmt ' and 'data'
+        idx = 12
+        sample_rate = byte_rate = data_size = None
+        while idx + 8 <= len(contents):
+            chunk_id = contents[idx:idx + 4]
+            chunk_size = struct.unpack_from("<I", contents, idx + 4)[0]
+            payload = idx + 8
+            if chunk_id == b"fmt " and chunk_size >= 16:
+                sample_rate = struct.unpack_from("<I", contents, payload + 4)[0]
+                byte_rate = struct.unpack_from("<I", contents, payload + 8)[0]
+            elif chunk_id == b"data":
+                data_size = chunk_size
+                break
+            idx = payload + chunk_size + (chunk_size & 1)
+        if byte_rate and data_size:
+            return data_size / float(byte_rate)
+        if sample_rate and data_size:
+            return data_size / float(sample_rate * 2)  # assume 16-bit mono
+    except Exception:
+        return None
+    return None
 
 # Valid MIME types for audio files
 VALID_AUDIO_MIME_TYPES = {
@@ -76,6 +107,8 @@ async def transcribe_audio(request: Request, file: UploadFile = File(...)):
     
     # 0. Check System Governance
     settings_data = load_system_settings()
+    if settings_data.get("maintenance_mode", False):
+        raise HTTPException(status_code=503, detail="Maintenance mode active. Try again shortly.")
     if not settings_data.get("asr_enabled", True):
         raise HTTPException(status_code=503, detail="ASR Engine is currently disabled by administrator.")
 
@@ -108,13 +141,24 @@ async def transcribe_audio(request: Request, file: UploadFile = File(...)):
 
     # 2. File Validation - Read contents first
     contents = await file.read()
-    
-    # Validate file size
-    if len(contents) > MAX_FILE_SIZE:
-        raise HTTPException(status_code=413, detail=f"File exceeds {MAX_FILE_SIZE // (1024 * 1024)}MB laboratory limit.")
-    
+
+    # Validate file size — admin-tunable cap, bounded by ABSOLUTE_MAX_FILE_SIZE
+    cap_mb = max(1, min(int(settings_data.get("asr_max_file_size_mb", 10)), ABSOLUTE_MAX_FILE_SIZE // (1024 * 1024)))
+    cap_bytes = cap_mb * 1024 * 1024
+    if len(contents) > cap_bytes:
+        raise HTTPException(status_code=413, detail=f"File exceeds {cap_mb} MB limit. Compress or trim and retry.")
+
     if len(contents) == 0:
         raise HTTPException(status_code=400, detail="Empty file received")
+
+    # Cheap duration check for WAV — protects worker queue from multi-minute clips.
+    max_duration = int(settings_data.get("asr_max_duration_seconds", 180))
+    duration = _wav_duration_seconds(contents)
+    if duration is not None and duration > max_duration:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Audio length {duration:.0f}s exceeds {max_duration}s limit. Split into shorter clips."
+        )
 
     # Validate audio format (magic bytes + extension)
     if settings_data.get("file_validation_enabled", True):

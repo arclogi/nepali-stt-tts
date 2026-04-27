@@ -28,7 +28,7 @@ async def list_datasets():
         datasets = conn.execute("SELECT * FROM datasets ORDER BY created_at DESC").fetchall()
     return [dict(d) for d in datasets]
 
-@router.post("/datasets/upload", dependencies=[Depends(check_role(["model_trainer", "researcher", "super_admin"]))])
+@router.post("/datasets/upload", dependencies=[Depends(check_role(["model_trainer", "super_admin"]))])
 async def upload_dataset(
     file: UploadFile = File(...),
     name: str = Form(...),
@@ -96,7 +96,7 @@ async def upload_dataset(
         logger.error(f"Dataset upload failed: {e}")
         raise HTTPException(status_code=500, detail="Failed to process uploaded dataset.")
 
-@router.post("/datasets/register", dependencies=[Depends(check_role(["model_trainer", "researcher", "super_admin"]))])
+@router.post("/datasets/register", dependencies=[Depends(check_role(["model_trainer", "super_admin"]))])
 async def register_dataset(data: DatasetRegister, user: dict = Depends(get_current_user)):
     # Validate path exists
     if not os.path.exists(data.path):
@@ -117,7 +117,7 @@ async def register_dataset(data: DatasetRegister, user: dict = Depends(get_curre
         conn.commit()
     return {"status": "registered", "id": dataset_id}
 
-@router.delete("/datasets/{dataset_id}", dependencies=[Depends(check_role(["researcher", "super_admin"]))])
+@router.delete("/datasets/{dataset_id}", dependencies=[Depends(check_role(["model_trainer", "super_admin"]))])
 async def delete_dataset(dataset_id: str, user: dict = Depends(get_current_user)):
     with get_db_connection() as conn:
         target = conn.execute("SELECT path FROM datasets WHERE id = ?", (dataset_id,)).fetchone()
@@ -149,7 +149,7 @@ async def list_model_versions(model_type: str):
         results.append(d)
     return results
 
-@router.post("/versions/{version_id}/action", dependencies=[Depends(check_role(["researcher", "super_admin"]))])
+@router.post("/versions/{version_id}/action", dependencies=[Depends(check_role(["model_trainer", "super_admin"]))])
 async def model_action(version_id: str, data: ModelAction, user: dict = Depends(get_current_user)):
     with get_db_connection() as conn:
         target = conn.execute("SELECT * FROM model_versions WHERE id = ?", (version_id,)).fetchone()

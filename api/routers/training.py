@@ -17,7 +17,7 @@ class TrainingRequest(BaseModel):
     optimizer: str = "adamw"
     device: str = "auto"
 
-@router.post("/start", dependencies=[Depends(check_role(["model_trainer", "researcher", "super_admin"]))])
+@router.post("/start", dependencies=[Depends(check_role(["model_trainer", "super_admin"]))])
 async def start_training(data: TrainingRequest, user: dict = Depends(get_current_user)):
     job_id = str(uuid.uuid4())
 
@@ -42,7 +42,7 @@ async def start_training(data: TrainingRequest, user: dict = Depends(get_current
             conn.commit()
         raise HTTPException(status_code=500, detail="Failed to start training process.")
 
-@router.post("/stop/{job_id}", dependencies=[Depends(check_role(["model_trainer", "researcher", "super_admin"]))])
+@router.post("/stop/{job_id}", dependencies=[Depends(check_role(["model_trainer", "super_admin"]))])
 async def stop_training(job_id: str):
     with get_db_connection() as conn:
         job = conn.execute("SELECT pid, status FROM training_jobs WHERE id = ?", (job_id,)).fetchone()
