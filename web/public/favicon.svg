@@ -1,27 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Gunj — Nepali Voice Intelligence">
   <title>Gunj</title>
-  <desc>Stylised broadcaster microphone with the letter G as its body — drawn in the brand teal/cyan from the marketing artwork to read clearly at favicon sizes.</desc>
+  <desc>Stylised broadcaster microphone with a G inside the capsule. Transparent background so it reads correctly on both the dark site header and light browser tabs.</desc>
 
-  <!-- Soft white canvas, slight rounded corners for a Carbon-style chip -->
-  <rect x="0" y="0" width="64" height="64" rx="8" ry="8" fill="#ffffff"/>
-  <rect x="0.5" y="0.5" width="63" height="63" rx="8" ry="8" fill="none" stroke="#e0e0e0" stroke-width="1"/>
+  <defs>
+    <!-- Single brand stroke colour, taken from the marketing artwork -->
+    <style>
+      .stroke { stroke: #178fa3; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+      .fill   { fill: #178fa3; }
+    </style>
+  </defs>
 
   <!-- Suspension yoke arms -->
-  <path d="M16 30 Q14 32 16 36" fill="none" stroke="#0e7c8c" stroke-width="2.4" stroke-linecap="round"/>
-  <path d="M48 30 Q50 32 48 36" fill="none" stroke="#0e7c8c" stroke-width="2.4" stroke-linecap="round"/>
+  <path class="stroke" d="M14 30 Q11 32 14 36"/>
+  <path class="stroke" d="M50 30 Q53 32 50 36"/>
 
-  <!-- Microphone capsule (rounded body) -->
-  <rect x="20" y="10" width="24" height="34" rx="12" ry="12"
-        fill="none" stroke="#0e7c8c" stroke-width="2.6" stroke-linejoin="round"/>
+  <!-- Microphone capsule -->
+  <rect class="stroke" x="20" y="9" width="24" height="36" rx="12" ry="12"/>
 
-  <!-- Stylised "G" inside the capsule (Devanagari-flavoured glyph stroke) -->
-  <path d="M37 22 A6 6 0 1 0 32 32 H37 V28"
-        fill="none" stroke="#0e7c8c" stroke-width="2.4"
-        stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Stylised G inside the capsule -->
+  <path class="stroke" d="M37.5 22 A6.5 6.5 0 1 0 32 33 H37.5 V28.5"/>
 
-  <!-- Stand connector + base -->
-  <path d="M32 44 V52" fill="none" stroke="#0e7c8c" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M24 56 H40" fill="none" stroke="#0e7c8c" stroke-width="2.8" stroke-linecap="round"/>
-  <circle cx="32" cy="52" r="2.2" fill="#0e7c8c"/>
+  <!-- Stand neck + base -->
+  <path class="stroke" d="M32 45 V53"/>
+  <path class="stroke" d="M22 56 H42"/>
+  <circle class="fill" cx="32" cy="53" r="2.4"/>
 </svg>
