@@ -553,43 +553,62 @@ const Dashboard = () => {
 
           {/* ─── Header ─── */}
           <ScrollReveal>
-            <div className="mb-4 grid gap-4 border-b border-[#e0e0e0] pb-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+            <div className="mb-6 grid gap-6 border-b border-[#e0e0e0] pb-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
               <div>
-              <div className="mb-2 inline-flex items-center gap-2 border border-[#c6c6c6] bg-[#f4f4f4] px-3 py-1.5">
-                <Sparkles className="h-4 w-4 text-arclogi-primary" />
-                <span className="text-[10px] font-semibold uppercase tracking-[0.32px] text-arclogi-primary">Gunj Workspace</span>
-              </div>
-              <h1 className="carbon-heading text-4xl md:text-5xl">
-                {activeTab === 'asr' ? 'Speech to Text' : 'Text to Speech'}
-              </h1>
-              <p className="carbon-body mt-4 max-w-2xl">
-                {activeTab === 'asr'
-                  ? 'Upload or record Nepali audio and get accurate transcription powered by our neural ASR engine.'
-                  : 'Convert Nepali text into natural, human-like speech with our neural TTS engine.'
-                }
-              </p>
+                <div className="carbon-label mb-3 text-arclogi-primary inline-flex items-center gap-2">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Gunj Workspace
+                </div>
+                <h1 className="carbon-heading text-4xl md:text-5xl">
+                  {activeTab === 'asr' ? 'Speech to text' : 'Text to speech'}
+                </h1>
+                <p className="carbon-body carbon-readable mt-4">
+                  {activeTab === 'asr'
+                    ? 'Upload or record Nepali audio and receive accurate transcription from our neural ASR engine.'
+                    : 'Convert Nepali text into natural, human-like speech using our neural TTS engine.'
+                  }
+                </p>
               </div>
 
-              <div className="grid w-full grid-cols-2 border border-[#c6c6c6] bg-[#f4f4f4] sm:w-auto">
+              {/* Matched-pair toggle: ASR primary-filled, TTS outlined ghost,
+                  swap roles on tab change. Same height + footprint, different
+                  weight — reads as a paired CTA in the Carbon idiom. */}
+              <div className="flex w-full flex-col gap-2 sm:flex-row sm:w-auto">
                 <button
                   onClick={() => { setActiveTab('asr'); setResult(null); setError(null); }}
+                  aria-pressed={activeTab === 'asr'}
                   className={clsx(
-                    "flex min-h-12 items-center justify-center gap-2 border-r border-[#c6c6c6] px-5 text-sm font-semibold transition-colors",
-                    activeTab === 'asr' ? "bg-arclogi-primary text-white" : "bg-[#f4f4f4] text-[#525252] hover:bg-[#e0e0e0] hover:text-[#161616]"
+                    "group inline-flex min-h-12 items-center justify-between gap-4 border px-4 text-sm font-semibold transition-colors min-w-[200px]",
+                    activeTab === 'asr'
+                      ? "border-arclogi-primary bg-arclogi-primary text-white hover:bg-[#0353e9]"
+                      : "border-[#c6c6c6] bg-white text-[#161616] hover:bg-[#f4f4f4] hover:border-arclogi-primary"
                   )}
                 >
-                  <Mic className="h-4 w-4" />
-                  <span>Speech to Text</span>
+                  <span className="flex items-center gap-3">
+                    <Mic className="h-4 w-4" />
+                    Speech to text
+                  </span>
+                  {activeTab === 'asr'
+                    ? <ArrowRight className="h-4 w-4" />
+                    : <span className="carbon-label opacity-70">ASR</span>}
                 </button>
                 <button
                   onClick={() => { setActiveTab('tts'); setResult(null); setError(null); }}
+                  aria-pressed={activeTab === 'tts'}
                   className={clsx(
-                    "flex min-h-12 items-center justify-center gap-2 px-5 text-sm font-semibold transition-colors",
-                    activeTab === 'tts' ? "bg-arclogi-primary text-white" : "bg-[#f4f4f4] text-[#525252] hover:bg-[#e0e0e0] hover:text-[#161616]"
+                    "group inline-flex min-h-12 items-center justify-between gap-4 border px-4 text-sm font-semibold transition-colors min-w-[200px]",
+                    activeTab === 'tts'
+                      ? "border-[#161616] bg-[#161616] text-white hover:bg-[#262626]"
+                      : "border-[#c6c6c6] bg-white text-[#161616] hover:bg-[#f4f4f4] hover:border-[#161616]"
                   )}
                 >
-                  <Volume2 className="h-4 w-4" />
-                  <span>Text to Speech</span>
+                  <span className="flex items-center gap-3">
+                    <Volume2 className="h-4 w-4" />
+                    Text to speech
+                  </span>
+                  {activeTab === 'tts'
+                    ? <ArrowRight className="h-4 w-4" />
+                    : <span className="carbon-label opacity-70">TTS</span>}
                 </button>
               </div>
             </div>
