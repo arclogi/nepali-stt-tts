@@ -1,4 +1,4 @@
-import { ScrollText, Gavel, AlertOctagon, Activity, Layers, Mail, ArrowRight, Shield, Database, Globe, CheckCircle2 } from 'lucide-react';
+import { ScrollText, Gavel, AlertOctagon, Activity, Mail, ArrowRight, Shield, Database, Globe, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
 
@@ -239,18 +239,12 @@ const Terms = () => (
         <div className="carbon-container flex flex-col justify-between gap-4 border-t border-[#e0e0e0] pt-6 md:flex-row md:items-center">
           <div>
             <div className="carbon-label mb-2">Next step</div>
-            <h2 className="carbon-heading text-2xl">Read the API reference or open the workspace.</h2>
+            <h2 className="carbon-heading text-2xl">Open the workspace.</h2>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <Link to="/api-docs" className="carbon-button-ghost">
-              <Layers className="h-4 w-4" />
-              API documentation
-            </Link>
-            <Link to="/dashboard" className="carbon-button">
-              Open workspace
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
+          <Link to="/dashboard" className="carbon-button">
+            Open workspace
+            <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
       </section>
     </div>
