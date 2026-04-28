@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import axios from 'axios';
-import { Upload, Play, Pause, Loader2, Sparkles, Zap, Cpu, AlertCircle, Download, Waves, Copy, Check, Mic, Square, ShieldAlert, Volume2, ArrowRight, X } from 'lucide-react';
+import { Upload, Play, Pause, Loader2, Sparkles, Zap, Cpu, AlertCircle, Download, Waves, Copy, Check, Mic, Square, ShieldAlert, Volume2, ArrowRight, X, Shuffle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
 import { NeuralGrid, FloatingOrbs, NoiseTexture, MagneticButton, PageTransition, ScrollReveal } from '../components/VisualElements';
@@ -112,7 +112,15 @@ const Dashboard = () => {
   const processorRef = useRef<ScriptProcessorNode | null>(null);
   const chunksRef = useRef<Float32Array[]>([]);
 
-  const [ttsText, setTtsText] = useState("नेपाल दक्षिण एशियामा अवस्थित एक सुन्दर, विविधतापूर्ण र सांस्कृतिक रूपमा समृद्ध देश हो। हिमाल, पहाड र तराई गरी तीन भौगोलिक क्षेत्रले बनेको हाम्रो देश प्राकृतिक स्रोत र सम्पदाले भरिपूर्ण छ।");
+  const ttsSamples = [
+    "नेपाल दक्षिण एशियामा अवस्थित एक सुन्दर, विविधतापूर्ण र सांस्कृतिक रूपमा समृद्ध देश हो। हिमाल, पहाड र तराई गरी तीन भौगोलिक क्षेत्रले बनेको हाम्रो देश प्राकृतिक स्रोत र सम्पदाले भरिपूर्ण छ।",
+    "काठमाडौं उपत्यका नेपालको राजधानी क्षेत्र हो। यहाँ पाटन, भक्तपुर र काठमाडौं गरी तीनवटा प्राचीन शहर छन् जसमा हिन्दु र बौद्ध धर्मका महत्त्वपूर्ण मन्दिर र स्तूपहरू संरक्षित छन्।",
+    "सगरमाथा विश्वको सबैभन्दा अग्लो पर्वत हो जसको उचाइ ८,८४९ मिटर छ। यो नेपाल र चीनको सिमानामा अवस्थित छ र हरेक वर्ष हजारौं पर्वतारोहीहरू यसलाई आरोहण गर्न आउँछन्।",
+    "नेपाली भाषा नेपालको राष्ट्रिय भाषा हो जुन देशभरि बोलिन्छ। यो इन्डो-आर्यन भाषा परिवारको सदस्य हो र यसलाई देवनागरी लिपिमा लेखिन्छ। भाषाको आफ्नै समृद्ध साहित्यिक परम्परा छ।",
+    "नेपालको अर्थतन्त्रमा कृषिको महत्त्वपूर्ण भूमिका छ। देशको अधिकांश जनसंख्या कृषिमा निर्भर छ र धान, मकै, गहुँ जस्ता बाली उत्पादन गरिन्छ। पर्यटन उद्योगले पनि देशको आर्थिक विकासमा योगदान दिन्छ।",
+    "नेपाल पर्यटनका लागि विश्वप्रसिद्ध देश हो। यहाँको हिमालयको अद्भुत दृश्य, प्राचीन सम्पदा, र विविध सांस्कृतिक उत्सवहरूले विदेशी पर्यटकहरूलाई आकर्षित गर्छन्। लुम्बिनी, पशुपतिनाथ र बौद्धनाथ विश्वप्रसिद्ध धार्मिक स्थलहरू हुन्।",
+  ];
+  const [ttsText, setTtsText] = useState(() => ttsSamples[Math.floor(Math.random() * ttsSamples.length)]);
   const [selectedVoice, setSelectedVoice] = useState("Kriti-Neural-v1");
 
   // Resource caps — admin-controlled, fetched via /admin/settings/public
@@ -886,6 +894,17 @@ const Dashboard = () => {
                         <h2 className="carbon-heading text-xl">Enter Nepali text</h2>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap text-[11px] font-semibold uppercase tracking-[0.32px]">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const others = ttsSamples.filter(s => s !== ttsText);
+                            setTtsText(others[Math.floor(Math.random() * others.length)]);
+                          }}
+                          className="inline-flex items-center gap-1.5 border border-[#c6c6c6] bg-white px-3 py-1.5 text-[#525252] transition-colors hover:border-arclogi-primary hover:text-arclogi-primary"
+                        >
+                          <Shuffle className="h-3 w-3" />
+                          Sample
+                        </button>
                         <span className="inline-flex items-center gap-2 border border-[#c6c6c6] bg-white px-3 py-1.5 text-[#0043ce]">
                           <span className="h-1.5 w-1.5 bg-arclogi-primary" />
                           Max chars · {ttsMaxChars}
@@ -901,8 +920,8 @@ const Dashboard = () => {
                       value={ttsText}
                       onChange={(e) => setTtsText(e.target.value)}
                       className={clsx(
-                        "w-full h-56 bg-[#f4f4f4] border-0 border-b-2 px-4 py-3 text-base font-normal text-[#161616] focus:outline-none transition-colors resize-none",
-                        ttsOverLimit ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-arclogi-primary"
+                        "w-full h-56 bg-white border px-4 py-3 text-base font-normal text-[#161616] focus:outline-none transition-colors resize-none",
+                        ttsOverLimit ? "border-[#da1e28] focus:border-[#da1e28]" : "border-[#c6c6c6] focus:border-arclogi-primary"
                       )}
                       placeholder="Type or paste Nepali text here..."
                     />
