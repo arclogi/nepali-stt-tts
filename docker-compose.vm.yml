@@ -40,6 +40,8 @@ services:
       - "./api:/app/api"
       - "./database:/app/database"
       - "./datasets:/app/datasets"
+    env_file:
+      - .env
     environment:
       - DEVICE=cpu
       - REDIS_URL=redis://redis:6379/0
