@@ -105,7 +105,7 @@ const Contact = () => {
                 Have questions about Nepali ASR, TTS, APIs, licensing, or enterprise deployment? Reach the team directly.
               </p>
             </div>
-            <div className="border border-[#e0e0e0] bg-[#f4f4f4] p-6 lg:col-span-4 lg:col-start-9">
+            <div className="border border-[#e0e0e0] bg-[#f4f4f4] p-6 lg:col-span-5">
               <div className="carbon-label mb-3">Response Window</div>
               <p className="text-2xl font-semibold text-[#161616]">Monday-Friday</p>
               <p className="mt-2 text-sm leading-6 text-[#525252]">9:00 AM - 5:00 PM, Nepal time. For urgent implementation support, email ArcLogi with your workspace context.</p>

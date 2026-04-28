@@ -115,37 +115,39 @@ const ApiDocs = () => {
 
         <section className="relative border-b border-[#e0e0e0] bg-white py-12 md:py-16">
           <div className="carbon-container">
-            <ScrollReveal y={12}>
-              <div className="mb-6 inline-flex items-center gap-2 border border-[#c6c6c6] bg-[#f4f4f4] px-3 py-2">
-                <BookOpen className="h-4 w-4 text-arclogi-primary" />
-                <span className="text-[10px] font-semibold uppercase tracking-[0.32px] text-arclogi-primary">Developer Reference</span>
-              </div>
-              <h1 className="carbon-display text-4xl md:text-6xl">Gunj API documentation. Build voice intelligence into your stack.</h1>
-              <p className="carbon-body mt-6 max-w-3xl">
-                REST endpoints for Nepali Automatic Speech Recognition, neural Text-to-Speech, and asynchronous job orchestration on the ArcLogi inference grid.
-              </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <a href="#endpoints" className="carbon-button">
-                  Browse endpoints
-                  <ArrowRight className="h-4 w-4" />
-                </a>
-                <a href="#examples" className="carbon-button-ghost">
-                  <Code2 className="h-4 w-4" />
-                  Code examples
-                </a>
-              </div>
-            </ScrollReveal>
+            <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
+              <ScrollReveal y={12} className="lg:col-span-7">
+                <div className="mb-6 inline-flex items-center gap-2 border border-[#c6c6c6] bg-[#f4f4f4] px-3 py-2">
+                  <BookOpen className="h-4 w-4 text-arclogi-primary" />
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.32px] text-arclogi-primary">Developer Reference</span>
+                </div>
+                <h1 className="carbon-display text-4xl md:text-5xl">Gunj API documentation. Build voice intelligence into your stack.</h1>
+                <p className="carbon-body mt-6">
+                  REST endpoints for Nepali ASR, neural TTS, and asynchronous job orchestration on the ArcLogi inference grid.
+                </p>
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                  <a href="#endpoints" className="carbon-button">
+                    Browse endpoints
+                    <ArrowRight className="h-4 w-4" />
+                  </a>
+                  <a href="#examples" className="carbon-button-ghost">
+                    <Code2 className="h-4 w-4" />
+                    Code examples
+                  </a>
+                </div>
+              </ScrollReveal>
 
-            <ScrollReveal delay={0.08} y={12}>
-              <div className="mt-10 grid grid-cols-2 gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-4">
-                {heroStats.map((s) => (
-                  <div key={s.label} className="bg-white p-5 md:p-6">
-                    <div className="font-mono text-2xl font-normal text-[#161616] md:text-3xl">{s.value}</div>
-                    <div className="carbon-label mt-2">{s.label}</div>
-                  </div>
-                ))}
-              </div>
-            </ScrollReveal>
+              <ScrollReveal delay={0.08} y={12} className="lg:col-span-5">
+                <div className="grid grid-cols-2 gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
+                  {heroStats.map((s) => (
+                    <div key={s.label} className="bg-white p-5 md:p-6">
+                      <div className="font-mono text-2xl font-normal text-[#161616] md:text-3xl">{s.value}</div>
+                      <div className="carbon-label mt-2">{s.label}</div>
+                    </div>
+                  ))}
+                </div>
+              </ScrollReveal>
+            </div>
           </div>
         </section>
 

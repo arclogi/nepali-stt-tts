@@ -162,21 +162,52 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
       </main>
 
       {location.pathname !== '/admin' && (
-        <footer className="border-t border-[#e0e0e0] bg-[#f4f4f4] py-6">
-          <div className="carbon-container flex flex-col justify-between gap-4 md:flex-row md:items-center">
-            <p className="max-w-xl text-sm leading-6 text-[#525252]">
-              Gunj is ArcLogi's Nepali speech intelligence platform for high-fidelity ASR, TTS, and model operations.
-            </p>
-            <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
-              <nav className="flex flex-wrap gap-5 font-mono text-xs uppercase tracking-[0.32px]">
-                <Link to="/api-docs" className="text-arclogi-primary transition-colors hover:text-arclogi-secondary">API Docs</Link>
-                <Link to="/terms" className="text-[#525252] transition-colors hover:text-arclogi-primary">Terms</Link>
-                <Link to="/privacy" className="text-[#525252] transition-colors hover:text-arclogi-primary">Privacy</Link>
-              </nav>
-              <span className="font-mono text-xs uppercase tracking-[0.32px] text-[#525252] md:border-l md:border-[#e0e0e0] md:pl-6">
-                © Gunj by{' '}
-                <a href="https://www.arclogi.com" target="_blank" rel="noopener noreferrer" className="text-arclogi-primary transition-colors hover:text-arclogi-secondary">ArcLogi</a>
+        <footer className="border-t border-[#e0e0e0] bg-[#f4f4f4]">
+          <div className="carbon-container py-8 md:py-10">
+            <div className="grid gap-8 md:grid-cols-12">
+              <div className="md:col-span-5">
+                <div className="mb-3 flex items-center gap-2.5">
+                  <img src="/favicon.svg?v=10" alt="Gunj" className="h-6 w-6 object-contain" />
+                  <span className="text-sm font-semibold text-[#161616]">Gunj</span>
+                  <span className="carbon-label">by ArcLogi</span>
+                </div>
+                <p className="max-w-sm text-sm leading-6 text-[#525252]">
+                  Nepali speech intelligence platform for high-fidelity ASR, TTS, and model operations.
+                </p>
+              </div>
+
+              <div className="md:col-span-3 md:col-start-7">
+                <p className="carbon-label mb-3">Product</p>
+                <nav className="flex flex-col gap-2.5">
+                  <Link to="/" className="text-sm text-[#525252] transition-colors hover:text-arclogi-primary">Home</Link>
+                  <Link to="/dashboard" className="text-sm text-[#525252] transition-colors hover:text-arclogi-primary">Workspace</Link>
+                  <Link to="/contact" className="text-sm text-[#525252] transition-colors hover:text-arclogi-primary">Contact</Link>
+                </nav>
+              </div>
+
+              <div className="md:col-span-3 md:col-start-10">
+                <p className="carbon-label mb-3">Legal & Dev</p>
+                <nav className="flex flex-col gap-2.5">
+                  <Link to="/api-docs" className="text-sm text-arclogi-primary transition-colors hover:text-arclogi-secondary">API Docs</Link>
+                  <Link to="/terms" className="text-sm text-[#525252] transition-colors hover:text-arclogi-primary">Terms</Link>
+                  <Link to="/privacy" className="text-sm text-[#525252] transition-colors hover:text-arclogi-primary">Privacy</Link>
+                </nav>
+              </div>
+            </div>
+
+            <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-[#e0e0e0] pt-5 md:flex-row md:items-center">
+              <span className="font-mono text-[11px] uppercase tracking-[0.32px] text-[#8d8d8d]">
+                © {new Date().getFullYear()}{' '}
+                <a href="https://www.arclogi.com" target="_blank" rel="noopener noreferrer" className="text-arclogi-primary transition-colors hover:text-arclogi-secondary">
+                  ArcLogi
+                </a>
+                {' '}· Sanepa, Lalitpur, Nepal
               </span>
+              <div className="flex gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
+                {(['ASR', 'TTS', 'MLOps'] as const).map((s) => (
+                  <span key={s} className="bg-white px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.32px] text-[#525252]">{s}</span>
+                ))}
+              </div>
             </div>
           </div>
         </footer>
