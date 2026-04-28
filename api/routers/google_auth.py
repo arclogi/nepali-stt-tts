@@ -76,16 +76,8 @@ async def google_callback(code: str):
             user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
             
             if not user:
-                if not is_internal:
-                    logger.warning(f"Unauthorized laboratory access attempt: {email}")
-                    raise HTTPException(
-                        status_code=status.HTTP_403_FORBIDDEN, 
-                        detail="Not authorized. This laboratory requires an @arclogi.com identity for automatic registration."
-                    )
-                
-                # Internal user, auto-register
-                assigned_role = "staff"
-                # Need to use a dummy password hash since it's NOT NULL in the current schema
+                # Auto-register: @arclogi.com → staff, everyone else → user
+                assigned_role = "staff" if is_internal else "user"
                 dummy_hash = LaboratorySecurity.hash_password("GoogleOAuth1!")
                 cursor = conn.execute(
                     "INSERT INTO users (email, password_hash, role, is_active, auth_provider, full_name, profile_picture) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -96,11 +88,12 @@ async def google_callback(code: str):
                 role = assigned_role
             else:
                 user = dict(user)
+                if not user.get("is_active"):
+                    return RedirectResponse(f"{settings.FRONTEND_URL}/login?error=account_disabled")
                 user_id = user["id"]
                 role = user["role"]
-                # Update metadata if changed
                 conn.execute(
-                    "UPDATE users SET full_name = ?, profile_picture = ?, auth_provider = 'google' WHERE id = ?",
+                    "UPDATE users SET full_name = ?, profile_picture = ? WHERE id = ?",
                     (name, picture, user_id)
                 )
                 conn.commit()
