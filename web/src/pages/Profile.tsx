@@ -297,13 +297,13 @@ const Profile = () => {
                     <div className="mb-4 grid lg:grid-cols-2 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
 
                         {/* Identity metadata */}
-                        <section className="bg-white p-6 md:p-8">
+                        <section className="flex flex-col bg-white p-6 md:p-8">
                             <div className="mb-5">
                                 <div className="carbon-label text-arclogi-primary mb-1">Identity metadata</div>
                                 <h2 className="carbon-heading text-xl">Display name and bio</h2>
                                 <p className="text-sm text-[#525252] mt-1">Public-facing fields shown on shared workspace artefacts.</p>
                             </div>
-                            <div className="space-y-5">
+                            <div className="flex flex-col flex-1 space-y-5">
                                 <div>
                                     <label htmlFor="profile-name" className="carbon-label mb-2 block">Full name</label>
                                     <input
@@ -315,51 +315,79 @@ const Profile = () => {
                                         placeholder="e.g. Kritish Dhital"
                                     />
                                 </div>
-                                <div>
+                                <div className="flex-1 flex flex-col">
                                     <label htmlFor="profile-bio" className="carbon-label mb-2 block">Bio</label>
                                     <textarea
                                         id="profile-bio"
                                         value={bio}
                                         onChange={(e) => setBio(e.target.value)}
-                                        rows={5}
-                                        className="carbon-input carbon-textarea"
+                                        className="carbon-input carbon-textarea flex-1 min-h-[120px]"
                                         placeholder="Short description shown on shared workspace artefacts."
                                     />
                                 </div>
-                                <div className="flex items-center justify-end">
-                                    <MagneticButton
-                                        onClick={handleUpdateProfile}
-                                        disabled={isUpdating}
-                                        className="carbon-button min-w-[180px] justify-between disabled:opacity-60 disabled:cursor-not-allowed"
-                                    >
-                                        <span className="flex items-center gap-2">
-                                            {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                                            {isUpdating ? "Saving" : "Save profile"}
-                                        </span>
-                                    </MagneticButton>
-                                </div>
+                            </div>
+                            <div className="flex items-center justify-end mt-6 pt-5 border-t border-[#e0e0e0]">
+                                <MagneticButton
+                                    onClick={handleUpdateProfile}
+                                    disabled={isUpdating}
+                                    className="carbon-button min-w-[180px] justify-between disabled:opacity-60 disabled:cursor-not-allowed"
+                                >
+                                    <span className="flex items-center gap-2">
+                                        {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+                                        {isUpdating ? "Saving" : "Save profile"}
+                                    </span>
+                                </MagneticButton>
                             </div>
                         </section>
 
                         {/* Security vault */}
-                        <section className="bg-white p-6 md:p-8">
-                            <div className="flex items-start justify-between gap-4 mb-5 flex-wrap">
-                                <div>
-                                    <div className="carbon-label text-arclogi-primary mb-1 inline-flex items-center gap-2">
-                                        <Smartphone className="h-3 w-3" /> Security vault
+                        <section className="flex flex-col bg-white p-6 md:p-8">
+                            <div className="mb-5">
+                                <div className="carbon-label text-arclogi-primary mb-1 inline-flex items-center gap-2">
+                                    <Smartphone className="h-3 w-3" /> Security vault
+                                </div>
+                                <h2 className="carbon-heading text-xl">Account security</h2>
+                                <p className="text-sm text-[#525252] mt-1">Protect your account with multi-factor authentication.</p>
+                            </div>
+
+                            {/* Security status overview */}
+                            <div className="mb-5 grid grid-cols-3 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                                <div className="bg-white p-4 text-center">
+                                    <div className="carbon-label mb-1.5">Account</div>
+                                    <div className="font-mono text-sm font-semibold text-[#161616]">Active</div>
+                                    <div className="carbon-label text-[#24a148] mt-1">Verified</div>
+                                </div>
+                                <div className="bg-white p-4 text-center">
+                                    <div className="carbon-label mb-1.5">Auth</div>
+                                    <div className="font-mono text-sm font-semibold text-[#161616]">Password</div>
+                                    <div className="carbon-label text-[#525252] mt-1">Standard</div>
+                                </div>
+                                <div className="bg-[#f4f4f4] p-4 text-center">
+                                    <div className="carbon-label mb-1.5">2FA</div>
+                                    <div className={clsx("font-mono text-sm font-semibold", user?.is_2fa_enabled ? "text-[#24a148]" : "text-[#a26500]")}>
+                                        {user?.is_2fa_enabled ? "On" : "Off"}
                                     </div>
-                                    <h2 className="carbon-heading text-xl">Two-factor authentication</h2>
-                                    <p className="text-sm text-[#525252] mt-1">Protect login with a TOTP authenticator app (Google Authenticator, Authy, 1Password).</p>
+                                    <div className={clsx("carbon-label mt-1", user?.is_2fa_enabled ? "text-[#24a148]" : "text-[#a26500]")}>
+                                        {user?.is_2fa_enabled ? "TOTP" : "Not set"}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* TOTP action row */}
+                            <div className="flex items-center justify-between border border-[#e0e0e0] bg-[#f4f4f4] p-4 mb-5">
+                                <div>
+                                    <p className="text-sm font-semibold text-[#161616]">Authenticator app (TOTP)</p>
+                                    <p className="text-xs text-[#525252] mt-0.5">Google Authenticator · Authy · 1Password</p>
                                 </div>
                                 {!user?.is_2fa_enabled && !setupData && (
                                     <MagneticButton
                                         onClick={initiate2faSetup}
                                         disabled={is2faLoading}
-                                        className="carbon-button min-w-[160px] justify-between disabled:opacity-60"
+                                        className="carbon-button min-w-[130px] justify-between disabled:opacity-60"
                                     >
                                         <span className="flex items-center gap-2">
                                             {is2faLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                                            Enable 2FA
+                                            Enable
                                         </span>
                                     </MagneticButton>
                                 )}
@@ -370,11 +398,12 @@ const Profile = () => {
                                         className="inline-flex items-center gap-2 border border-[#da1e28] bg-white px-4 py-2.5 text-sm font-semibold text-[#a2191f] hover:bg-[#fff1f1] transition-colors disabled:opacity-60"
                                     >
                                         {is2faLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldAlert className="h-4 w-4" />}
-                                        Disable 2FA
+                                        Disable
                                     </button>
                                 )}
                             </div>
 
+                            {/* 2FA Setup flow */}
                             <AnimatePresence>
                                 {setupData && (
                                     <motion.div
@@ -445,6 +474,13 @@ const Profile = () => {
                                     </motion.div>
                                 )}
                             </AnimatePresence>
+
+                            {/* Push 2FA security note to bottom */}
+                            <div className="mt-auto pt-5 border-t border-[#e0e0e0]">
+                                <p className="text-xs text-[#6f6f6f] leading-relaxed">
+                                    Two-factor authentication adds a second layer of protection. Even if your password is compromised, attackers cannot sign in without your TOTP device.
+                                </p>
+                            </div>
                         </section>
                     </div>
 
