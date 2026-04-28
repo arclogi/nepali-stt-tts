@@ -5,7 +5,7 @@ import {
   LogOut, Search, Plus, Trash2, Loader2, CheckCircle2,
   Cpu, Server, ShieldAlert, ShieldCheck, Database,
   Terminal, BrainCircuit, Play, Archive, RotateCcw, Download,
-  Menu, X, Eye, Clock
+  Menu, X, Eye, Clock, Lock, Unlock
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -199,15 +199,15 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
             {/* Status header strip */}
             <div className="border border-[#e0e0e0] bg-white">
                 <div className="flex flex-wrap items-stretch">
-                    <div className="flex items-center gap-3 px-5 py-4 border-r border-[#e0e0e0] bg-[#161616] text-white flex-1 min-w-[260px]">
+                    <div className="flex items-center gap-3 px-5 py-4 border-r border-[#e0e0e0] bg-white text-[#161616] flex-1 min-w-[260px]">
                         <span className="flex h-9 w-9 items-center justify-center bg-arclogi-primary">
                             <BrainCircuit className="h-5 w-5 text-white" />
                         </span>
                         <div>
-                            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-[#78a9ff]">
+                            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-arclogi-primary">
                                 Operations bay
                             </div>
-                            <div className="text-base font-semibold tracking-normal text-white">
+                            <div className="text-base font-semibold tracking-normal text-[#161616]">
                                 MLOps Center
                             </div>
                         </div>
@@ -932,6 +932,10 @@ const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick
                         <p className="text-sm text-[#525252] mt-1">
                             Default super admin <span className="font-mono text-[#161616]">{PROTECTED_ADMIN_EMAIL}</span> is locked. Other identities — including additional super admins — can be promoted or demoted from here.
                         </p>
+                        <p className="text-xs text-[#6f6f6f] mt-2 inline-flex items-center gap-1.5">
+                            <Lock className="h-3 w-3 text-[#a26500]" />
+                            Use <span className="font-semibold text-[#a26500]">Disable</span> in the row actions to revoke access without deleting; <span className="font-semibold text-[#0e6027]">Enable</span> restores it.
+                        </p>
                     </div>
                 </div>
                 <div className="mt-5 grid grid-cols-1 md:grid-cols-12 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
@@ -1047,33 +1051,58 @@ const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick
                                             )}
                                         </td>
                                         <td className="px-4 py-3">
-                                            <button
-                                                onClick={() => onToggle(u.id)}
-                                                disabled={isLocked}
-                                                className={clsx(
-                                                    "inline-flex items-center gap-2 group/btn",
-                                                    isLocked && "cursor-not-allowed opacity-70"
-                                                )}
-                                                title={isLocked ? 'Default super admin cannot be deactivated' : undefined}
-                                            >
-                                                <span className={clsx("h-2 w-2", u.is_active ? 'bg-[#24a148]' : 'bg-[#c6c6c6]')} />
-                                                <span className="carbon-label group-hover/btn:text-arclogi-primary">{u.is_active ? 'Active' : 'Inactive'}</span>
-                                            </button>
+                                            <span className={clsx(
+                                                "inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-widest",
+                                                u.is_active
+                                                    ? "border-[#24a148] bg-[#defbe6] text-[#0e6027]"
+                                                    : "border-[#a26500] bg-[#fff8e1] text-[#a26500]"
+                                            )}>
+                                                <span className={clsx("h-1.5 w-1.5", u.is_active ? "bg-[#24a148]" : "bg-[#a26500]")} />
+                                                {u.is_active ? 'Active' : 'Disabled'}
+                                            </span>
                                         </td>
                                         <td className="px-4 py-3">
-                                            <button
-                                                onClick={() => onDelete(u.id)}
-                                                disabled={isLocked}
-                                                className={clsx(
-                                                    "p-1.5 transition-colors",
-                                                    isLocked
-                                                        ? "text-[#c6c6c6] cursor-not-allowed"
-                                                        : "text-[#6f6f6f] hover:text-[#a2191f] hover:bg-[#fff1f1]"
+                                            <div className="flex items-center gap-2">
+                                                {!isLocked && (
+                                                    u.is_active ? (
+                                                        <button
+                                                            onClick={() => onToggle(u.id)}
+                                                            className="inline-flex items-center gap-1.5 border border-[#a26500] bg-white px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[#a26500] hover:bg-[#fff8e1] transition-colors"
+                                                            title="Temporarily disable this identity"
+                                                        >
+                                                            <Lock className="h-3 w-3" />
+                                                            Disable
+                                                        </button>
+                                                    ) : (
+                                                        <button
+                                                            onClick={() => onToggle(u.id)}
+                                                            className="inline-flex items-center gap-1.5 border border-[#24a148] bg-white px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[#0e6027] hover:bg-[#defbe6] transition-colors"
+                                                            title="Re-enable this identity"
+                                                        >
+                                                            <Unlock className="h-3 w-3" />
+                                                            Enable
+                                                        </button>
+                                                    )
                                                 )}
-                                                title={isLocked ? 'Default super admin cannot be deleted' : 'Delete identity'}
-                                            >
-                                                <Trash2 className="h-4 w-4" />
-                                            </button>
+                                                {isLocked && (
+                                                    <span className="font-mono text-[10px] uppercase tracking-widest text-[#8d8d8d]">
+                                                        Locked
+                                                    </span>
+                                                )}
+                                                <button
+                                                    onClick={() => onDelete(u.id)}
+                                                    disabled={isLocked}
+                                                    className={clsx(
+                                                        "p-1.5 transition-colors",
+                                                        isLocked
+                                                            ? "text-[#c6c6c6] cursor-not-allowed"
+                                                            : "text-[#6f6f6f] hover:text-[#a2191f] hover:bg-[#fff1f1]"
+                                                    )}
+                                                    title={isLocked ? 'Default super admin cannot be deleted' : 'Delete identity'}
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 );
@@ -1638,16 +1667,19 @@ const SystemLogsView = ({ logs }: { logs: SystemLog[] }) => {
 const getReadableActivity = (service: string, _method: string, path: string) => {
     const p = path.toLowerCase();
     if (service === 'asr') {
-        if (p.includes('transcribe')) return 'Uploaded Audio for Transcription';
-        if (p.includes('status')) return 'Checked Transcription Status';
-        if (p.includes('export-srt')) return 'Exported Subtitle Data';
-        return `Requested ASR Service`;
+        if (p.includes('transcribe')) return 'Transcribed an audio clip';
+        if (p.includes('export-srt')) return 'Downloaded subtitle file';
+        if (p.includes('history')) return 'Opened transcription history';
+        if (p.includes('status')) return 'Waiting for transcription to finish';
+        return 'Used the transcription service';
     } else if (service === 'tts') {
-        if (p.includes('synthesize')) return 'Synthesized Text into Audio';
-        if (p.includes('status')) return 'Checked Synthesis Status';
-        return `Requested TTS Service`;
+        if (p.includes('synthesize')) return 'Generated speech from text';
+        if (p.includes('voices')) return 'Browsed available voices';
+        if (p.includes('history')) return 'Opened synthesis history';
+        if (p.includes('status')) return 'Waiting for speech to be ready';
+        return 'Used the speech service';
     }
-    return `Requested ${service.toUpperCase()}`;
+    return `Used the ${service.toUpperCase()} service`;
 };
 
 const ServiceSplitCard = ({ icon: Icon, label, registered, anonymous, accent }: {
@@ -1736,21 +1768,21 @@ const UserTrackingView = ({ data }: { data: UserTrackingData | null }) => {
             {/* Hero + KPI strip */}
             <div className="border border-[#e0e0e0] bg-white">
                 <div className="flex flex-wrap items-stretch">
-                    <div className="flex items-center gap-3 px-5 py-4 border-r border-[#e0e0e0] bg-[#161616] text-white flex-1 min-w-[280px]">
+                    <div className="flex items-center gap-3 px-5 py-4 border-r border-[#e0e0e0] bg-white text-[#161616] flex-1 min-w-[280px]">
                         <span className="flex h-9 w-9 items-center justify-center bg-arclogi-primary">
                             <Eye className="h-5 w-5 text-white" />
                         </span>
                         <div>
-                            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-[#78a9ff]">
+                            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-arclogi-primary">
                                 Live observability
                             </div>
-                            <div className="text-base font-semibold tracking-normal text-white">
+                            <div className="text-base font-semibold tracking-normal text-[#161616]">
                                 User tracking · last {windowH} h
                             </div>
                         </div>
                         <div className="ml-auto flex items-center gap-2">
                             <span className="h-2 w-2 bg-[#24a148] animate-pulse" />
-                            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-[#c6c6c6]">
+                            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-[#525252]">
                                 Streaming
                             </span>
                         </div>
@@ -1873,7 +1905,7 @@ const UserTrackingView = ({ data }: { data: UserTrackingData | null }) => {
                                                         {activity.is_anonymous ? "Anon" : "Reg"}
                                                     </span>
                                                 </div>
-                                                <p className="text-[11px] text-[#525252] truncate font-mono">
+                                                <p className="text-[11px] text-[#525252] truncate">
                                                     {getReadableActivity(activity.service, activity.method, activity.path)}
                                                 </p>
                                             </div>
