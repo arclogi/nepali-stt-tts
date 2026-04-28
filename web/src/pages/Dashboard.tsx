@@ -27,21 +27,21 @@ const MaintenanceView = ({ type }: { type: 'ASR' | 'TTS' }) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
-    className="flex flex-col items-center justify-center h-full py-20 px-10 text-center space-y-8"
+    className="relative flex flex-col items-center justify-center min-h-[62vh] bg-[#161616] overflow-hidden"
   >
-    <div className="relative">
-      <div className="absolute inset-0 bg-orange-500/20 rounded-full" />
-      <div className="relative bg-orange-50 p-8 rounded-[3rem] border border-orange-100 shadow-xl">
-        <ShieldAlert className="h-16 w-16 text-orange-500" />
-      </div>
-    </div>
-    <div className="space-y-4 max-w-md">
-      <h2 className="text-4xl font-semibold text-[#161616] uppercase tracking-normal">System Governance</h2>
-      <p className="text-[#525252] font-semibold uppercase tracking-widest text-[10px]">Maintenance Protocol Active</p>
-      <div className="h-px w-20 bg-[#e0e0e0] mx-auto" />
-      <p className="text-sm font-medium text-[#6f6f6f] leading-relaxed">
-        The <span className="text-orange-600 font-semibold">{type} Engine</span> has been temporarily suspended for optimization or scheduled maintenance by the administrator.
+    <NeuralGrid />
+    <div className="relative z-10 bg-white/5 backdrop-blur-2xl p-10 md:p-12 rounded-[3rem] border border-white/10 shadow-2xl max-w-md w-full mx-4 text-center">
+      <ShieldAlert className="h-16 w-16 text-[#f1c21b] mx-auto mb-6 animate-pulse" />
+      <h2 className="text-3xl font-semibold text-white tracking-normal mb-4 uppercase">{type} Engine Suspended</h2>
+      <p className="text-[#6f6f6f] font-semibold uppercase tracking-widest text-[10px] mb-8 leading-relaxed">
+        Maintenance Protocol Active · The {type === 'ASR' ? 'speech recognition' : 'speech synthesis'} engine has been temporarily suspended by the administrator.
       </p>
+      <a
+        href="/"
+        className="block w-full py-4 bg-white text-[#161616] rounded-2xl font-semibold uppercase tracking-widest text-xs hover:bg-[#e0e0e0] transition-all"
+      >
+        Return to Core
+      </a>
     </div>
   </motion.div>
 );

@@ -1,5 +1,7 @@
 import React, { Suspense, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { ShieldAlert } from 'lucide-react';
+import { NeuralGrid } from './components/VisualElements';
 import axios from 'axios';
 import { API_BASE_URL } from './utils/config';
 import Home from './pages/Home';
@@ -27,11 +29,20 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 // Simple Error Boundary
 function ErrorFallback() {
   return (
-    <div className="flex items-center justify-center min-h-screen bg-white">
-      <div className="text-center p-8 bg-red-50 rounded-3xl border border-red-100 max-w-md shadow-2xl">
-        <h2 className="text-2xl font-semibold text-red-600 mb-4 uppercase tracking-normal">System Initialization Fault</h2>
-        <p className="text-[#525252] font-medium mb-6">The workspace encountered an unexpected hardware or resource error during initialization.</p>
-        <button onClick={() => window.location.reload()} className="px-8 py-3 bg-red-600 text-white rounded-full font-semibold uppercase tracking-widest text-xs hover:bg-red-700 transition-all">Retry Connection</button>
+    <div className="flex items-center justify-center min-h-screen bg-[#161616] relative overflow-hidden">
+      <NeuralGrid />
+      <div className="relative z-10 text-center bg-white/5 backdrop-blur-2xl p-12 rounded-[3rem] border border-white/10 shadow-2xl max-w-md mx-4">
+        <ShieldAlert className="h-20 w-20 text-[#da1e28] mx-auto mb-6 animate-pulse" />
+        <h2 className="text-3xl font-semibold text-white tracking-normal mb-4 uppercase">System Initialization Fault</h2>
+        <p className="text-[#6f6f6f] font-semibold uppercase tracking-widest text-[10px] mb-8 leading-relaxed">
+          The workspace encountered an unexpected error during initialization. This may be a transient fault.
+        </p>
+        <button
+          onClick={() => window.location.reload()}
+          className="w-full py-4 bg-white text-[#161616] rounded-2xl font-semibold uppercase tracking-widest text-xs hover:bg-[#e0e0e0] transition-all"
+        >
+          Retry Connection
+        </button>
       </div>
     </div>
   );

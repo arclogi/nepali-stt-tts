@@ -1586,7 +1586,7 @@ const Admin = () => {
 
   if (loading) {
     return (
-      <div className="h-[100dvh] bg-white flex flex-col items-center justify-center p-8 text-center">
+      <div className="h-[100dvh] bg-[#161616] flex flex-col items-center justify-center p-8 text-center">
         <NeuralGrid />
         <Loader2 className="h-12 w-12 text-arclogi-primary animate-spin mb-4" />
         <p className="text-[#6f6f6f] font-semibold uppercase tracking-widest text-[10px]">Verifying Clearance...</p>
