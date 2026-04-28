@@ -44,11 +44,11 @@ const SidebarItem = ({ icon: Icon, label, id, active, onClick }: SidebarItemProp
     <Icon
       strokeWidth={1.75}
       className={clsx(
-        "h-4 w-4 flex-shrink-0 transition-colors",
+        "h-[18px] w-[18px] flex-shrink-0 transition-colors",
         active ? "text-arclogi-primary" : "text-[#6f6f6f] group-hover:text-[#161616]"
       )}
     />
-    <span className="text-[10px] font-semibold uppercase tracking-widest">{label}</span>
+    <span className="text-xs font-semibold uppercase tracking-widest">{label}</span>
   </button>
 );
 

@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
-import { ShieldCheck, ShieldAlert, Smartphone, Loader2, CheckCircle2, User, Mail, Camera, Mic, Volume2, RefreshCw, Pencil } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, Smartphone, Loader2, CheckCircle2, User, Mail, Camera, Mic, Volume2, RefreshCw, Pencil, X } from 'lucide-react';
 import { PageTransition, MagneticButton, NeuralGrid, FloatingOrbs, NoiseTexture } from '../components/VisualElements';
 import { API_BASE_URL } from '../utils/config';
 
@@ -28,7 +28,8 @@ const Profile = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [is2faLoading, setIs2faLoading] = useState(false);
     const [isUpdating, setIsUpdating] = useState(false);
-    
+    const [isEditing, setIsEditing] = useState(false);
+
     // Form States
     const [fullName, setFullName] = useState("");
     const [bio, setBio] = useState("");
@@ -85,18 +86,27 @@ const Profile = () => {
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            
+
             if (res.data.access_token) {
                 localStorage.setItem('arclogi_token', res.data.access_token);
             }
-            
+
             setSuccess("Identity profile updated.");
+            setIsEditing(false);
             fetchProfile();
         } catch {
             setError("Failed to update profile metadata.");
         } finally {
             setIsUpdating(false);
         }
+    };
+
+    const handleCancelEdit = () => {
+        setFullName(user?.full_name || "");
+        setBio(user?.bio || "");
+        setIsEditing(false);
+        setError(null);
+        setSuccess(null);
     };
 
     const handlePictureUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -311,7 +321,11 @@ const Profile = () => {
                                         type="text"
                                         value={fullName}
                                         onChange={(e) => setFullName(e.target.value)}
-                                        className="carbon-input"
+                                        readOnly={!isEditing}
+                                        className={clsx(
+                                            "carbon-input",
+                                            !isEditing && "cursor-default bg-[#f4f4f4] text-[#161616]"
+                                        )}
                                         placeholder="e.g. Kritish Dhital"
                                     />
                                 </div>
@@ -321,20 +335,38 @@ const Profile = () => {
                                         id="profile-bio"
                                         value={bio}
                                         onChange={(e) => setBio(e.target.value)}
-                                        className="carbon-input carbon-textarea flex-1 min-h-[120px]"
+                                        readOnly={!isEditing}
+                                        className={clsx(
+                                            "carbon-input carbon-textarea flex-1 min-h-[120px]",
+                                            !isEditing && "cursor-default bg-[#f4f4f4] text-[#161616]"
+                                        )}
                                         placeholder="Short description shown on shared workspace artefacts."
                                     />
                                 </div>
                             </div>
-                            <div className="flex items-center justify-end mt-6 pt-5 border-t border-[#e0e0e0]">
+                            <div className="flex items-center justify-end gap-3 mt-6 pt-5 border-t border-[#e0e0e0]">
+                                {isEditing && (
+                                    <button
+                                        onClick={handleCancelEdit}
+                                        disabled={isUpdating}
+                                        className="inline-flex items-center gap-2 border border-[#c6c6c6] bg-white px-4 py-2.5 text-sm font-semibold text-[#161616] hover:bg-[#f4f4f4] transition-colors disabled:opacity-60"
+                                    >
+                                        <X className="h-4 w-4" />
+                                        Cancel
+                                    </button>
+                                )}
                                 <MagneticButton
-                                    onClick={handleUpdateProfile}
+                                    onClick={isEditing ? handleUpdateProfile : () => setIsEditing(true)}
                                     disabled={isUpdating}
                                     className="carbon-button min-w-[180px] justify-between disabled:opacity-60 disabled:cursor-not-allowed"
                                 >
                                     <span className="flex items-center gap-2">
-                                        {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Pencil className="h-4 w-4" />}
-                                        {isUpdating ? "Saving" : "Edit profile"}
+                                        {isUpdating
+                                            ? <Loader2 className="h-4 w-4 animate-spin" />
+                                            : isEditing
+                                                ? <CheckCircle2 className="h-4 w-4" />
+                                                : <Pencil className="h-4 w-4" />}
+                                        {isUpdating ? "Saving" : isEditing ? "Save profile" : "Edit profile"}
                                     </span>
                                 </MagneticButton>
                             </div>
