@@ -4,33 +4,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Mail, Phone, MapPin, Clock, Github, Twitter, MessageSquare, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
 import { NeuralGrid, NoiseTexture, PageTransition } from '../components/VisualElements';
 
-const FaqItem = ({ question, answer }: { question: string, answer: string }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  return (
-    <div className="border border-[#e0e0e0] bg-white transition-colors hover:border-[#c6c6c6]">
-      <button 
-        onClick={() => setIsOpen(!isOpen)} 
-        className="flex w-full items-center justify-between p-5 text-left transition-colors hover:bg-[#f4f4f4] focus:outline-none md:p-6"
-      >
-        <span className="text-base font-semibold text-[#161616]">{question}</span>
-        {isOpen ? <ChevronUp className="ml-4 h-5 w-5 flex-shrink-0 text-arclogi-primary" /> : <ChevronDown className="ml-4 h-5 w-5 flex-shrink-0 text-[#6f6f6f]" />}
-      </button>
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-          >
-            <div className="border-t border-[#e0e0e0] px-5 pb-5 pt-4 text-sm leading-6 text-[#525252] md:px-6 md:pb-6">
-              {answer}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-};
 
 const Contact = () => {
   const [showMap, setShowMap] = useState(false);
@@ -235,22 +208,39 @@ const Contact = () => {
         </section>
 
         <section className="carbon-band py-10 md:py-12">
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="carbon-container grid gap-8 lg:grid-cols-12"
+            className="carbon-container"
           >
-             <div className="lg:col-span-4">
-               <div className="carbon-label mb-3">FAQ</div>
-               <h2 className="carbon-heading text-3xl md:text-4xl">Frequently asked questions.</h2>
-               <p className="carbon-body mt-4">Quick answers for teams evaluating Gunj and ArcLogi support.</p>
-             </div>
-             <div className="grid gap-3 lg:col-span-8">
-               {faqs.map((faq, i) => (
-                 <FaqItem key={i} question={faq.question} answer={faq.answer} />
-               ))}
-             </div>
+            <div className="mb-8 grid gap-4 md:grid-cols-12 md:items-end">
+              <div className="md:col-span-7">
+                <div className="carbon-label mb-3">FAQ</div>
+                <h2 className="carbon-heading text-3xl md:text-4xl">Frequently asked questions.</h2>
+              </div>
+              <p className="carbon-body md:col-span-5">
+                Quick answers for teams evaluating Gunj and ArcLogi support.
+              </p>
+            </div>
+
+            <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2">
+              {faqs.map((faq, i) => {
+                const isLast = i === faqs.length - 1;
+                const span = faqs.length % 2 === 1 && isLast ? 'md:col-span-2' : '';
+                return (
+                  <div key={i} className={`bg-white p-6 md:p-8 ${span}`}>
+                    <div className="mb-4 flex items-center justify-between border-b border-[#e0e0e0] pb-3">
+                      <span className="font-mono text-xs uppercase tracking-[0.32px] text-arclogi-primary">
+                        {String(i + 1).padStart(2, '0')}
+                      </span>
+                    </div>
+                    <h3 className="mb-3 text-base font-semibold text-[#161616]">{faq.question}</h3>
+                    <p className="text-sm leading-6 text-[#525252]">{faq.answer}</p>
+                  </div>
+                );
+              })}
+            </div>
           </motion.div>
         </section>
       </div>
