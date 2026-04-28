@@ -62,18 +62,29 @@ interface Dataset {
   format: string;
 }
 
-const MLOpsTab = ({ id, label, icon: Icon, activeTab, setActiveTab }: { id:string, label: string, icon: LucideIcon, activeTab: string, setActiveTab: (id: string) => void }) => (
+const MLOpsTab = ({ id, label, hint, icon: Icon, activeTab, setActiveTab }: { id:string, label: string, hint: string, icon: LucideIcon, activeTab: string, setActiveTab: (id: string) => void }) => (
     <button
         onClick={() => setActiveTab(id)}
         className={clsx(
-            "flex items-center gap-2 px-5 py-3 border-b-2 transition-colors text-xs font-semibold uppercase tracking-widest",
+            "relative flex items-center gap-3 px-5 py-3 transition-colors text-left flex-shrink-0",
             activeTab === id
-                ? "border-arclogi-primary text-arclogi-primary bg-[#edf5ff]"
-                : "border-transparent text-[#6f6f6f] hover:text-[#161616] hover:bg-[#f4f4f4]"
+                ? "bg-white text-[#161616]"
+                : "text-[#525252] hover:text-[#161616] hover:bg-[#fafafa]"
         )}
     >
-        <Icon strokeWidth={1.75} className="h-4 w-4" />
-        <span>{label}</span>
+        <span className={clsx(
+            "flex h-8 w-8 items-center justify-center transition-colors flex-shrink-0",
+            activeTab === id ? "bg-[#161616] text-white" : "bg-[#e0e0e0] text-[#525252]"
+        )}>
+            <Icon strokeWidth={1.75} className="h-4 w-4" />
+        </span>
+        <span className="flex flex-col leading-tight">
+            <span className="text-xs font-semibold uppercase tracking-widest">{label}</span>
+            <span className="text-[10px] font-mono uppercase tracking-[0.32px] text-[#8d8d8d]">{hint}</span>
+        </span>
+        {activeTab === id && (
+            <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-arclogi-primary" />
+        )}
     </button>
 );
 
@@ -179,14 +190,62 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
         } catch { return []; }
     };
 
+    const trainingCount = jobs.filter(j => j.status === 'training').length;
+    const completedCount = jobs.filter(j => j.status === 'completed').length;
+    const failedCount = jobs.filter(j => j.status === 'failed' || j.status === 'stopped').length;
+
     return (
-        <div className="space-y-6">
-            <div className="flex border-b border-[#e0e0e0] bg-white overflow-x-auto no-scrollbar whitespace-nowrap mb-6">
-                <MLOpsTab id="datasets" label="Datasets" icon={Database} activeTab={activeTab} setActiveTab={setActiveTab} />
-                <MLOpsTab id="workbench" label="Workbench" icon={Play} activeTab={activeTab} setActiveTab={setActiveTab} />
-                <MLOpsTab id="monitoring" label="Monitoring" icon={Activity} activeTab={activeTab} setActiveTab={setActiveTab} />
-                <MLOpsTab id="registry" label="Registry" icon={Archive} activeTab={activeTab} setActiveTab={setActiveTab} />
+        <div className="space-y-px">
+            {/* Status header strip */}
+            <div className="border border-[#e0e0e0] bg-white">
+                <div className="flex flex-wrap items-stretch">
+                    <div className="flex items-center gap-3 px-5 py-4 border-r border-[#e0e0e0] bg-[#161616] text-white flex-1 min-w-[260px]">
+                        <span className="flex h-9 w-9 items-center justify-center bg-arclogi-primary">
+                            <BrainCircuit className="h-5 w-5 text-white" />
+                        </span>
+                        <div>
+                            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-[#78a9ff]">
+                                Operations bay
+                            </div>
+                            <div className="text-base font-semibold tracking-normal text-white">
+                                MLOps Center
+                            </div>
+                        </div>
+                    </div>
+                    <div className="flex flex-1 divide-x divide-[#e0e0e0] min-w-0 overflow-x-auto no-scrollbar">
+                        <div className="px-5 py-4 min-w-[120px]">
+                            <div className="carbon-label">Datasets</div>
+                            <div className="font-mono text-xl tabular-nums text-[#161616] mt-0.5">{datasets.length}</div>
+                        </div>
+                        <div className="px-5 py-4 min-w-[120px]">
+                            <div className="carbon-label">Training</div>
+                            <div className={clsx(
+                                "font-mono text-xl tabular-nums mt-0.5",
+                                trainingCount > 0 ? "text-arclogi-primary" : "text-[#161616]"
+                            )}>
+                                {trainingCount}
+                            </div>
+                        </div>
+                        <div className="px-5 py-4 min-w-[120px]">
+                            <div className="carbon-label">Completed</div>
+                            <div className="font-mono text-xl tabular-nums text-[#0e6027] mt-0.5">{completedCount}</div>
+                        </div>
+                        <div className="px-5 py-4 min-w-[120px]">
+                            <div className="carbon-label">Stopped/failed</div>
+                            <div className="font-mono text-xl tabular-nums text-[#a26500] mt-0.5">{failedCount}</div>
+                        </div>
+                    </div>
+                </div>
+                {/* Tab strip */}
+                <div className="flex border-t border-[#e0e0e0] bg-[#fafafa] overflow-x-auto no-scrollbar">
+                    <MLOpsTab id="datasets" label="Datasets" hint="Sources" icon={Database} activeTab={activeTab} setActiveTab={setActiveTab} />
+                    <MLOpsTab id="workbench" label="Workbench" hint="Configure & launch" icon={Play} activeTab={activeTab} setActiveTab={setActiveTab} />
+                    <MLOpsTab id="monitoring" label="Monitoring" hint="Live telemetry" icon={Activity} activeTab={activeTab} setActiveTab={setActiveTab} />
+                    <MLOpsTab id="registry" label="Registry" hint="Model versions" icon={Archive} activeTab={activeTab} setActiveTab={setActiveTab} />
+                </div>
             </div>
+
+            <div className="pt-6 space-y-6">
 
             <AnimatePresence mode="wait">
                 <motion.div
@@ -199,51 +258,82 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                     {activeTab === 'datasets' && <DatasetManagement datasets={datasets} onRefresh={fetchData} />}
 
                     {activeTab === 'workbench' && (
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-px bg-[#e0e0e0] border border-[#e0e0e0] text-left">
-                            <div className="bg-white p-6 lg:p-8 text-left">
-                                <div className="mb-6">
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-px bg-[#e0e0e0] border border-[#e0e0e0] text-left">
+                            {/* Configuration column (wider) */}
+                            <div className="lg:col-span-2 bg-white text-left">
+                                <div className="px-6 lg:px-8 pt-6 lg:pt-8 pb-4 border-b border-[#e0e0e0]">
                                     <div className="carbon-label text-arclogi-primary mb-1 inline-flex items-center gap-2">
                                         <Play className="h-3 w-3" /> Workbench
                                     </div>
                                     <h3 className="carbon-heading text-xl">Training configuration</h3>
+                                    <p className="text-sm text-[#525252] mt-1">Compose a sequence and launch into the Monitoring queue.</p>
                                 </div>
-                                <div className="space-y-5">
-                                    <div>
-                                        <label className="carbon-label mb-2 block">Target architecture</label>
-                                        <div className="grid grid-cols-2 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
-                                            {['asr', 'tts'].map(t => (
-                                                <button
-                                                    key={t}
-                                                    onClick={() => setModelType(t)}
-                                                    className={clsx(
-                                                        "py-3 text-xs font-semibold uppercase tracking-widest transition-colors",
-                                                        modelType === t ? "bg-[#161616] text-white" : "bg-white text-[#6f6f6f] hover:bg-[#f4f4f4] hover:text-[#161616]"
-                                                    )}
-                                                >
-                                                    {t.toUpperCase()}
-                                                </button>
-                                            ))}
+
+                                {/* Section: Architecture & Data */}
+                                <div className="px-6 lg:px-8 py-6 border-b border-[#e0e0e0]">
+                                    <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-[#525252] mb-4">
+                                        01 · Architecture &amp; Data
+                                    </div>
+                                    <div className="space-y-5">
+                                        <div>
+                                            <label className="carbon-label mb-2 block">Target architecture</label>
+                                            <div className="grid grid-cols-2 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                                                {['asr', 'tts'].map(t => (
+                                                    <button
+                                                        key={t}
+                                                        onClick={() => setModelType(t)}
+                                                        className={clsx(
+                                                            "flex items-center justify-center gap-2 py-3 text-xs font-semibold uppercase tracking-widest transition-colors",
+                                                            modelType === t ? "bg-[#161616] text-white" : "bg-white text-[#6f6f6f] hover:bg-[#f4f4f4] hover:text-[#161616]"
+                                                        )}
+                                                    >
+                                                        {t === 'asr' ? <Mic className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                                                        {t.toUpperCase()}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label htmlFor="mlops-dataset" className="carbon-label mb-2 block">Dataset source</label>
+                                            <select
+                                                id="mlops-dataset"
+                                                value={datasetPath}
+                                                onChange={(e) => setDatasetPath(e.target.value)}
+                                                className="carbon-input text-xs font-semibold"
+                                            >
+                                                {datasets.map((d, i) => (
+                                                    <option key={i} value={d.path}>{d.name}</option>
+                                                ))}
+                                                {datasets.length === 0 && <option value="">No datasets available</option>}
+                                            </select>
                                         </div>
                                     </div>
-                                    <div>
-                                        <label htmlFor="mlops-dataset" className="carbon-label mb-2 block">Dataset source</label>
-                                        <select
-                                            id="mlops-dataset"
-                                            value={datasetPath}
-                                            onChange={(e) => setDatasetPath(e.target.value)}
-                                            className="carbon-input text-xs font-semibold"
-                                        >
-                                            {datasets.map((d, i) => (
-                                                <option key={i} value={d.path}>{d.name}</option>
-                                            ))}
-                                            {datasets.length === 0 && <option value="">No datasets available</option>}
-                                        </select>
+                                </div>
+
+                                {/* Section: Hyperparameters */}
+                                <div className="px-6 lg:px-8 py-6 border-b border-[#e0e0e0]">
+                                    <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-[#525252] mb-4">
+                                        02 · Hyperparameters
                                     </div>
-                                    <div className="grid grid-cols-2 gap-4">
+                                    <div className="grid grid-cols-2 gap-4 mb-5">
                                         <div>
                                             <label className="carbon-label mb-2 block">Batch size</label>
                                             <select value={batchSize} onChange={e => setBatchSize(parseInt(e.target.value))} className="carbon-input text-xs font-semibold">
                                                 {[1, 2, 4, 8, 16, 32].map(v => <option key={v} value={v}>{v}</option>)}
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="carbon-label mb-2 block">Optimizer</label>
+                                            <select value={optimizer} onChange={e => setOptimizer(e.target.value)} className="carbon-input text-xs font-semibold">
+                                                <option value="adamw">AdamW</option>
+                                                <option value="adam">Adam</option>
+                                                <option value="sgd">SGD</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="carbon-label mb-2 block">Learning rate</label>
+                                            <select value={learningRate} onChange={e => setLearningRate(parseFloat(e.target.value))} className="carbon-input text-xs font-semibold">
+                                                {[0.001, 0.0005, 0.0002, 0.0001, 0.00005].map(v => <option key={v} value={v}>{v}</option>)}
                                             </select>
                                         </div>
                                         <div>
@@ -256,73 +346,111 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                                             </select>
                                         </div>
                                     </div>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div>
-                                            <label className="carbon-label mb-2 block">Learning rate</label>
-                                            <select value={learningRate} onChange={e => setLearningRate(parseFloat(e.target.value))} className="carbon-input text-xs font-semibold">
-                                                {[0.001, 0.0005, 0.0002, 0.0001, 0.00005].map(v => <option key={v} value={v}>{v}</option>)}
-                                            </select>
-                                        </div>
-                                        <div>
-                                            <label className="carbon-label mb-2 block">Optimizer</label>
-                                            <select value={optimizer} onChange={e => setOptimizer(e.target.value)} className="carbon-input text-xs font-semibold">
-                                                <option value="adamw">AdamW</option>
-                                                <option value="adam">Adam</option>
-                                                <option value="sgd">SGD</option>
-                                            </select>
-                                        </div>
-                                    </div>
                                     <div>
                                         <div className="flex items-center justify-between mb-2">
                                             <label className="carbon-label">Training epochs</label>
-                                            <span className="font-mono text-sm font-semibold text-[#161616] tabular-nums">{epochs}</span>
+                                            <span className="font-mono text-base font-semibold text-[#161616] tabular-nums">{epochs}</span>
                                         </div>
                                         <input
                                             type="range" min="10" max="200" step="10"
                                             value={epochs}
                                             onChange={(e) => setEpochs(parseInt(e.target.value))}
-                                            className="w-full h-1.5 bg-[#e0e0e0] appearance-none cursor-pointer accent-arclogi-primary"
+                                            className="w-full h-1 bg-[#e0e0e0] appearance-none cursor-pointer accent-arclogi-primary"
                                         />
+                                        <div className="flex justify-between font-mono text-[10px] uppercase tracking-widest text-[#8d8d8d] mt-1">
+                                            <span>10</span>
+                                            <span>50</span>
+                                            <span>100</span>
+                                            <span>200</span>
+                                        </div>
                                     </div>
-                                    <button
-                                        onClick={() => { onStart(modelType, datasetPath, epochs, { batch_size: batchSize, learning_rate: learningRate, optimizer, device }); setActiveTab('monitoring'); }}
-                                        disabled={!datasetPath}
-                                        className="carbon-button w-full justify-between mt-2 disabled:bg-[#c6c6c6] disabled:cursor-not-allowed"
-                                    >
-                                        <span className="flex items-center gap-2">
-                                            <Play className="h-4 w-4" />
-                                            Launch neural sequence
-                                        </span>
-                                    </button>
+                                </div>
+
+                                {/* Section: Launch */}
+                                <div className="px-6 lg:px-8 py-6 bg-[#fafafa]">
+                                    <div className="flex items-center justify-between flex-wrap gap-3">
+                                        <div className="font-mono text-[11px] uppercase tracking-[0.32px] text-[#525252]">
+                                            03 · Stages job to <span className="text-[#161616] font-semibold">Monitoring</span>
+                                        </div>
+                                        <button
+                                            onClick={() => { onStart(modelType, datasetPath, epochs, { batch_size: batchSize, learning_rate: learningRate, optimizer, device }); setActiveTab('monitoring'); }}
+                                            disabled={!datasetPath}
+                                            className="carbon-button min-w-[260px] justify-between disabled:bg-[#c6c6c6] disabled:cursor-not-allowed"
+                                        >
+                                            <span className="flex items-center gap-2">
+                                                <Play className="h-4 w-4" />
+                                                Launch neural sequence
+                                            </span>
+                                            <span className="font-mono text-[10px] uppercase tracking-widest opacity-80">{modelType}</span>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
-                            <div className="bg-[#161616] p-6 lg:p-8 text-left flex flex-col">
-                                <div className="mb-5">
+
+                            {/* Sidebar: Sequence summary + Directives */}
+                            <div className="bg-[#161616] text-left flex flex-col">
+                                <div className="p-6 lg:p-8 border-b border-[#393939]">
                                     <div className="carbon-label text-[#78a9ff] mb-1 inline-flex items-center gap-2">
-                                        <ShieldCheck className="h-3 w-3" /> Laboratory directives
+                                        <Terminal className="h-3 w-3" /> Sequence preview
                                     </div>
-                                    <h3 className="text-xl font-normal text-white tracking-normal">Pre-launch checklist</h3>
+                                    <h3 className="text-base font-semibold text-white tracking-normal mb-4">Job manifest</h3>
+                                    <dl className="space-y-2.5 font-mono text-[11px]">
+                                        <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-[#262626] pb-2">
+                                            <dt className="text-[#8d8d8d] uppercase tracking-widest">Model</dt>
+                                            <dd className="text-white font-semibold uppercase">{modelType}</dd>
+                                        </div>
+                                        <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-[#262626] pb-2">
+                                            <dt className="text-[#8d8d8d] uppercase tracking-widest">Dataset</dt>
+                                            <dd className="text-white truncate max-w-[160px]" title={datasetPath || '—'}>
+                                                {datasetPath ? datasetPath.split('/').pop() : '—'}
+                                            </dd>
+                                        </div>
+                                        <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-[#262626] pb-2">
+                                            <dt className="text-[#8d8d8d] uppercase tracking-widest">Batch</dt>
+                                            <dd className="text-white tabular-nums">{batchSize}</dd>
+                                        </div>
+                                        <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-[#262626] pb-2">
+                                            <dt className="text-[#8d8d8d] uppercase tracking-widest">LR</dt>
+                                            <dd className="text-white tabular-nums">{learningRate}</dd>
+                                        </div>
+                                        <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-[#262626] pb-2">
+                                            <dt className="text-[#8d8d8d] uppercase tracking-widest">Optimizer</dt>
+                                            <dd className="text-white uppercase">{optimizer}</dd>
+                                        </div>
+                                        <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-[#262626] pb-2">
+                                            <dt className="text-[#8d8d8d] uppercase tracking-widest">Device</dt>
+                                            <dd className="text-white uppercase">{device}</dd>
+                                        </div>
+                                        <div className="flex items-baseline justify-between gap-3">
+                                            <dt className="text-[#8d8d8d] uppercase tracking-widest">Epochs</dt>
+                                            <dd className="text-arclogi-primary tabular-nums">{epochs}</dd>
+                                        </div>
+                                    </dl>
                                 </div>
-                                <ul className="space-y-3 text-sm text-[#c6c6c6] leading-relaxed flex-1">
-                                    <li className="flex gap-3">
-                                        <span className="text-arclogi-primary font-mono text-xs mt-1">01</span>
-                                        <span>Ensure dataset integrity before launch.</span>
-                                    </li>
-                                    <li className="flex gap-3">
-                                        <span className="text-arclogi-primary font-mono text-xs mt-1">02</span>
-                                        <span>MPS acceleration is preferred for 16 GB deployments.</span>
-                                    </li>
-                                    <li className="flex gap-3">
-                                        <span className="text-arclogi-primary font-mono text-xs mt-1">03</span>
-                                        <span>Batch size &gt; 16 may cause VRAM overflow.</span>
-                                    </li>
-                                    <li className="flex gap-3">
-                                        <span className="text-arclogi-primary font-mono text-xs mt-1">04</span>
-                                        <span>Weights are staged in Registry upon completion.</span>
-                                    </li>
-                                </ul>
-                                <div className="mt-6 pt-5 border-t border-[#393939] font-mono text-[11px] uppercase tracking-[0.32px] text-[#8d8d8d]">
-                                    Verify each item before promoting to production.
+
+                                <div className="p-6 lg:p-8 flex-1 flex flex-col">
+                                    <div className="carbon-label text-[#78a9ff] mb-1 inline-flex items-center gap-2">
+                                        <ShieldCheck className="h-3 w-3" /> Directives
+                                    </div>
+                                    <h3 className="text-base font-semibold text-white tracking-normal mb-4">Pre-launch checklist</h3>
+                                    <ul className="space-y-3 text-sm text-[#c6c6c6] leading-relaxed flex-1">
+                                        <li className="flex gap-3">
+                                            <span className="text-arclogi-primary font-mono text-xs mt-1">01</span>
+                                            <span>Ensure dataset integrity before launch.</span>
+                                        </li>
+                                        <li className="flex gap-3">
+                                            <span className="text-arclogi-primary font-mono text-xs mt-1">02</span>
+                                            <span>MPS acceleration preferred for 16 GB deployments.</span>
+                                        </li>
+                                        <li className="flex gap-3">
+                                            <span className="text-arclogi-primary font-mono text-xs mt-1">03</span>
+                                            <span>Batch size &gt; 16 may cause VRAM overflow.</span>
+                                        </li>
+                                        <li className="flex gap-3">
+                                            <span className="text-arclogi-primary font-mono text-xs mt-1">04</span>
+                                            <span>Weights are staged in Registry on completion.</span>
+                                        </li>
+                                    </ul>
                                 </div>
                             </div>
                         </div>
@@ -477,8 +605,19 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                             </div>
 
                             <div className="space-y-px bg-[#e0e0e0]">
-                                {versions.map((v, i) => (
-                                    <div key={i} className="bg-white p-5 lg:p-6 flex items-center justify-between gap-4 flex-wrap hover:bg-[#f4f4f4] transition-colors">
+                                {versions.map((v, i) => {
+                                    const stripeColor = v.is_active
+                                        ? 'border-[#24a148]'
+                                        : (v.shadow_percentage ?? 0) > 0
+                                            ? 'border-arclogi-primary'
+                                            : v.status === 'discarded'
+                                                ? 'border-[#a2191f]'
+                                                : 'border-[#c6c6c6]';
+                                    return (
+                                    <div key={i} className={clsx(
+                                        "bg-white p-5 lg:p-6 flex items-center justify-between gap-4 flex-wrap hover:bg-[#f4f4f4] transition-colors border-l-2",
+                                        stripeColor
+                                    )}>
                                         <div className="flex items-center gap-5 flex-1 min-w-0">
                                             <div className={clsx(
                                                 "flex h-12 w-12 items-center justify-center flex-shrink-0",
@@ -563,7 +702,8 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                                             )}
                                         </div>
                                     </div>
-                                ))}
+                                    );
+                                })}
                                 {versions.length === 0 && (
                                     <div className="py-16 text-center bg-white">
                                         <p className="font-mono text-[11px] uppercase tracking-widest text-[#6f6f6f]">
@@ -576,6 +716,7 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                     )}
                 </motion.div>
             </AnimatePresence>
+            </div>
         </div>
     );
 };
@@ -745,6 +886,10 @@ const ROLE_OPTIONS = [
     { value: 'user', label: 'User' },
 ];
 
+const PROTECTED_ADMIN_EMAIL = 'admin@arclogi.com';
+const isProtectedAdmin = (email: string | undefined) =>
+    !!email && email.toLowerCase() === PROTECTED_ADMIN_EMAIL;
+
 const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick }: UserManagementProps) => {
     const [search, setSearch] = useState('');
     const [assignTargetId, setAssignTargetId] = useState<number | ''>('');
@@ -757,7 +902,7 @@ const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick
         { l: 'Inactive', v: `${list.length - active}` },
         { l: 'Super admins', v: `${list.filter(u => u.role === 'super_admin').length}` },
     ];
-    const assignableUsers = (users || []).filter(u => u.role !== 'super_admin');
+    const assignableUsers = (users || []).filter(u => !isProtectedAdmin(u.email));
     const handleAssign = () => {
         if (!assignTargetId) return;
         onRoleChange(Number(assignTargetId), assignRole);
@@ -785,7 +930,7 @@ const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick
                         </div>
                         <h3 className="carbon-heading text-xl">Assign role to identity</h3>
                         <p className="text-sm text-[#525252] mt-1">
-                            Super admin identities are locked and cannot be reassigned from this panel.
+                            Default super admin <span className="font-mono text-[#161616]">{PROTECTED_ADMIN_EMAIL}</span> is locked. Other identities — including additional super admins — can be promoted or demoted from here.
                         </p>
                     </div>
                 </div>
@@ -812,7 +957,7 @@ const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick
                             onChange={(e) => setAssignRole(e.target.value)}
                             className="carbon-input text-sm"
                         >
-                            {ROLE_OPTIONS.filter(r => r.value !== 'super_admin').map(r => (
+                            {ROLE_OPTIONS.map(r => (
                                 <option key={r.value} value={r.value}>{r.label}</option>
                             ))}
                         </select>
@@ -866,15 +1011,25 @@ const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick
                             {list.length === 0 ? (
                                 <tr><td colSpan={4} className="py-12 text-center carbon-label">No identities matched the search.</td></tr>
                             ) : list.map((u, i) => {
-                                const isSuperAdmin = u.role === 'super_admin';
+                                const isLocked = isProtectedAdmin(u.email);
                                 return (
                                     <tr key={i} className="border-t border-[#e0e0e0] hover:bg-[#f4f4f4] transition-colors">
-                                        <td className="px-4 py-3 font-medium text-[#161616]">{u.email}</td>
+                                        <td className="px-4 py-3 font-medium text-[#161616]">
+                                            <div className="flex items-center gap-2">
+                                                <span>{u.email}</span>
+                                                {isLocked && (
+                                                    <span className="inline-flex items-center gap-1 border border-[#24a148] bg-[#defbe6] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-widest text-[#0e6027]">
+                                                        <ShieldCheck className="h-2.5 w-2.5" />
+                                                        Default
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </td>
                                         <td className="px-4 py-3">
-                                            {isSuperAdmin ? (
+                                            {isLocked ? (
                                                 <span
                                                     className="inline-flex items-center gap-1.5 border border-[#24a148] bg-[#defbe6] px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-[#0e6027]"
-                                                    title="Super admin role is locked"
+                                                    title="Default super admin role is locked"
                                                 >
                                                     <ShieldCheck className="h-3 w-3" />
                                                     Super admin · Locked
@@ -885,14 +1040,22 @@ const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick
                                                     onChange={(e: React.ChangeEvent<HTMLSelectElement>) => onRoleChange(u.id, e.target.value)}
                                                     className="bg-[#f4f4f4] border border-[#e0e0e0] text-xs font-semibold text-[#525252] py-1 px-2 focus:outline-none focus:border-arclogi-primary"
                                                 >
-                                                    {ROLE_OPTIONS.filter(r => r.value !== 'super_admin').map(r => (
+                                                    {ROLE_OPTIONS.map(r => (
                                                         <option key={r.value} value={r.value}>{r.value}</option>
                                                     ))}
                                                 </select>
                                             )}
                                         </td>
                                         <td className="px-4 py-3">
-                                            <button onClick={() => onToggle(u.id)} className="inline-flex items-center gap-2 group/btn">
+                                            <button
+                                                onClick={() => onToggle(u.id)}
+                                                disabled={isLocked}
+                                                className={clsx(
+                                                    "inline-flex items-center gap-2 group/btn",
+                                                    isLocked && "cursor-not-allowed opacity-70"
+                                                )}
+                                                title={isLocked ? 'Default super admin cannot be deactivated' : undefined}
+                                            >
                                                 <span className={clsx("h-2 w-2", u.is_active ? 'bg-[#24a148]' : 'bg-[#c6c6c6]')} />
                                                 <span className="carbon-label group-hover/btn:text-arclogi-primary">{u.is_active ? 'Active' : 'Inactive'}</span>
                                             </button>
@@ -900,14 +1063,14 @@ const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick
                                         <td className="px-4 py-3">
                                             <button
                                                 onClick={() => onDelete(u.id)}
-                                                disabled={isSuperAdmin}
+                                                disabled={isLocked}
                                                 className={clsx(
                                                     "p-1.5 transition-colors",
-                                                    isSuperAdmin
+                                                    isLocked
                                                         ? "text-[#c6c6c6] cursor-not-allowed"
                                                         : "text-[#6f6f6f] hover:text-[#a2191f] hover:bg-[#fff1f1]"
                                                 )}
-                                                title={isSuperAdmin ? 'Super admin cannot be deleted' : 'Delete identity'}
+                                                title={isLocked ? 'Default super admin cannot be deleted' : 'Delete identity'}
                                             >
                                                 <Trash2 className="h-4 w-4" />
                                             </button>
