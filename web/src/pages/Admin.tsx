@@ -1426,27 +1426,44 @@ const SecurityControls = ({ settings, onToggle, logs }: { settings: SystemSettin
                 <div className="carbon-label text-[#78a9ff] mb-1">Security protocols</div>
                 <h3 className="carbon-heading text-base text-white mb-5">Governance toggles</h3>
                 <div className="space-y-px bg-[#393939] border border-[#393939]">
-                    {protocols.map((p) => (
-                        <div key={p.key} className="bg-[#262626] flex items-center justify-between gap-3 p-3">
-                            <div>
-                                <div className="text-sm font-semibold text-white">{p.label}</div>
-                                <div className="text-[11px] text-[#8d8d8d]">{p.desc}</div>
+                    {protocols.map((p) => {
+                        const on = !!settings?.[p.key];
+                        return (
+                            <div key={p.key} className="bg-[#262626] flex items-center justify-between gap-3 p-3">
+                                <div className="min-w-0">
+                                    <div className="text-sm font-semibold text-white">{p.label}</div>
+                                    <div className="text-[11px] text-[#8d8d8d] truncate">{p.desc}</div>
+                                </div>
+                                <button
+                                    onClick={() => onToggle(p.key)}
+                                    aria-pressed={on}
+                                    role="switch"
+                                    className={clsx(
+                                        "inline-flex items-center gap-2 flex-shrink-0 group focus:outline-none"
+                                    )}
+                                >
+                                    <span className="font-mono text-[10px] uppercase tracking-widest text-[#8d8d8d] group-hover:text-white transition-colors">
+                                        {on ? 'On' : 'Off'}
+                                    </span>
+                                    <span
+                                        className={clsx(
+                                            "relative h-6 w-11 border transition-colors",
+                                            on
+                                                ? "bg-arclogi-primary border-arclogi-primary"
+                                                : "bg-[#393939] border-[#525252] group-hover:border-[#8d8d8d]"
+                                        )}
+                                    >
+                                        <motion.span
+                                            initial={false}
+                                            animate={{ x: on ? 22 : 2 }}
+                                            transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                                            className="absolute top-1/2 -translate-y-1/2 h-4 w-4 bg-white shadow-sm"
+                                        />
+                                    </span>
+                                </button>
                             </div>
-                            <button
-                                onClick={() => onToggle(p.key)}
-                                aria-pressed={!!settings?.[p.key]}
-                                className={clsx(
-                                    "relative w-10 h-5 transition-colors flex-shrink-0",
-                                    settings?.[p.key] ? "bg-arclogi-primary" : "bg-[#393939]"
-                                )}
-                            >
-                                <motion.span
-                                    animate={{ x: settings?.[p.key] ? 22 : 2 }}
-                                    className="absolute top-0.5 w-3.5 h-3.5 bg-white"
-                                />
-                            </button>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
             </div>
 
@@ -1567,24 +1584,34 @@ const SystemSettingsView = ({ settings, onToggle }: { settings: SystemSettings |
                                 <p className="text-sm font-semibold text-[#161616] capitalize">{k.replace(/_/g, ' ')}</p>
                                 <p className="text-[11px] text-[#6f6f6f]">{SETTING_DESCRIPTIONS[k] || 'Toggle state for module governance'}</p>
                             </div>
-                            <div className="flex items-center gap-3 flex-shrink-0">
-                                <span className={clsx("carbon-label tabular-nums", v ? "text-arclogi-primary" : "text-[#8d8d8d]")}>
+                            <button
+                                onClick={() => onToggle(k)}
+                                aria-pressed={!!v}
+                                role="switch"
+                                className="inline-flex items-center gap-2 flex-shrink-0 group focus:outline-none"
+                            >
+                                <span className={clsx(
+                                    "carbon-label tabular-nums transition-colors",
+                                    v ? "text-arclogi-primary" : "text-[#8d8d8d] group-hover:text-[#525252]"
+                                )}>
                                     {v ? 'On' : 'Off'}
                                 </span>
-                                <button
-                                    onClick={() => onToggle(k)}
-                                    aria-pressed={!!v}
+                                <span
                                     className={clsx(
-                                        "relative w-10 h-5 transition-colors",
-                                        v ? "bg-arclogi-primary" : "bg-[#c6c6c6]"
+                                        "relative h-6 w-11 border transition-colors",
+                                        v
+                                            ? "bg-arclogi-primary border-arclogi-primary"
+                                            : "bg-[#c6c6c6] border-[#a8a8a8] group-hover:border-[#525252]"
                                     )}
                                 >
                                     <motion.span
+                                        initial={false}
                                         animate={{ x: v ? 22 : 2 }}
-                                        className="absolute top-0.5 w-3.5 h-3.5 bg-white"
+                                        transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                                        className="absolute top-1/2 -translate-y-1/2 h-4 w-4 bg-white shadow-sm"
                                     />
-                                </button>
-                            </div>
+                                </span>
+                            </button>
                         </li>
                     ))}
                 </ul>
