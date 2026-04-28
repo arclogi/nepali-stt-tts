@@ -1650,108 +1650,242 @@ const getReadableActivity = (service: string, _method: string, path: string) => 
     return `Requested ${service.toUpperCase()}`;
 };
 
+const ServiceSplitCard = ({ icon: Icon, label, registered, anonymous, accent }: {
+    icon: LucideIcon;
+    label: string;
+    registered: number;
+    anonymous: number;
+    accent: 'asr' | 'tts';
+}) => {
+    const total = registered + anonymous;
+    const regPct = total > 0 ? (registered / total) * 100 : 0;
+    const anonPct = total > 0 ? (anonymous / total) * 100 : 0;
+    const isAsr = accent === 'asr';
+    return (
+        <div className="bg-white p-5 lg:p-6 flex flex-col">
+            <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-3">
+                    <span className={clsx(
+                        "flex h-9 w-9 items-center justify-center",
+                        isAsr ? "bg-[#edf5ff] text-arclogi-primary" : "bg-[#161616] text-white"
+                    )}>
+                        <Icon className="h-4 w-4" />
+                    </span>
+                    <div>
+                        <div className={clsx(
+                            "carbon-label",
+                            isAsr ? "text-arclogi-primary" : "text-[#161616]"
+                        )}>
+                            {label}
+                        </div>
+                        <div className="text-[11px] text-[#6f6f6f] mt-0.5">Live in window</div>
+                    </div>
+                </div>
+                <div className="font-mono text-3xl tabular-nums text-[#161616]">{total}</div>
+            </div>
+
+            {/* Stacked usage bar */}
+            <div className="flex h-2 w-full bg-[#f4f4f4] overflow-hidden">
+                {total > 0 ? (
+                    <>
+                        <div
+                            className={clsx("h-full transition-all", isAsr ? "bg-arclogi-primary" : "bg-[#161616]")}
+                            style={{ width: `${regPct}%` }}
+                        />
+                        <div className="h-full bg-[#c6c6c6] transition-all" style={{ width: `${anonPct}%` }} />
+                    </>
+                ) : (
+                    <div className="h-full w-full" />
+                )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-px bg-[#e0e0e0] border border-[#e0e0e0] mt-4">
+                <div className="bg-white p-3">
+                    <div className="flex items-center gap-1.5 mb-1">
+                        <span className={clsx("h-2 w-2", isAsr ? "bg-arclogi-primary" : "bg-[#161616]")} />
+                        <span className="carbon-label">Registered</span>
+                    </div>
+                    <div className="font-mono text-xl tabular-nums text-[#161616]">{registered}</div>
+                    <div className="text-[10px] text-[#6f6f6f] mt-0.5 tabular-nums">{regPct.toFixed(0)}% of session</div>
+                </div>
+                <div className="bg-white p-3">
+                    <div className="flex items-center gap-1.5 mb-1">
+                        <span className="h-2 w-2 bg-[#c6c6c6]" />
+                        <span className="carbon-label">Anonymous</span>
+                    </div>
+                    <div className="font-mono text-xl tabular-nums text-[#161616]">{anonymous}</div>
+                    <div className="text-[10px] text-[#6f6f6f] mt-0.5 tabular-nums">{anonPct.toFixed(0)}% of session</div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
 const UserTrackingView = ({ data }: { data: UserTrackingData | null }) => {
     const totalActive = data?.total_active || 0;
-    const asrTotal = (data?.asr_anonymous || 0) + (data?.asr_registered || 0);
-    const ttsTotal = (data?.tts_anonymous || 0) + (data?.tts_registered || 0);
+    const asrReg = data?.asr_registered || 0;
+    const asrAnon = data?.asr_anonymous || 0;
+    const ttsReg = data?.tts_registered || 0;
+    const ttsAnon = data?.tts_anonymous || 0;
+    const asrTotal = asrReg + asrAnon;
+    const ttsTotal = ttsReg + ttsAnon;
+    const windowH = data?.window_hours ?? 1;
 
     return (
-        <div className="grid gap-3 lg:grid-cols-12">
-            {/* Top stat strip */}
-            <div className="lg:col-span-12 grid grid-cols-2 md:grid-cols-4 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
-                <div className="bg-[#161616] text-white p-4">
-                    <div className="carbon-label text-[#78a9ff]">Active · {data?.window_hours ?? 1} h</div>
-                    <div className="font-mono text-2xl tabular-nums mt-1">{totalActive}</div>
-                </div>
-                <div className="bg-white p-4">
-                    <div className="carbon-label">ASR users</div>
-                    <div className="font-mono text-2xl tabular-nums text-[#161616] mt-1">{asrTotal}</div>
-                    <div className="text-[10px] text-[#6f6f6f] mt-1">{data?.asr_registered || 0} reg · {data?.asr_anonymous || 0} anon</div>
-                </div>
-                <div className="bg-white p-4">
-                    <div className="carbon-label">TTS users</div>
-                    <div className="font-mono text-2xl tabular-nums text-[#161616] mt-1">{ttsTotal}</div>
-                    <div className="text-[10px] text-[#6f6f6f] mt-1">{data?.tts_registered || 0} reg · {data?.tts_anonymous || 0} anon</div>
-                </div>
-                <div className="bg-white p-4">
-                    <div className="carbon-label">Window</div>
-                    <div className="font-mono text-xl tabular-nums text-[#161616] mt-1 inline-flex items-center gap-2">
-                        <Clock className="h-4 w-4" />Last {data?.window_hours ?? 1} h
+        <div className="space-y-px">
+            {/* Hero + KPI strip */}
+            <div className="border border-[#e0e0e0] bg-white">
+                <div className="flex flex-wrap items-stretch">
+                    <div className="flex items-center gap-3 px-5 py-4 border-r border-[#e0e0e0] bg-[#161616] text-white flex-1 min-w-[280px]">
+                        <span className="flex h-9 w-9 items-center justify-center bg-arclogi-primary">
+                            <Eye className="h-5 w-5 text-white" />
+                        </span>
+                        <div>
+                            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-[#78a9ff]">
+                                Live observability
+                            </div>
+                            <div className="text-base font-semibold tracking-normal text-white">
+                                User tracking · last {windowH} h
+                            </div>
+                        </div>
+                        <div className="ml-auto flex items-center gap-2">
+                            <span className="h-2 w-2 bg-[#24a148] animate-pulse" />
+                            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-[#c6c6c6]">
+                                Streaming
+                            </span>
+                        </div>
+                    </div>
+                    <div className="flex flex-1 divide-x divide-[#e0e0e0] min-w-0 overflow-x-auto no-scrollbar">
+                        <div className="px-5 py-4 min-w-[140px]">
+                            <div className="carbon-label">Total active</div>
+                            <div className="font-mono text-2xl tabular-nums text-[#161616] mt-0.5">{totalActive}</div>
+                        </div>
+                        <div className="px-5 py-4 min-w-[140px]">
+                            <div className="carbon-label text-arclogi-primary">ASR users</div>
+                            <div className="font-mono text-2xl tabular-nums text-[#161616] mt-0.5">{asrTotal}</div>
+                        </div>
+                        <div className="px-5 py-4 min-w-[140px]">
+                            <div className="carbon-label">TTS users</div>
+                            <div className="font-mono text-2xl tabular-nums text-[#161616] mt-0.5">{ttsTotal}</div>
+                        </div>
+                        <div className="px-5 py-4 min-w-[140px]">
+                            <div className="carbon-label">Window</div>
+                            <div className="font-mono text-xl tabular-nums text-[#161616] mt-0.5 inline-flex items-center gap-2">
+                                <Clock className="h-4 w-4" />{windowH} h
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            {/* All-time totals (4) + Recent activity (8) */}
-            {data?.total_stats && (
-                <div className="lg:col-span-4 carbon-card flex flex-col">
-                    <div className="px-4 py-3 border-b border-[#e0e0e0] inline-flex items-center gap-2">
-                        <Database className="h-4 w-4 text-arclogi-primary" />
-                        <span className="carbon-label">All-time totals</span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-px bg-[#e0e0e0] border-t border-[#e0e0e0]">
-                        {[
-                            { l: 'ASR · reg', v: data.total_stats.asr_registered_total },
-                            { l: 'ASR · anon', v: data.total_stats.asr_anonymous_total },
-                            { l: 'TTS · reg', v: data.total_stats.tts_registered_total },
-                            { l: 'TTS · anon', v: data.total_stats.tts_anonymous_total },
-                        ].map(s => (
-                            <div key={s.l} className="bg-white p-3">
-                                <div className="carbon-label">{s.l}</div>
-                                <div className="font-mono text-lg tabular-nums text-[#161616] mt-1">{s.v}</div>
-                            </div>
-                        ))}
-                    </div>
+            {/* Service split + All-time + Recent activity */}
+            <div className="pt-6 grid gap-3 lg:grid-cols-12">
+                {/* Service split panels (full width) */}
+                <div className="lg:col-span-12 grid gap-px bg-[#e0e0e0] border border-[#e0e0e0] md:grid-cols-2">
+                    <ServiceSplitCard icon={Mic} label="ASR · Speech-to-text" registered={asrReg} anonymous={asrAnon} accent="asr" />
+                    <ServiceSplitCard icon={Volume2} label="TTS · Text-to-speech" registered={ttsReg} anonymous={ttsAnon} accent="tts" />
                 </div>
-            )}
 
-            <div className={clsx(
-                "carbon-card flex flex-col h-[calc(100vh-380px)] min-h-[280px] max-h-[480px]",
-                data?.total_stats ? "lg:col-span-8" : "lg:col-span-12"
-            )}>
-                <div className="px-4 py-3 border-b border-[#e0e0e0] flex items-center justify-between">
-                    <div className="inline-flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-arclogi-primary" />
-                        <span className="carbon-label">Recent activity</span>
-                    </div>
-                    <div className="inline-flex items-center gap-2 carbon-label">
-                        <span className="h-2 w-2 bg-[#24a148] animate-pulse" />Live
-                    </div>
-                </div>
-                <div className="flex-1 overflow-y-auto custom-scrollbar">
-                    {(data?.recent_activity || []).length === 0 ? (
-                        <div className="h-full flex flex-col items-center justify-center py-12 text-[#8d8d8d]">
-                            <Eye className="h-8 w-8 mb-3 opacity-30" />
-                            <span className="carbon-label">No recent activity</span>
+                {/* All-time totals */}
+                {data?.total_stats && (
+                    <div className="lg:col-span-4 border border-[#e0e0e0] bg-white flex flex-col">
+                        <div className="px-4 py-3 border-b border-[#e0e0e0] flex items-center justify-between">
+                            <div className="inline-flex items-center gap-2">
+                                <Database className="h-4 w-4 text-arclogi-primary" />
+                                <span className="carbon-label">All-time totals</span>
+                            </div>
+                            <span className="font-mono text-[10px] uppercase tracking-widest text-[#8d8d8d]">Cumulative</span>
                         </div>
-                    ) : (
-                        <ul className="divide-y divide-[#e0e0e0]">
-                            {(data?.recent_activity || []).map((activity, i) => (
-                                <li key={i} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[#f4f4f4]">
-                                    <div className="flex items-center gap-3 min-w-0">
-                                        <div className={clsx(
-                                            "flex h-7 w-7 items-center justify-center flex-shrink-0",
-                                            activity.service === 'asr' ? "bg-[#edf5ff] text-arclogi-primary" : "bg-[#161616] text-white"
-                                        )}>
-                                            {activity.service === 'asr' ? <Mic className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-                                        </div>
-                                        <div className="min-w-0">
-                                            <div className="flex items-center gap-2 min-w-0">
-                                                <p className="text-sm font-semibold text-[#161616] truncate">{activity.user_email}</p>
-                                                <span className={clsx(
-                                                    "px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.2em] flex-shrink-0",
-                                                    activity.is_anonymous ? "bg-[#e0e0e0] text-[#6f6f6f]" : "bg-[#defbe6] text-[#0e6027]"
-                                                )}>
-                                                    {activity.is_anonymous ? "Anon" : "Reg"}
-                                                </span>
-                                            </div>
-                                            <p className="text-[11px] text-[#525252] truncate">{getReadableActivity(activity.service, activity.method, activity.path)}</p>
-                                        </div>
+                        <div className="grid grid-cols-2 gap-px bg-[#e0e0e0] border-t border-[#e0e0e0]">
+                            {[
+                                { l: 'ASR · reg', v: data.total_stats.asr_registered_total, dot: 'bg-arclogi-primary' },
+                                { l: 'ASR · anon', v: data.total_stats.asr_anonymous_total, dot: 'bg-[#c6c6c6]' },
+                                { l: 'TTS · reg', v: data.total_stats.tts_registered_total, dot: 'bg-[#161616]' },
+                                { l: 'TTS · anon', v: data.total_stats.tts_anonymous_total, dot: 'bg-[#c6c6c6]' },
+                            ].map(s => (
+                                <div key={s.l} className="bg-white p-3">
+                                    <div className="flex items-center gap-1.5 mb-1">
+                                        <span className={clsx("h-2 w-2", s.dot)} />
+                                        <span className="carbon-label">{s.l}</span>
                                     </div>
-                                    <span className="text-[10px] font-mono text-[#8d8d8d] tabular-nums flex-shrink-0">{activity.timestamp}</span>
-                                </li>
+                                    <div className="font-mono text-lg tabular-nums text-[#161616]">{s.v}</div>
+                                </div>
                             ))}
-                        </ul>
-                    )}
+                        </div>
+                        <div className="border-t border-[#e0e0e0] px-4 py-3 mt-auto bg-[#fafafa]">
+                            <span className="font-mono text-[10px] uppercase tracking-widest text-[#8d8d8d]">
+                                Counters since pipeline boot
+                            </span>
+                        </div>
+                    </div>
+                )}
+
+                {/* Recent activity */}
+                <div className={clsx(
+                    "border border-[#e0e0e0] bg-white flex flex-col h-[calc(100vh-460px)] min-h-[320px] max-h-[560px]",
+                    data?.total_stats ? "lg:col-span-8" : "lg:col-span-12"
+                )}>
+                    <div className="px-4 py-3 border-b border-[#e0e0e0] flex items-center justify-between">
+                        <div className="inline-flex items-center gap-2">
+                            <Clock className="h-4 w-4 text-arclogi-primary" />
+                            <span className="carbon-label">Recent activity</span>
+                            <span className="font-mono text-[10px] text-[#8d8d8d] tabular-nums">
+                                · {(data?.recent_activity || []).length}
+                            </span>
+                        </div>
+                        <div className="inline-flex items-center gap-2 carbon-label">
+                            <span className="h-2 w-2 bg-[#24a148] animate-pulse" />Live
+                        </div>
+                    </div>
+                    <div className="flex-1 overflow-y-auto custom-scrollbar">
+                        {(data?.recent_activity || []).length === 0 ? (
+                            <div className="h-full flex flex-col items-center justify-center py-12 text-[#8d8d8d]">
+                                <Eye className="h-8 w-8 mb-3 opacity-30" />
+                                <span className="carbon-label">No recent activity</span>
+                            </div>
+                        ) : (
+                            <ul>
+                                {(data?.recent_activity || []).map((activity, i) => (
+                                    <li
+                                        key={i}
+                                        className={clsx(
+                                            "relative flex items-center justify-between gap-3 px-4 py-3 hover:bg-[#f4f4f4] transition-colors border-l-2",
+                                            activity.service === 'asr' ? "border-arclogi-primary/40" : "border-[#161616]/40",
+                                            i !== 0 && "border-t border-t-[#e0e0e0]"
+                                        )}
+                                    >
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <div className={clsx(
+                                                "flex h-7 w-7 items-center justify-center flex-shrink-0",
+                                                activity.service === 'asr' ? "bg-[#edf5ff] text-arclogi-primary" : "bg-[#161616] text-white"
+                                            )}>
+                                                {activity.service === 'asr' ? <Mic className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                                            </div>
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-2 min-w-0">
+                                                    <p className="text-sm font-semibold text-[#161616] truncate">{activity.user_email}</p>
+                                                    <span className={clsx(
+                                                        "px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.2em] flex-shrink-0 border",
+                                                        activity.is_anonymous
+                                                            ? "border-[#c6c6c6] bg-[#f4f4f4] text-[#525252]"
+                                                            : "border-[#24a148] bg-[#defbe6] text-[#0e6027]"
+                                                    )}>
+                                                        {activity.is_anonymous ? "Anon" : "Reg"}
+                                                    </span>
+                                                </div>
+                                                <p className="text-[11px] text-[#525252] truncate font-mono">
+                                                    {getReadableActivity(activity.service, activity.method, activity.path)}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <span className="font-mono text-[10px] uppercase tracking-widest text-[#8d8d8d] tabular-nums flex-shrink-0">
+                                            {activity.timestamp}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
                 </div>
             </div>
         </div>
