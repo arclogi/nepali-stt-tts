@@ -204,8 +204,9 @@ const Profile = () => {
 
     if (isLoading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-[#f4f4f4]">
-                <Loader2 className="h-8 w-8 text-arclogi-primary animate-spin" />
+            <div className="min-h-screen flex items-center justify-center bg-[#161616] relative overflow-hidden">
+                <NeuralGrid />
+                <Loader2 className="h-8 w-8 text-arclogi-primary animate-spin relative z-10" />
             </div>
         );
     }
@@ -219,14 +220,56 @@ const Profile = () => {
 
                 <div className="carbon-container relative z-10 py-6 md:py-10">
 
-                    {/* Page header */}
-                    <header className="mb-8 border-b border-[#e0e0e0] pb-6">
-                        <div className="carbon-label mb-3 text-arclogi-primary">Account</div>
-                        <h1 className="carbon-display text-4xl md:text-5xl">
-                            {user?.full_name || user?.email?.split('@')[0] || 'Profile'}
-                        </h1>
-                        <p className="carbon-body carbon-readable mt-3">
-                            Manage your identity, security protocols, and the neural archive of your transcription and synthesis activity.
+                    {/* ─── Identity banner ─── */}
+                    <header className="mb-4 border border-[#e0e0e0] bg-white">
+                        <div className="flex flex-wrap items-center gap-6 p-6 md:p-8 border-b border-[#e0e0e0]">
+                            {/* Avatar */}
+                            <div className="relative flex h-20 w-20 items-center justify-center bg-[#edf5ff] border border-arclogi-primary/30 overflow-hidden flex-shrink-0">
+                                {user?.profile_picture ? (
+                                    <img src={user.profile_picture} alt="Profile" className="h-full w-full object-cover" />
+                                ) : (
+                                    <User className="h-8 w-8 text-arclogi-primary" />
+                                )}
+                                <label htmlFor="avatar-upload" className="absolute inset-x-0 bottom-0 flex items-center justify-center bg-[#161616]/80 text-white text-[9px] font-semibold uppercase tracking-[0.2em] py-0.5 cursor-pointer opacity-0 hover:opacity-100 transition-opacity">
+                                    <Camera className="h-3 w-3 mr-1" /> Edit
+                                    <input id="avatar-upload" type="file" className="hidden" accept="image/*" onChange={handlePictureUpload} />
+                                </label>
+                            </div>
+
+                            {/* Name / role / email */}
+                            <div className="flex-1 min-w-0">
+                                <div className="carbon-label text-arclogi-primary mb-2">Account</div>
+                                <h1 className="text-3xl md:text-4xl font-semibold text-[#161616] truncate">
+                                    {user?.full_name || user?.email?.split('@')[0] || 'Profile'}
+                                </h1>
+                                <div className="mt-2 flex flex-wrap items-center gap-3">
+                                    <span className="carbon-tag capitalize">{user?.role.replace('_', ' ')}</span>
+                                    <span className="flex items-center gap-1.5 text-sm text-[#525252] font-medium">
+                                        <Mail className="h-3.5 w-3.5 flex-shrink-0" />{user?.email}
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* Stats strip */}
+                            <div className="flex gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                                <div className="bg-white px-6 py-4 text-center">
+                                    <div className="font-mono text-2xl font-normal text-[#161616]">{history.filter(h => h.service === 'asr').length}</div>
+                                    <div className="carbon-label mt-1">ASR</div>
+                                </div>
+                                <div className="bg-white px-6 py-4 text-center">
+                                    <div className="font-mono text-2xl font-normal text-[#161616]">{history.filter(h => h.service === 'tts').length}</div>
+                                    <div className="carbon-label mt-1">TTS</div>
+                                </div>
+                                <div className="bg-white px-6 py-4 text-center">
+                                    <div className={clsx("font-mono text-2xl font-normal", user?.is_2fa_enabled ? "text-[#24a148]" : "text-[#a26500]")}>
+                                        {user?.is_2fa_enabled ? "On" : "Off"}
+                                    </div>
+                                    <div className="carbon-label mt-1">2FA</div>
+                                </div>
+                            </div>
+                        </div>
+                        <p className="px-6 md:px-8 py-3 text-sm text-[#525252]">
+                            Manage your identity, security protocols, and neural archive of transcription and synthesis activity.
                         </p>
                     </header>
 
@@ -238,7 +281,7 @@ const Profile = () => {
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: -8 }}
                                 className={clsx(
-                                    "mb-5 flex items-center gap-3 border px-4 py-3 text-sm font-semibold",
+                                    "mb-4 flex items-center gap-3 border px-4 py-3 text-sm font-semibold",
                                     error
                                         ? "border-[#da1e28] bg-[#fff1f1] text-[#a2191f]"
                                         : "border-[#24a148] bg-[#defbe6] text-[#0e6027]"
@@ -250,307 +293,228 @@ const Profile = () => {
                         )}
                     </AnimatePresence>
 
-                    <div className="grid gap-px lg:grid-cols-12 lg:items-start bg-[#e0e0e0] border border-[#e0e0e0]">
+                    {/* ─── Identity metadata + Security vault ─── */}
+                    <div className="mb-4 grid lg:grid-cols-2 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
 
-                        {/* LEFT — sticky identity card */}
-                        <aside className="lg:col-span-4 lg:sticky lg:top-24 bg-white">
-                            <div className="p-6 md:p-8">
-                                <div className="flex items-start gap-4">
-                                    <div className="relative flex h-16 w-16 items-center justify-center bg-[#edf5ff] border border-arclogi-primary/30 overflow-hidden flex-shrink-0">
-                                        {user?.profile_picture ? (
-                                            <img src={user.profile_picture} alt="Profile" className="h-full w-full object-cover" />
-                                        ) : (
-                                            <User className="h-7 w-7 text-arclogi-primary" />
-                                        )}
-                                        <label htmlFor="avatar-upload" className="absolute inset-x-0 bottom-0 flex items-center justify-center bg-[#161616]/80 text-white text-[9px] font-semibold uppercase tracking-[0.2em] py-0.5 cursor-pointer opacity-0 hover:opacity-100 transition-opacity">
-                                            <Camera className="h-3 w-3 mr-1" />
-                                            Edit
-                                            <input id="avatar-upload" type="file" className="hidden" accept="image/*" onChange={handlePictureUpload} />
-                                        </label>
-                                    </div>
-                                    <div className="min-w-0 flex-1">
-                                        <h2 className="text-lg font-semibold text-[#161616] truncate">{user?.full_name || "Unnamed identity"}</h2>
-                                        <span className="inline-flex items-center carbon-tag mt-1 capitalize">
-                                            {user?.role.replace('_', ' ')}
+                        {/* Identity metadata */}
+                        <section className="bg-white p-6 md:p-8">
+                            <div className="mb-5">
+                                <div className="carbon-label text-arclogi-primary mb-1">Identity metadata</div>
+                                <h2 className="carbon-heading text-xl">Display name and bio</h2>
+                                <p className="text-sm text-[#525252] mt-1">Public-facing fields shown on shared workspace artefacts.</p>
+                            </div>
+                            <div className="space-y-5">
+                                <div>
+                                    <label htmlFor="profile-name" className="carbon-label mb-2 block">Full name</label>
+                                    <input
+                                        id="profile-name"
+                                        type="text"
+                                        value={fullName}
+                                        onChange={(e) => setFullName(e.target.value)}
+                                        className="carbon-input"
+                                        placeholder="e.g. Kritish Dhital"
+                                    />
+                                </div>
+                                <div>
+                                    <label htmlFor="profile-bio" className="carbon-label mb-2 block">Bio</label>
+                                    <textarea
+                                        id="profile-bio"
+                                        value={bio}
+                                        onChange={(e) => setBio(e.target.value)}
+                                        rows={5}
+                                        className="carbon-input carbon-textarea"
+                                        placeholder="Short description shown on shared workspace artefacts."
+                                    />
+                                </div>
+                                <div className="flex items-center justify-end">
+                                    <MagneticButton
+                                        onClick={handleUpdateProfile}
+                                        disabled={isUpdating}
+                                        className="carbon-button min-w-[180px] justify-between disabled:opacity-60 disabled:cursor-not-allowed"
+                                    >
+                                        <span className="flex items-center gap-2">
+                                            {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+                                            {isUpdating ? "Saving" : "Save profile"}
                                         </span>
-                                    </div>
-                                </div>
-
-                                <dl className="mt-6 space-y-3 text-sm">
-                                    <div className="flex items-start gap-3">
-                                        <Mail className="h-3.5 w-3.5 text-[#6f6f6f] mt-1 flex-shrink-0" />
-                                        <div className="min-w-0">
-                                            <div className="carbon-label">Email</div>
-                                            <div className="font-medium text-[#161616] truncate">{user?.email}</div>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-start gap-3">
-                                        <Fingerprint className="h-3.5 w-3.5 text-[#6f6f6f] mt-1 flex-shrink-0" />
-                                        <div className="min-w-0">
-                                            <div className="carbon-label">Clearance</div>
-                                            <div className="font-medium text-[#161616] capitalize">{user?.role.replace('_', ' ')}</div>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-start gap-3">
-                                        {user?.is_2fa_enabled ? (
-                                            <ShieldCheck className="h-3.5 w-3.5 text-[#24a148] mt-1 flex-shrink-0" />
-                                        ) : (
-                                            <ShieldAlert className="h-3.5 w-3.5 text-[#f1c21b] mt-1 flex-shrink-0" />
-                                        )}
-                                        <div className="min-w-0">
-                                            <div className="carbon-label">2FA</div>
-                                            <div className={clsx(
-                                                "font-medium",
-                                                user?.is_2fa_enabled ? "text-[#0e6027]" : "text-[#a26500]"
-                                            )}>
-                                                {user?.is_2fa_enabled ? "Enabled" : "Not configured"}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </dl>
-                            </div>
-
-                            <div className="border-t border-[#e0e0e0] p-6 md:p-8">
-                                <div className="carbon-label mb-3">At a glance</div>
-                                <div className="grid grid-cols-2 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
-                                    <div className="bg-white p-3">
-                                        <div className="font-mono text-2xl font-normal text-[#161616]">{history.filter(h => h.service === 'asr').length}</div>
-                                        <div className="carbon-label mt-1">ASR records</div>
-                                    </div>
-                                    <div className="bg-white p-3">
-                                        <div className="font-mono text-2xl font-normal text-[#161616]">{history.filter(h => h.service === 'tts').length}</div>
-                                        <div className="carbon-label mt-1">TTS records</div>
-                                    </div>
+                                    </MagneticButton>
                                 </div>
                             </div>
-                        </aside>
+                        </section>
 
-                        {/* RIGHT — sectional content */}
-                        <div className="lg:col-span-8 bg-white">
-
-                            {/* Identity metadata */}
-                            <section className="p-6 md:p-8 border-b border-[#e0e0e0]">
-                                <div className="mb-5">
-                                    <div className="carbon-label text-arclogi-primary mb-1">Identity metadata</div>
-                                    <h2 className="carbon-heading text-xl">Display name and bio</h2>
-                                    <p className="text-sm text-[#525252] mt-1">Public-facing fields shown on shared workspace artefacts.</p>
+                        {/* Security vault */}
+                        <section className="bg-white p-6 md:p-8">
+                            <div className="flex items-start justify-between gap-4 mb-5 flex-wrap">
+                                <div>
+                                    <div className="carbon-label text-arclogi-primary mb-1 inline-flex items-center gap-2">
+                                        <Smartphone className="h-3 w-3" /> Security vault
+                                    </div>
+                                    <h2 className="carbon-heading text-xl">Two-factor authentication</h2>
+                                    <p className="text-sm text-[#525252] mt-1">Protect login with a TOTP authenticator app (Google Authenticator, Authy, 1Password).</p>
                                 </div>
+                                {!user?.is_2fa_enabled && !setupData && (
+                                    <MagneticButton
+                                        onClick={initiate2faSetup}
+                                        disabled={is2faLoading}
+                                        className="carbon-button min-w-[160px] justify-between disabled:opacity-60"
+                                    >
+                                        <span className="flex items-center gap-2">
+                                            {is2faLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+                                            Enable 2FA
+                                        </span>
+                                    </MagneticButton>
+                                )}
+                                {user?.is_2fa_enabled && (
+                                    <button
+                                        onClick={disable2fa}
+                                        disabled={is2faLoading}
+                                        className="inline-flex items-center gap-2 border border-[#da1e28] bg-white px-4 py-2.5 text-sm font-semibold text-[#a2191f] hover:bg-[#fff1f1] transition-colors disabled:opacity-60"
+                                    >
+                                        {is2faLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldAlert className="h-4 w-4" />}
+                                        Disable 2FA
+                                    </button>
+                                )}
+                            </div>
 
-                                <div className="space-y-5">
-                                    <div>
-                                        <label htmlFor="profile-name" className="carbon-label mb-2 block">Full name</label>
-                                        <input
-                                            id="profile-name"
-                                            type="text"
-                                            value={fullName}
-                                            onChange={(e) => setFullName(e.target.value)}
-                                            className="carbon-input"
-                                            placeholder="e.g. Kritish Dhital"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label htmlFor="profile-bio" className="carbon-label mb-2 block">Bio</label>
-                                        <textarea
-                                            id="profile-bio"
-                                            value={bio}
-                                            onChange={(e) => setBio(e.target.value)}
-                                            rows={4}
-                                            className="carbon-input carbon-textarea"
-                                            placeholder="Short description shown on shared workspace artefacts."
-                                        />
-                                    </div>
-                                    <div className="flex items-center justify-end gap-3">
-                                        <MagneticButton
-                                            onClick={handleUpdateProfile}
-                                            disabled={isUpdating}
-                                            className="carbon-button min-w-[180px] justify-between disabled:opacity-60 disabled:cursor-not-allowed"
-                                        >
-                                            <span className="flex items-center gap-2">
-                                                {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                                                {isUpdating ? "Saving" : "Save profile"}
-                                            </span>
-                                        </MagneticButton>
-                                    </div>
-                                </div>
-                            </section>
-
-                            {/* Security */}
-                            <section className="p-6 md:p-8 border-b border-[#e0e0e0]">
-                                <div className="flex items-start justify-between gap-4 mb-5 flex-wrap">
-                                    <div>
-                                        <div className="carbon-label text-arclogi-primary mb-1 inline-flex items-center gap-2">
-                                            <Smartphone className="h-3 w-3" /> Security vault
-                                        </div>
-                                        <h2 className="carbon-heading text-xl">Two-factor authentication</h2>
-                                        <p className="text-sm text-[#525252] mt-1 max-w-md">Protect login with a TOTP authenticator app (Google Authenticator, Authy, 1Password).</p>
-                                    </div>
-                                    {!user?.is_2fa_enabled && !setupData && (
-                                        <MagneticButton
-                                            onClick={initiate2faSetup}
-                                            disabled={is2faLoading}
-                                            className="carbon-button min-w-[160px] justify-between disabled:opacity-60"
-                                        >
-                                            <span className="flex items-center gap-2">
-                                                {is2faLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                                                Enable 2FA
-                                            </span>
-                                        </MagneticButton>
-                                    )}
-                                    {user?.is_2fa_enabled && (
-                                        <button
-                                            onClick={disable2fa}
-                                            disabled={is2faLoading}
-                                            className="inline-flex items-center gap-2 border border-[#da1e28] bg-white px-4 py-2.5 text-sm font-semibold text-[#a2191f] hover:bg-[#fff1f1] transition-colors disabled:opacity-60"
-                                        >
-                                            {is2faLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldAlert className="h-4 w-4" />}
-                                            Disable 2FA
-                                        </button>
-                                    )}
-                                </div>
-
-                                <AnimatePresence>
-                                    {setupData && (
-                                        <motion.div
-                                            initial={{ opacity: 0, height: 0 }}
-                                            animate={{ opacity: 1, height: 'auto' }}
-                                            exit={{ opacity: 0, height: 0 }}
-                                            className="overflow-hidden"
-                                        >
-                                            <div className="grid md:grid-cols-2 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
-                                                <div className="bg-white p-6">
-                                                    <div className="carbon-label text-arclogi-primary mb-3">Step 1 · Scan</div>
-                                                    <div className="bg-white border border-[#e0e0e0] inline-block p-3">
-                                                        <img src={setupData.qr_code} alt="QR Code" className="w-44 h-44" />
-                                                    </div>
-                                                    <p className="text-sm text-[#525252] mt-4">Open your authenticator app and scan this QR code.</p>
+                            <AnimatePresence>
+                                {setupData && (
+                                    <motion.div
+                                        initial={{ opacity: 0, height: 0 }}
+                                        animate={{ opacity: 1, height: 'auto' }}
+                                        exit={{ opacity: 0, height: 0 }}
+                                        className="overflow-hidden"
+                                    >
+                                        <div className="grid sm:grid-cols-2 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                                            <div className="bg-white p-5">
+                                                <div className="carbon-label text-arclogi-primary mb-3">Step 1 · Scan</div>
+                                                <div className="bg-white border border-[#e0e0e0] inline-block p-3">
+                                                    <img src={setupData.qr_code} alt="QR Code" className="w-36 h-36" />
                                                 </div>
-                                                <div className="bg-white p-6 space-y-5">
-                                                    <div>
-                                                        <div className="flex items-center justify-between mb-2">
-                                                            <div className="carbon-label">Manual entry key</div>
-                                                            <button
-                                                                onClick={() => {
-                                                                    navigator.clipboard.writeText(setupData.manual_secret);
-                                                                    setSuccess("Neural key copied to clipboard.");
-                                                                    setTimeout(() => setSuccess(null), 3000);
-                                                                }}
-                                                                className="text-xs font-semibold text-arclogi-primary hover:underline"
-                                                            >
-                                                                Copy
-                                                            </button>
-                                                        </div>
-                                                        <div className="bg-[#f4f4f4] border border-[#e0e0e0] p-3 font-mono text-sm font-semibold text-[#161616] tracking-wider break-all">
-                                                            {setupData.manual_secret}
-                                                        </div>
-                                                    </div>
-                                                    <div>
-                                                        <label htmlFor="totp-verify" className="carbon-label mb-2 block">Step 2 · 6-digit verification code</label>
-                                                        <input
-                                                            id="totp-verify"
-                                                            type="text"
-                                                            value={verificationToken}
-                                                            onChange={(e) => setVerificationToken(e.target.value.replace(/\D/g, ''))}
-                                                            placeholder="000000"
-                                                            maxLength={6}
-                                                            className="carbon-input text-center font-mono text-2xl tracking-[0.4em]"
-                                                        />
-                                                    </div>
-                                                    <div className="flex gap-3 pt-1">
+                                                <p className="text-sm text-[#525252] mt-4">Open your authenticator app and scan this QR code.</p>
+                                            </div>
+                                            <div className="bg-white p-5 space-y-4">
+                                                <div>
+                                                    <div className="flex items-center justify-between mb-2">
+                                                        <div className="carbon-label">Manual entry key</div>
                                                         <button
-                                                            onClick={() => setSetup2faData(null)}
-                                                            className="flex-1 border border-[#c6c6c6] bg-white py-3 text-sm font-semibold text-[#161616] hover:bg-[#f4f4f4] transition-colors"
+                                                            onClick={() => {
+                                                                navigator.clipboard.writeText(setupData.manual_secret);
+                                                                setSuccess("Neural key copied to clipboard.");
+                                                                setTimeout(() => setSuccess(null), 3000);
+                                                            }}
+                                                            className="text-xs font-semibold text-arclogi-primary hover:underline"
                                                         >
-                                                            Cancel
+                                                            Copy
                                                         </button>
-                                                        <MagneticButton
-                                                            onClick={confirm2fa}
-                                                            disabled={verificationToken.length !== 6 || is2faLoading}
-                                                            className="carbon-button flex-[2] justify-between disabled:opacity-60"
-                                                        >
-                                                            <span className="flex items-center gap-2">
-                                                                {is2faLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                                                                Verify and enable
-                                                            </span>
-                                                        </MagneticButton>
+                                                    </div>
+                                                    <div className="bg-[#f4f4f4] border border-[#e0e0e0] p-3 font-mono text-xs font-semibold text-[#161616] tracking-wider break-all">
+                                                        {setupData.manual_secret}
                                                     </div>
                                                 </div>
-                                            </div>
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
-                            </section>
-
-                            {/* Neural Archive */}
-                            <section className="p-6 md:p-8">
-                                <div className="flex items-start justify-between gap-4 mb-5 flex-wrap">
-                                    <div>
-                                        <div className="carbon-label text-arclogi-primary mb-1 inline-flex items-center gap-2">
-                                            <Volume2 className="h-3 w-3" /> Neural archive
-                                        </div>
-                                        <h2 className="carbon-heading text-xl">Recent activity</h2>
-                                        <p className="text-sm text-[#525252] mt-1 max-w-md">Auto-saved transcriptions and synthesis inputs from this account.</p>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className="inline-flex items-center border border-[#c6c6c6] bg-white px-3 py-1.5 text-xs font-semibold text-[#525252]">
-                                            {history.length} records
-                                        </span>
-                                        <button
-                                            onClick={fetchHistory}
-                                            disabled={isHistoryLoading}
-                                            className="inline-flex items-center justify-center w-9 h-9 border border-[#c6c6c6] bg-white hover:bg-[#f4f4f4] hover:border-arclogi-primary text-[#525252] hover:text-arclogi-primary transition-colors disabled:opacity-40"
-                                            title="Refresh archive"
-                                            aria-label="Refresh Neural Archive"
-                                        >
-                                            <RefreshCw className={clsx("h-3.5 w-3.5", isHistoryLoading && "animate-spin")} />
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-px max-h-[520px] overflow-y-auto custom-scrollbar bg-[#e0e0e0] border border-[#e0e0e0]">
-                                    {history.length === 0 && !isHistoryLoading ? (
-                                        <div className="bg-white py-16 text-center">
-                                            <p className="carbon-label">Archive empty — run an ASR or TTS job to fill it.</p>
-                                        </div>
-                                    ) : (
-                                        history.map((record, idx) => (
-                                            <motion.div
-                                                initial={{ opacity: 0, y: 4 }}
-                                                animate={{ opacity: 1, y: 0 }}
-                                                transition={{ delay: Math.min(idx * 0.02, 0.4) }}
-                                                key={record.id}
-                                                className="bg-white p-4 hover:bg-[#f4f4f4] transition-colors"
-                                            >
-                                                <div className="flex items-start justify-between gap-3 mb-2">
-                                                    <div className="flex items-center gap-2">
-                                                        <div className={clsx(
-                                                            "flex h-6 w-6 items-center justify-center",
-                                                            record.service === 'asr'
-                                                                ? "bg-[#edf5ff] text-arclogi-primary"
-                                                                : "bg-[#161616] text-white"
-                                                        )}>
-                                                            {record.service === 'asr' ? <Mic className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
-                                                        </div>
-                                                        <span className={clsx(
-                                                            "carbon-label",
-                                                            record.service === 'asr' ? "text-arclogi-primary" : "text-[#161616]"
-                                                        )}>
-                                                            {record.service === 'asr' ? "ASR · Output" : "TTS · Input"}
+                                                <div>
+                                                    <label htmlFor="totp-verify" className="carbon-label mb-2 block">Step 2 · Verification code</label>
+                                                    <input
+                                                        id="totp-verify"
+                                                        type="text"
+                                                        value={verificationToken}
+                                                        onChange={(e) => setVerificationToken(e.target.value.replace(/\D/g, ''))}
+                                                        placeholder="000000"
+                                                        maxLength={6}
+                                                        className="carbon-input text-center font-mono text-2xl tracking-[0.4em]"
+                                                    />
+                                                </div>
+                                                <div className="flex gap-3">
+                                                    <button
+                                                        onClick={() => setSetup2faData(null)}
+                                                        className="flex-1 border border-[#c6c6c6] bg-white py-3 text-sm font-semibold text-[#161616] hover:bg-[#f4f4f4] transition-colors"
+                                                    >
+                                                        Cancel
+                                                    </button>
+                                                    <MagneticButton
+                                                        onClick={confirm2fa}
+                                                        disabled={verificationToken.length !== 6 || is2faLoading}
+                                                        className="carbon-button flex-[2] justify-between disabled:opacity-60"
+                                                    >
+                                                        <span className="flex items-center gap-2">
+                                                            {is2faLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+                                                            Verify and enable
                                                         </span>
+                                                    </MagneticButton>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        </section>
+                    </div>
+
+                    {/* ─── Neural Archive ─── */}
+                    <div className="border border-[#e0e0e0] bg-white">
+                        <section className="p-6 md:p-8">
+                            <div className="flex items-start justify-between gap-4 mb-5 flex-wrap">
+                                <div>
+                                    <div className="carbon-label text-arclogi-primary mb-1 inline-flex items-center gap-2">
+                                        <Volume2 className="h-3 w-3" /> Neural archive
+                                    </div>
+                                    <h2 className="carbon-heading text-xl">Recent activity</h2>
+                                    <p className="text-sm text-[#525252] mt-1">Auto-saved transcriptions and synthesis inputs from this account.</p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <span className="inline-flex items-center border border-[#c6c6c6] bg-white px-3 py-1.5 text-xs font-semibold text-[#525252]">
+                                        {history.length} records
+                                    </span>
+                                    <button
+                                        onClick={fetchHistory}
+                                        disabled={isHistoryLoading}
+                                        className="inline-flex items-center justify-center w-9 h-9 border border-[#c6c6c6] bg-white hover:bg-[#f4f4f4] hover:border-arclogi-primary text-[#525252] hover:text-arclogi-primary transition-colors disabled:opacity-40"
+                                        title="Refresh archive"
+                                        aria-label="Refresh Neural Archive"
+                                    >
+                                        <RefreshCw className={clsx("h-3.5 w-3.5", isHistoryLoading && "animate-spin")} />
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-px bg-[#e0e0e0] border border-[#e0e0e0] max-h-[560px] overflow-y-auto">
+                                {history.length === 0 && !isHistoryLoading ? (
+                                    <div className="md:col-span-2 xl:col-span-3 bg-white py-16 text-center">
+                                        <p className="carbon-label">Archive empty — run an ASR or TTS job to fill it.</p>
+                                    </div>
+                                ) : (
+                                    history.map((record, idx) => (
+                                        <motion.div
+                                            initial={{ opacity: 0, y: 4 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{ delay: Math.min(idx * 0.02, 0.4) }}
+                                            key={record.id}
+                                            className="bg-white p-4 hover:bg-[#f4f4f4] transition-colors"
+                                        >
+                                            <div className="flex items-start justify-between gap-3 mb-2">
+                                                <div className="flex items-center gap-2">
+                                                    <div className={clsx(
+                                                        "flex h-6 w-6 items-center justify-center flex-shrink-0",
+                                                        record.service === 'asr' ? "bg-[#edf5ff] text-arclogi-primary" : "bg-[#161616] text-white"
+                                                    )}>
+                                                        {record.service === 'asr' ? <Mic className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
                                                     </div>
-                                                    <span className="text-[10px] font-mono text-[#8d8d8d] tabular-nums whitespace-nowrap">
-                                                        {new Date(record.timestamp).toLocaleString()}
+                                                    <span className={clsx("carbon-label", record.service === 'asr' ? "text-arclogi-primary" : "text-[#161616]")}>
+                                                        {record.service === 'asr' ? "ASR · Output" : "TTS · Input"}
                                                     </span>
                                                 </div>
-                                                <p className="text-sm text-[#161616] leading-relaxed">
-                                                    {record.content}
-                                                </p>
-                                            </motion.div>
-                                        ))
-                                    )}
-                                </div>
-                            </section>
-                        </div>
+                                                <span className="text-[10px] font-mono text-[#8d8d8d] tabular-nums whitespace-nowrap">
+                                                    {new Date(record.timestamp).toLocaleString()}
+                                                </span>
+                                            </div>
+                                            <p className="text-sm text-[#161616] leading-relaxed line-clamp-3">
+                                                {record.content}
+                                            </p>
+                                        </motion.div>
+                                    ))
+                                )}
+                            </div>
+                        </section>
                     </div>
+
                 </div>
             </div>
         </PageTransition>

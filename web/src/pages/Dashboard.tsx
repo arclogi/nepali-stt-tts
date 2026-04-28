@@ -564,7 +564,7 @@ const Dashboard = () => {
                 </h1>
                 <p className="carbon-body carbon-readable mt-4">
                   {activeTab === 'asr'
-                    ? 'Upload or record Nepali audio and receive accurate transcription from our neural ASR engine.'
+                    ? 'Upload or record Nepali audio for accurate transcription from our neural engine.'
                     : 'Convert Nepali text into natural, human-like speech using our neural TTS engine.'
                   }
                 </p>
