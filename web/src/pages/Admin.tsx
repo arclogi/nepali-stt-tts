@@ -2,8 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import {
   Activity, Users, Mic, Volume2, BarChart3, Shield, Settings,
-  LogOut, Search, Plus, Trash2, Loader2,
-  Cpu, Server, ShieldAlert, Database,
+  LogOut, Search, Plus, Trash2, Loader2, CheckCircle2,
+  Cpu, Server, ShieldAlert, ShieldCheck, Database,
   Terminal, BrainCircuit, Play, Archive, RotateCcw, Download,
   Menu, X, Eye, Clock
 } from 'lucide-react';
@@ -66,11 +66,13 @@ const MLOpsTab = ({ id, label, icon: Icon, activeTab, setActiveTab }: { id:strin
     <button
         onClick={() => setActiveTab(id)}
         className={clsx(
-            "flex items-center space-x-2 px-6 py-3 border-b-2 transition-all font-semibold text-[10px] uppercase tracking-widest",
-            activeTab === id ? "border-arclogi-primary text-arclogi-primary bg-arclogi-primary/5" : "border-transparent text-[#6f6f6f] hover:text-[#525252] hover:bg-[#f4f4f4]"
+            "flex items-center gap-2 px-5 py-3 border-b-2 transition-colors text-xs font-semibold uppercase tracking-widest",
+            activeTab === id
+                ? "border-arclogi-primary text-arclogi-primary bg-[#edf5ff]"
+                : "border-transparent text-[#6f6f6f] hover:text-[#161616] hover:bg-[#f4f4f4]"
         )}
     >
-        <Icon className="h-4 w-4" />
+        <Icon strokeWidth={1.75} className="h-4 w-4" />
         <span>{label}</span>
     </button>
 );
@@ -179,7 +181,7 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
 
     return (
         <div className="space-y-6">
-            <div className="flex bg-white border border-[#e0e0e0] rounded-2xl overflow-x-auto no-scrollbar whitespace-nowrap mb-6 shadow-sm">
+            <div className="flex border-b border-[#e0e0e0] bg-white overflow-x-auto no-scrollbar whitespace-nowrap mb-6">
                 <MLOpsTab id="datasets" label="Datasets" icon={Database} activeTab={activeTab} setActiveTab={setActiveTab} />
                 <MLOpsTab id="workbench" label="Workbench" icon={Play} activeTab={activeTab} setActiveTab={setActiveTab} />
                 <MLOpsTab id="monitoring" label="Monitoring" icon={Activity} activeTab={activeTab} setActiveTab={setActiveTab} />
@@ -197,22 +199,25 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                     {activeTab === 'datasets' && <DatasetManagement datasets={datasets} onRefresh={fetchData} />}
 
                     {activeTab === 'workbench' && (
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-left">
-                            <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-6 lg:p-8 shadow-sm text-left">
-                                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] mb-6 flex items-center">
-                                    <Play className="h-4 w-4 mr-2 text-arclogi-primary" /> Training Configuration
-                                </h3>
-                                <div className="space-y-4">
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-px bg-[#e0e0e0] border border-[#e0e0e0] text-left">
+                            <div className="bg-white p-6 lg:p-8 text-left">
+                                <div className="mb-6">
+                                    <div className="carbon-label text-arclogi-primary mb-1 inline-flex items-center gap-2">
+                                        <Play className="h-3 w-3" /> Workbench
+                                    </div>
+                                    <h3 className="carbon-heading text-xl">Training configuration</h3>
+                                </div>
+                                <div className="space-y-5">
                                     <div>
-                                        <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Target Architecture</label>
-                                        <div className="grid grid-cols-2 gap-2">
+                                        <label className="carbon-label mb-2 block">Target architecture</label>
+                                        <div className="grid grid-cols-2 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
                                             {['asr', 'tts'].map(t => (
                                                 <button
                                                     key={t}
                                                     onClick={() => setModelType(t)}
                                                     className={clsx(
-                                                        "py-3 rounded-xl text-xs font-semibold uppercase transition-all",
-                                                        modelType === t ? "bg-[#161616] text-white" : "bg-[#f4f4f4] text-[#6f6f6f] hover:bg-[#e0e0e0]"
+                                                        "py-3 text-xs font-semibold uppercase tracking-widest transition-colors",
+                                                        modelType === t ? "bg-[#161616] text-white" : "bg-white text-[#6f6f6f] hover:bg-[#f4f4f4] hover:text-[#161616]"
                                                     )}
                                                 >
                                                     {t.toUpperCase()}
@@ -221,11 +226,12 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                                         </div>
                                     </div>
                                     <div>
-                                        <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Dataset Source</label>
+                                        <label htmlFor="mlops-dataset" className="carbon-label mb-2 block">Dataset source</label>
                                         <select
+                                            id="mlops-dataset"
                                             value={datasetPath}
                                             onChange={(e) => setDatasetPath(e.target.value)}
-                                            className="w-full px-4 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-xs font-semibold focus:outline-none focus:border-arclogi-primary"
+                                            className="carbon-input text-xs font-semibold"
                                         >
                                             {datasets.map((d, i) => (
                                                 <option key={i} value={d.path}>{d.name}</option>
@@ -235,31 +241,31 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
                                         <div>
-                                            <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Batch Size</label>
-                                            <select value={batchSize} onChange={e => setBatchSize(parseInt(e.target.value))} className="w-full px-4 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-xs font-semibold focus:outline-none">
+                                            <label className="carbon-label mb-2 block">Batch size</label>
+                                            <select value={batchSize} onChange={e => setBatchSize(parseInt(e.target.value))} className="carbon-input text-xs font-semibold">
                                                 {[1, 2, 4, 8, 16, 32].map(v => <option key={v} value={v}>{v}</option>)}
                                             </select>
                                         </div>
                                         <div>
-                                            <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Hardware</label>
-                                            <select value={device} onChange={e => setDevice(e.target.value)} className="w-full px-4 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-xs font-semibold focus:outline-none">
-                                                <option value="auto">Auto Detect</option>
+                                            <label className="carbon-label mb-2 block">Hardware</label>
+                                            <select value={device} onChange={e => setDevice(e.target.value)} className="carbon-input text-xs font-semibold">
+                                                <option value="auto">Auto detect</option>
                                                 <option value="mps">MPS (Metal)</option>
                                                 <option value="cuda">CUDA (NVIDIA)</option>
-                                                <option value="cpu">CPU Only</option>
+                                                <option value="cpu">CPU only</option>
                                             </select>
                                         </div>
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
                                         <div>
-                                            <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Learning Rate</label>
-                                            <select value={learningRate} onChange={e => setLearningRate(parseFloat(e.target.value))} className="w-full px-4 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-xs font-semibold focus:outline-none">
+                                            <label className="carbon-label mb-2 block">Learning rate</label>
+                                            <select value={learningRate} onChange={e => setLearningRate(parseFloat(e.target.value))} className="carbon-input text-xs font-semibold">
                                                 {[0.001, 0.0005, 0.0002, 0.0001, 0.00005].map(v => <option key={v} value={v}>{v}</option>)}
                                             </select>
                                         </div>
                                         <div>
-                                            <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Optimizer</label>
-                                            <select value={optimizer} onChange={e => setOptimizer(e.target.value)} className="w-full px-4 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-xs font-semibold focus:outline-none">
+                                            <label className="carbon-label mb-2 block">Optimizer</label>
+                                            <select value={optimizer} onChange={e => setOptimizer(e.target.value)} className="carbon-input text-xs font-semibold">
                                                 <option value="adamw">AdamW</option>
                                                 <option value="adam">Adam</option>
                                                 <option value="sgd">SGD</option>
@@ -267,83 +273,137 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                                         </div>
                                     </div>
                                     <div>
-                                        <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Training Epochs: {epochs}</label>
+                                        <div className="flex items-center justify-between mb-2">
+                                            <label className="carbon-label">Training epochs</label>
+                                            <span className="font-mono text-sm font-semibold text-[#161616] tabular-nums">{epochs}</span>
+                                        </div>
                                         <input
                                             type="range" min="10" max="200" step="10"
                                             value={epochs}
                                             onChange={(e) => setEpochs(parseInt(e.target.value))}
-                                            className="w-full h-2 bg-[#e0e0e0] rounded-lg appearance-none cursor-pointer accent-arclogi-primary"
+                                            className="w-full h-1.5 bg-[#e0e0e0] appearance-none cursor-pointer accent-arclogi-primary"
                                         />
                                     </div>
                                     <button
                                         onClick={() => { onStart(modelType, datasetPath, epochs, { batch_size: batchSize, learning_rate: learningRate, optimizer, device }); setActiveTab('monitoring'); }}
                                         disabled={!datasetPath}
-                                        className="w-full py-4 bg-arclogi-primary text-white rounded-xl font-semibold uppercase tracking-widest text-xs hover:bg-[#0353e9] transition-all shadow-lg shadow-arclogi-primary/30 mt-4 disabled:bg-[#c6c6c6]"
+                                        className="carbon-button w-full justify-between mt-2 disabled:bg-[#c6c6c6] disabled:cursor-not-allowed"
                                     >
-                                        Launch Neural Sequence
+                                        <span className="flex items-center gap-2">
+                                            <Play className="h-4 w-4" />
+                                            Launch neural sequence
+                                        </span>
                                     </button>
                                 </div>
                             </div>
-                            <div className="bg-[#161616] rounded-[2.5rem] p-6 lg:p-8 text-white shadow-xl flex flex-col justify-center text-left">
-                                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#525252] mb-4">Laboratory Directives</h3>
-                                <ul className="space-y-4 text-[#6f6f6f] text-xs font-semibold uppercase tracking-widest list-disc pl-4">
-                                    <li>Ensure dataset integrity before launch.</li>
-                                    <li>MPS acceleration is preferred for 16GB deployments.</li>
-                                    <li>Batch size &gt; 16 may cause VRAM overflow.</li>
-                                    <li>Weights are staged in Registry upon completion.</li>
+                            <div className="bg-[#161616] p-6 lg:p-8 text-left flex flex-col">
+                                <div className="mb-5">
+                                    <div className="carbon-label text-[#78a9ff] mb-1 inline-flex items-center gap-2">
+                                        <ShieldCheck className="h-3 w-3" /> Laboratory directives
+                                    </div>
+                                    <h3 className="text-xl font-normal text-white tracking-normal">Pre-launch checklist</h3>
+                                </div>
+                                <ul className="space-y-3 text-sm text-[#c6c6c6] leading-relaxed flex-1">
+                                    <li className="flex gap-3">
+                                        <span className="text-arclogi-primary font-mono text-xs mt-1">01</span>
+                                        <span>Ensure dataset integrity before launch.</span>
+                                    </li>
+                                    <li className="flex gap-3">
+                                        <span className="text-arclogi-primary font-mono text-xs mt-1">02</span>
+                                        <span>MPS acceleration is preferred for 16 GB deployments.</span>
+                                    </li>
+                                    <li className="flex gap-3">
+                                        <span className="text-arclogi-primary font-mono text-xs mt-1">03</span>
+                                        <span>Batch size &gt; 16 may cause VRAM overflow.</span>
+                                    </li>
+                                    <li className="flex gap-3">
+                                        <span className="text-arclogi-primary font-mono text-xs mt-1">04</span>
+                                        <span>Weights are staged in Registry upon completion.</span>
+                                    </li>
                                 </ul>
+                                <div className="mt-6 pt-5 border-t border-[#393939] font-mono text-[11px] uppercase tracking-[0.32px] text-[#8d8d8d]">
+                                    Verify each item before promoting to production.
+                                </div>
                             </div>
                         </div>
                     )}
 
                     {activeTab === 'monitoring' && (
-                        <div className="space-y-6">
-                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                                <div className="lg:col-span-2 bg-[#161616] rounded-[2.5rem] p-8 text-white shadow-xl text-left h-[400px] flex flex-col">
-                                    <h3 className="text-sm font-semibold uppercase tracking-widest text-[#525252] mb-6 flex items-center">
-                                        <Terminal className="h-4 w-4 mr-2" /> Training telemetry
-                                    </h3>
-                                    <div className="flex-grow bg-black/30 rounded-xl p-4 overflow-y-auto font-mono text-[10px] custom-scrollbar space-y-1">
+                        <div className="space-y-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-px bg-[#e0e0e0]">
+                                <div className="lg:col-span-2 bg-[#161616] p-6 lg:p-8 text-white text-left h-[400px] flex flex-col">
+                                    <div className="mb-5">
+                                        <div className="carbon-label text-[#78a9ff] mb-1 inline-flex items-center gap-2">
+                                            <Terminal className="h-3 w-3" /> Training telemetry
+                                        </div>
+                                        <h3 className="text-xl font-normal text-white tracking-normal">Live log stream</h3>
+                                    </div>
+                                    <div className="flex-grow bg-[#0c0c0c] border border-[#262626] p-4 overflow-y-auto font-mono text-[11px] custom-scrollbar space-y-1">
                                         {selectedJob ? (
-                                            logs.length > 0 ? logs.map((l, i) => <div key={i} className="text-[#42be65]">{l}</div>) : <span className="text-[#6f6f6f]">Waiting for log stream...</span>
+                                            logs.length > 0
+                                                ? logs.map((l, i) => <div key={i} className="text-[#42be65]">{l}</div>)
+                                                : <span className="text-[#6f6f6f]">Waiting for log stream…</span>
                                         ) : (
                                             <span className="text-[#6f6f6f]">Select an active job below to view telemetry.</span>
                                         )}
                                     </div>
                                 </div>
-                                <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-8 shadow-sm flex flex-col items-center justify-center text-center">
-                                    <div className="w-16 h-16 bg-arclogi-primary/10 rounded-full flex items-center justify-center mb-4">
-                                        <Activity className="h-8 w-8 text-arclogi-primary animate-pulse" />
+                                <div className="bg-white p-6 lg:p-8 flex flex-col items-center justify-center text-center">
+                                    <div className="w-14 h-14 bg-[#edf5ff] flex items-center justify-center mb-4">
+                                        <Activity className="h-7 w-7 text-arclogi-primary animate-pulse" />
                                     </div>
-                                    <h4 className="font-semibold uppercase text-sm text-[#161616]">Live Observation</h4>
-                                    <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mt-2 max-w-[200px]">
-                                        Monitoring neural convergence in real-time via Redis streams.
+                                    <div className="carbon-label text-arclogi-primary mb-1">Live observation</div>
+                                    <h4 className="carbon-heading text-base mb-2">Real-time stream</h4>
+                                    <p className="text-sm text-[#525252] max-w-[220px] leading-relaxed">
+                                        Monitoring neural convergence via Redis streams.
                                     </p>
                                 </div>
                             </div>
 
-                            <div className="bg-[#161616] rounded-[2.5rem] p-8 text-white shadow-xl text-left">
-                                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#525252] mb-6">Process Queue</h3>
-                                <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                            <div className="bg-[#161616] p-6 lg:p-8 text-white text-left">
+                                <div className="mb-6 flex items-center justify-between flex-wrap gap-3">
+                                    <div>
+                                        <div className="carbon-label text-[#78a9ff] mb-1">Process queue</div>
+                                        <h3 className="text-xl font-normal text-white tracking-normal">Active sequences</h3>
+                                    </div>
+                                    <span className="font-mono text-[11px] uppercase tracking-[0.32px] text-[#8d8d8d]">
+                                        {jobs.length} process{jobs.length === 1 ? '' : 'es'}
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-1 xl:grid-cols-2 gap-px bg-[#262626] border border-[#262626]">
                                     {jobs.map((job, i) => (
-                                        <div key={i} onClick={() => setSelectedJob(job.id)} className={clsx("bg-white/5 border border-white/5 p-6 rounded-[2rem] relative overflow-hidden group cursor-pointer transition-all flex flex-col", selectedJob === job.id ? "border-arclogi-primary/50 bg-white/[0.08]" : "hover:bg-white/10")}>
-                                            <div className="flex justify-between items-start mb-6">
+                                        <div
+                                            key={i}
+                                            onClick={() => setSelectedJob(job.id)}
+                                            className={clsx(
+                                                "border-l-2 p-5 cursor-pointer transition-colors flex flex-col",
+                                                selectedJob === job.id
+                                                    ? "border-arclogi-primary bg-[#1f1f1f]"
+                                                    : "border-transparent bg-[#161616] hover:bg-[#1f1f1f]"
+                                            )}
+                                        >
+                                            <div className="flex justify-between items-start mb-5">
                                                 <div>
-                                                    <div className="flex items-center space-x-3 mb-1">
-                                                        <span className={clsx("w-2 h-2 rounded-full", job.status === 'training' ? 'bg-[#78a9ff] animate-pulse' : job.status === 'completed' ? 'bg-green-400' : job.status === 'stopped' ? 'bg-orange-400' : 'bg-red-400')} />
-                                                        <h4 className="font-semibold text-sm uppercase">{job.model_type} Sequence</h4>
+                                                    <div className="flex items-center gap-2 mb-1">
+                                                        <span className={clsx(
+                                                            "w-1.5 h-1.5",
+                                                            job.status === 'training' ? 'bg-[#78a9ff] animate-pulse' : job.status === 'completed' ? 'bg-[#42be65]' : job.status === 'stopped' ? 'bg-[#f1c21b]' : 'bg-[#fa4d56]'
+                                                        )} />
+                                                        <span className="font-mono text-[10px] uppercase tracking-widest text-[#8d8d8d]">{job.status}</span>
                                                     </div>
-                                                    <p className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest">{job.id.split('-')[0]}</p>
+                                                    <h4 className="text-sm font-semibold uppercase tracking-wide text-white">{job.model_type} sequence</h4>
+                                                    <p className="font-mono text-[10px] uppercase tracking-widest text-[#6f6f6f] mt-1">{job.id.split('-')[0]}</p>
                                                 </div>
-                                                <div className="flex items-center space-x-4">
+                                                <div className="flex items-center gap-3">
                                                     <div className="text-right">
-                                                        <p className="text-xl font-semibold text-white">{job.current_epoch}/{job.total_epochs}</p>
-                                                        <p className="text-[8px] font-semibold text-[#525252] uppercase tracking-widest">Epochs</p>
+                                                        <p className="font-mono text-xl font-normal text-white tabular-nums">{job.current_epoch}<span className="text-[#525252]">/{job.total_epochs}</span></p>
+                                                        <p className="carbon-label text-[#525252]">Epochs</p>
                                                     </div>
                                                     {job.status === 'training' && (
                                                         <button
                                                             onClick={(e) => { e.stopPropagation(); onStop(job.id); }}
-                                                            className="p-2 bg-red-500/20 text-red-400 rounded-xl hover:bg-red-500 hover:text-white transition-all"
+                                                            className="p-2 border border-[#393939] text-[#fa4d56] hover:bg-[#fa4d56] hover:text-white hover:border-[#fa4d56] transition-colors"
+                                                            title="Stop training"
                                                         >
                                                             <Trash2 className="h-4 w-4" />
                                                         </button>
@@ -352,10 +412,10 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                                             </div>
 
                                             {job.status === 'training' && (
-                                                <div className="h-32 mb-6 bg-black/20 rounded-2xl p-2">
+                                                <div className="h-28 mb-5 bg-[#0c0c0c] border border-[#262626] p-2">
                                                     <ResponsiveContainer width="100%" height="100%">
                                                         <LineChart data={getLossData(job)}>
-                                                            <Line type="monotone" dataKey="loss" stroke="#0891B2" strokeWidth={2} dot={false} isAnimationActive={false} />
+                                                            <Line type="monotone" dataKey="loss" stroke="#0f62fe" strokeWidth={2} dot={false} isAnimationActive={false} />
                                                             <YAxis hide domain={['auto', 'auto']} />
                                                         </LineChart>
                                                     </ResponsiveContainer>
@@ -363,88 +423,107 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                                             )}
 
                                             <div className="mt-auto">
-                                                <div className="flex justify-between text-[9px] font-semibold uppercase tracking-widest mb-1 text-[#6f6f6f]">
+                                                <div className="flex justify-between font-mono text-[10px] uppercase tracking-widest mb-1.5 text-[#8d8d8d] tabular-nums">
                                                     <span>Loss: {job.current_loss || 'N/A'}</span>
                                                     <span>{Math.round((job.current_epoch / job.total_epochs) * 100)}%</span>
                                                 </div>
-                                                <div className="w-full h-1.5 bg-[#262626] rounded-full overflow-hidden">
+                                                <div className="w-full h-1 bg-[#262626] overflow-hidden">
                                                     <motion.div
                                                         initial={{ width: 0 }}
                                                         animate={{ width: `${(job.current_epoch / job.total_epochs) * 100}%` }}
-                                                        className={clsx("h-full", job.status === 'failed' ? 'bg-red-500' : job.status === 'stopped' ? 'bg-orange-500' : 'bg-arclogi-primary')}
+                                                        className={clsx("h-full", job.status === 'failed' ? 'bg-[#fa4d56]' : job.status === 'stopped' ? 'bg-[#f1c21b]' : 'bg-arclogi-primary')}
                                                     />
                                                 </div>
                                             </div>
                                         </div>
                                     ))}
-                                    {jobs.length === 0 && <div className="col-span-full py-12 text-center text-[#525252] font-semibold uppercase tracking-widest text-xs">No neural processes documented.</div>}
+                                    {jobs.length === 0 && (
+                                        <div className="col-span-full py-12 text-center font-mono text-[11px] uppercase tracking-widest text-[#525252] bg-[#161616]">
+                                            No neural processes documented.
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
                     )}
 
                     {activeTab === 'registry' && (
-                        <div className="space-y-6">
-                            <div className="flex justify-between items-center bg-white p-4 rounded-2xl border border-[#e0e0e0] shadow-sm">
-                                <div className="flex items-center space-x-4">
-                                    <label className="text-[10px] font-semibold uppercase text-[#6f6f6f]">Architecture Filter</label>
-                                    <div className="flex bg-[#f4f4f4] rounded-xl p-1">
+                        <div className="space-y-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                            <div className="flex flex-wrap gap-3 justify-between items-center bg-white p-4">
+                                <div className="flex items-center gap-4">
+                                    <label className="carbon-label">Architecture filter</label>
+                                    <div className="flex border border-[#e0e0e0]">
                                         {['asr', 'tts'].map(t => (
                                             <button
                                                 key={t}
                                                 onClick={() => setModelType(t)}
-                                                className={clsx("px-4 py-1.5 rounded-lg text-[10px] font-semibold uppercase transition-all", modelType === t ? "bg-white text-[#161616] shadow-sm" : "text-[#6f6f6f] hover:text-[#525252]")}
+                                                className={clsx(
+                                                    "px-4 py-2 text-[11px] font-semibold uppercase tracking-widest transition-colors border-r border-[#e0e0e0] last:border-r-0",
+                                                    modelType === t ? "bg-[#161616] text-white" : "bg-white text-[#6f6f6f] hover:bg-[#f4f4f4] hover:text-[#161616]"
+                                                )}
                                             >
-                                                {t}
+                                                {t.toUpperCase()}
                                             </button>
                                         ))}
                                     </div>
                                 </div>
                                 <button
                                     onClick={handleRollback}
-                                    className="flex items-center space-x-2 px-4 py-2 bg-orange-50 text-orange-600 rounded-xl text-[10px] font-semibold uppercase hover:bg-orange-100 transition-colors"
+                                    className="inline-flex items-center gap-2 border border-[#a26500] bg-white px-4 py-2 text-[11px] font-semibold text-[#a26500] uppercase tracking-widest hover:bg-[#fff8e1] transition-colors"
                                 >
                                     <RotateCcw className="h-4 w-4" />
-                                    <span>System Rollback</span>
+                                    <span>System rollback</span>
                                 </button>
                             </div>
 
-                            <div className="grid grid-cols-1 gap-4">
+                            <div className="space-y-px bg-[#e0e0e0]">
                                 {versions.map((v, i) => (
-                                    <div key={i} className="bg-white border border-[#e0e0e0] rounded-[2rem] p-6 shadow-sm flex items-center justify-between group hover:border-arclogi-primary/30 transition-all">
-                                        <div className="flex items-center space-x-6">
-                                            <div className={clsx("p-4 rounded-2xl", v.is_active ? "bg-green-50 text-green-600" : "bg-[#f4f4f4] text-[#6f6f6f]")}>
-                                                <BrainCircuit className="h-6 w-6" />
+                                    <div key={i} className="bg-white p-5 lg:p-6 flex items-center justify-between gap-4 flex-wrap hover:bg-[#f4f4f4] transition-colors">
+                                        <div className="flex items-center gap-5 flex-1 min-w-0">
+                                            <div className={clsx(
+                                                "flex h-12 w-12 items-center justify-center flex-shrink-0",
+                                                v.is_active ? "bg-[#defbe6] text-[#0e6027]" : "bg-[#f4f4f4] text-[#525252]"
+                                            )}>
+                                                <BrainCircuit className="h-5 w-5" />
                                             </div>
-                                            <div>
-                                                <div className="flex items-center space-x-3">
-                                                    <h4 className="font-semibold text-sm uppercase text-[#161616]">{v.version_tag}</h4>
-                                                    {v.is_active && <span className="px-2 py-0.5 bg-green-500 text-white rounded-md text-[8px] font-semibold uppercase shadow-sm">Production</span>}
-                                                    {(v.shadow_percentage ?? 0) > 0 && <span className="px-2 py-0.5 bg-arclogi-primary text-white rounded-md text-[8px] font-semibold uppercase shadow-sm">Shadow Traffic ({v.shadow_percentage}%)</span>}
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                    <h4 className="font-mono text-sm font-semibold text-[#161616] truncate">{v.version_tag}</h4>
+                                                    {v.is_active && (
+                                                        <span className="border border-[#24a148] bg-[#defbe6] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[#0e6027]">
+                                                            Production
+                                                        </span>
+                                                    )}
+                                                    {(v.shadow_percentage ?? 0) > 0 && (
+                                                        <span className="border border-arclogi-primary bg-[#edf5ff] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-arclogi-primary">
+                                                            Shadow {v.shadow_percentage}%
+                                                        </span>
+                                                    )}
                                                 </div>
-                                                <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mt-1">
-                                                    WER: {v.metrics?.wer || 'N/A'} • Loss: {v.metrics?.loss || 'N/A'} • {new Date(v.created_at).toLocaleDateString()}
+                                                <p className="font-mono text-[11px] uppercase tracking-[0.32px] text-[#6f6f6f] mt-1">
+                                                    WER: {v.metrics?.wer || 'N/A'} · Loss: {v.metrics?.loss || 'N/A'} · {new Date(v.created_at).toLocaleDateString()}
                                                 </p>
                                             </div>
                                         </div>
 
-                                        <div className="flex items-center space-x-3">
+                                        <div className="flex items-center gap-2 flex-wrap">
                                             <button
                                                 onClick={() => handleDownloadArtifact(String(v.id), v.version_tag || 'model')}
-                                                className="p-3 bg-[#f4f4f4] text-[#525252] rounded-xl hover:bg-[#e0e0e0] transition-colors border border-[#e0e0e0]"
-                                                title="Download Weights"
+                                                className="inline-flex items-center justify-center w-9 h-9 border border-[#c6c6c6] bg-white text-[#525252] hover:border-arclogi-primary hover:text-arclogi-primary transition-colors"
+                                                title="Download weights"
+                                                aria-label="Download weights"
                                             >
                                                 <Download className="h-4 w-4" />
                                             </button>
 
                                             {!v.is_active && v.status !== 'discarded' && (
                                                 <>
-                                                    <div className="flex items-center bg-[#edf5ff] rounded-xl overflow-hidden border border-[#e0e0e0] p-1">
+                                                    <div className="flex items-center border border-[#c6c6c6] bg-white">
                                                         <input
                                                             type="number"
                                                             min="0" max="100"
                                                             placeholder="%"
-                                                            className="w-10 bg-transparent text-[10px] font-semibold text-center focus:outline-none"
+                                                            className="w-12 px-2 py-2 bg-transparent font-mono text-[11px] font-semibold text-center text-[#161616] focus:outline-none focus:bg-[#edf5ff]"
                                                             onKeyDown={(e) => {
                                                                 if (e.key === 'Enter') {
                                                                     handleAction(String(v.id), 'shadow', { shadow_percentage: parseInt((e.target as HTMLInputElement).value) });
@@ -456,30 +535,42 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                                                                 const input = (e.currentTarget.previousSibling as HTMLInputElement);
                                                                 handleAction(String(v.id), 'shadow', { shadow_percentage: parseInt(input.value || "10") });
                                                             }}
-                                                            className="px-3 py-1.5 bg-arclogi-primary text-white text-[9px] font-semibold uppercase rounded-lg hover:bg-[#0353e9] shadow-sm"
+                                                            className="px-3 py-2 bg-arclogi-primary text-white font-mono text-[10px] font-semibold uppercase tracking-widest hover:bg-[#0353e9] transition-colors"
                                                         >
                                                             Shadow
                                                         </button>
                                                     </div>
                                                     <button
                                                         onClick={() => handleAction(String(v.id), 'promote')}
-                                                        className="px-5 py-2.5 bg-arclogi-primary text-white rounded-xl text-[10px] font-semibold uppercase hover:bg-[#0353e9] shadow-lg shadow-arclogi-primary/20"
+                                                        className="inline-flex items-center bg-arclogi-primary px-4 py-2 text-[11px] font-semibold uppercase tracking-widest text-white hover:bg-[#0353e9] transition-colors"
                                                     >
-                                                        Promote to Production
+                                                        Promote to production
                                                     </button>
                                                     <button
                                                         onClick={() => handleAction(String(v.id), 'discard')}
-                                                        className="p-2.5 text-[#8d8d8d] hover:text-red-500 transition-colors"
+                                                        className="inline-flex items-center justify-center w-9 h-9 border border-transparent text-[#8d8d8d] hover:border-[#da1e28] hover:text-[#da1e28] transition-colors"
+                                                        title="Discard"
+                                                        aria-label="Discard"
                                                     >
-                                                        <Trash2 className="h-5 w-5" />
+                                                        <Trash2 className="h-4 w-4" />
                                                     </button>
                                                 </>
                                             )}
-                                            {v.status === 'discarded' && <span className="text-[10px] font-semibold text-[#8d8d8d] uppercase">Discarded from pipeline</span>}
+                                            {v.status === 'discarded' && (
+                                                <span className="font-mono text-[11px] uppercase tracking-widest text-[#8d8d8d]">
+                                                    Discarded from pipeline
+                                                </span>
+                                            )}
                                         </div>
                                     </div>
                                 ))}
-                                {versions.length === 0 && <div className="py-20 text-center text-[#6f6f6f] font-semibold uppercase tracking-widest text-xs border-2 border-dashed border-[#e0e0e0] rounded-[3rem]">Registry is currently empty. Launch a training sequence to generate candidates.</div>}
+                                {versions.length === 0 && (
+                                    <div className="py-16 text-center bg-white">
+                                        <p className="font-mono text-[11px] uppercase tracking-widest text-[#6f6f6f]">
+                                            Registry is empty — launch a training sequence to generate candidates.
+                                        </p>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     )}
@@ -646,8 +737,18 @@ interface UserManagementProps {
   onCreateClick: () => void;
 }
 
+const ROLE_OPTIONS = [
+    { value: 'super_admin', label: 'Super admin' },
+    { value: 'model_trainer', label: 'Model trainer' },
+    { value: 'researcher', label: 'Researcher' },
+    { value: 'staff', label: 'Staff' },
+    { value: 'user', label: 'User' },
+];
+
 const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick }: UserManagementProps) => {
     const [search, setSearch] = useState('');
+    const [assignTargetId, setAssignTargetId] = useState<number | ''>('');
+    const [assignRole, setAssignRole] = useState<string>('staff');
     const list = (users || []).filter(u => !search || u.email.toLowerCase().includes(search.toLowerCase()));
     const active = list.filter(u => u.is_active).length;
     const stats = [
@@ -656,8 +757,16 @@ const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick
         { l: 'Inactive', v: `${list.length - active}` },
         { l: 'Super admins', v: `${list.filter(u => u.role === 'super_admin').length}` },
     ];
+    const assignableUsers = (users || []).filter(u => u.role !== 'super_admin');
+    const handleAssign = () => {
+        if (!assignTargetId) return;
+        onRoleChange(Number(assignTargetId), assignRole);
+        setAssignTargetId('');
+    };
+
     return (
         <div className="grid gap-3 lg:grid-cols-12">
+            {/* Stat strip */}
             <div className="lg:col-span-12 grid grid-cols-2 md:grid-cols-4 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
                 {stats.map(s => (
                     <div key={s.l} className="bg-white p-4">
@@ -666,7 +775,65 @@ const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick
                     </div>
                 ))}
             </div>
-            <div className="lg:col-span-12 carbon-card flex flex-col h-[calc(100vh-340px)] min-h-[360px] max-h-[640px]">
+
+            {/* Assign role panel */}
+            <div className="lg:col-span-12 border border-[#e0e0e0] bg-white p-5 lg:p-6">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                    <div>
+                        <div className="carbon-label text-arclogi-primary mb-1 inline-flex items-center gap-2">
+                            <Shield className="h-3 w-3" /> Role assignment
+                        </div>
+                        <h3 className="carbon-heading text-xl">Assign role to identity</h3>
+                        <p className="text-sm text-[#525252] mt-1">
+                            Super admin identities are locked and cannot be reassigned from this panel.
+                        </p>
+                    </div>
+                </div>
+                <div className="mt-5 grid grid-cols-1 md:grid-cols-12 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                    <div className="md:col-span-6 bg-white p-4">
+                        <label htmlFor="assign-user" className="carbon-label mb-2 block">Identity</label>
+                        <select
+                            id="assign-user"
+                            value={assignTargetId}
+                            onChange={(e) => setAssignTargetId(e.target.value ? Number(e.target.value) : '')}
+                            className="carbon-input text-sm"
+                        >
+                            <option value="">Select an identity…</option>
+                            {assignableUsers.map(u => (
+                                <option key={u.id} value={u.id}>{u.email} ({u.role})</option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="md:col-span-4 bg-white p-4">
+                        <label htmlFor="assign-role" className="carbon-label mb-2 block">New role</label>
+                        <select
+                            id="assign-role"
+                            value={assignRole}
+                            onChange={(e) => setAssignRole(e.target.value)}
+                            className="carbon-input text-sm"
+                        >
+                            {ROLE_OPTIONS.filter(r => r.value !== 'super_admin').map(r => (
+                                <option key={r.value} value={r.value}>{r.label}</option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="md:col-span-2 bg-white p-4 flex items-end">
+                        <button
+                            onClick={handleAssign}
+                            disabled={!assignTargetId}
+                            className="carbon-button w-full justify-center disabled:bg-[#c6c6c6] disabled:cursor-not-allowed"
+                        >
+                            <span className="flex items-center gap-2">
+                                <CheckCircle2 className="h-4 w-4" />
+                                Assign
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {/* Identities table */}
+            <div className="lg:col-span-12 carbon-card flex flex-col h-[calc(100vh-460px)] min-h-[360px] max-h-[640px]">
                 <div className="px-4 py-3 border-b border-[#e0e0e0] flex flex-col sm:flex-row sm:items-center gap-3">
                     <div className="relative flex-grow">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6f6f6f]" />
@@ -698,39 +865,56 @@ const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick
                         <tbody>
                             {list.length === 0 ? (
                                 <tr><td colSpan={4} className="py-12 text-center carbon-label">No identities matched the search.</td></tr>
-                            ) : list.map((u, i) => (
-                                <tr key={i} className="border-t border-[#e0e0e0] hover:bg-[#f4f4f4] transition-colors">
-                                    <td className="px-4 py-3 font-medium text-[#161616]">{u.email}</td>
-                                    <td className="px-4 py-3">
-                                        <select
-                                            value={u.role}
-                                            onChange={(e: React.ChangeEvent<HTMLSelectElement>) => onRoleChange(u.id, e.target.value)}
-                                            className="bg-[#f4f4f4] border border-[#e0e0e0] text-xs font-semibold text-[#525252] py-1 px-2 focus:outline-none focus:border-arclogi-primary"
-                                        >
-                                            <option value="super_admin">super_admin</option>
-                                            <option value="model_trainer">model_trainer</option>
-                                            <option value="researcher">researcher</option>
-                                            <option value="staff">staff</option>
-                                            <option value="user">user</option>
-                                        </select>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <button onClick={() => onToggle(u.id)} className="inline-flex items-center gap-2 group/btn">
-                                            <span className={clsx("h-2 w-2", u.is_active ? 'bg-[#24a148]' : 'bg-[#c6c6c6]')} />
-                                            <span className="carbon-label group-hover/btn:text-arclogi-primary">{u.is_active ? 'Active' : 'Inactive'}</span>
-                                        </button>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <button
-                                            onClick={() => onDelete(u.id)}
-                                            className="p-1.5 text-[#6f6f6f] hover:text-[#a2191f] hover:bg-[#fff1f1] transition-colors"
-                                            title="Delete identity"
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))}
+                            ) : list.map((u, i) => {
+                                const isSuperAdmin = u.role === 'super_admin';
+                                return (
+                                    <tr key={i} className="border-t border-[#e0e0e0] hover:bg-[#f4f4f4] transition-colors">
+                                        <td className="px-4 py-3 font-medium text-[#161616]">{u.email}</td>
+                                        <td className="px-4 py-3">
+                                            {isSuperAdmin ? (
+                                                <span
+                                                    className="inline-flex items-center gap-1.5 border border-[#24a148] bg-[#defbe6] px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-[#0e6027]"
+                                                    title="Super admin role is locked"
+                                                >
+                                                    <ShieldCheck className="h-3 w-3" />
+                                                    Super admin · Locked
+                                                </span>
+                                            ) : (
+                                                <select
+                                                    value={u.role}
+                                                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => onRoleChange(u.id, e.target.value)}
+                                                    className="bg-[#f4f4f4] border border-[#e0e0e0] text-xs font-semibold text-[#525252] py-1 px-2 focus:outline-none focus:border-arclogi-primary"
+                                                >
+                                                    {ROLE_OPTIONS.filter(r => r.value !== 'super_admin').map(r => (
+                                                        <option key={r.value} value={r.value}>{r.value}</option>
+                                                    ))}
+                                                </select>
+                                            )}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <button onClick={() => onToggle(u.id)} className="inline-flex items-center gap-2 group/btn">
+                                                <span className={clsx("h-2 w-2", u.is_active ? 'bg-[#24a148]' : 'bg-[#c6c6c6]')} />
+                                                <span className="carbon-label group-hover/btn:text-arclogi-primary">{u.is_active ? 'Active' : 'Inactive'}</span>
+                                            </button>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <button
+                                                onClick={() => onDelete(u.id)}
+                                                disabled={isSuperAdmin}
+                                                className={clsx(
+                                                    "p-1.5 transition-colors",
+                                                    isSuperAdmin
+                                                        ? "text-[#c6c6c6] cursor-not-allowed"
+                                                        : "text-[#6f6f6f] hover:text-[#a2191f] hover:bg-[#fff1f1]"
+                                                )}
+                                                title={isSuperAdmin ? 'Super admin cannot be deleted' : 'Delete identity'}
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </button>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>

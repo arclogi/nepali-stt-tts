@@ -21,6 +21,8 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
   const token = localStorage.getItem('arclogi_token');
   const user = React.useMemo(() => token ? decodeUserFromToken(token) as DecodedUser : null, [token]);
+  const ADMIN_ROLES = ['super_admin', 'model_trainer', 'researcher', 'staff'];
+  const canAccessAdmin = !!user && ADMIN_ROLES.includes((user.role || '').toLowerCase());
 
   const navLinks = [
     { name: 'Home', path: '/' },
@@ -74,9 +76,11 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
                     </div>
                   </Link>
                 )}
-                <Link to="/admin" className="carbon-button h-14 min-h-14 px-4">
-                  Command Deck
-                </Link>
+                {canAccessAdmin && (
+                  <Link to="/admin" className="carbon-button h-14 min-h-14 px-4">
+                    Command Deck
+                  </Link>
+                )}
                 <button
                   onClick={handleSignOut}
                   className="h-14 border-l border-[#393939] px-4 text-sm font-semibold text-[#ffb3b8] transition-colors hover:bg-[#262626] hover:text-white"
@@ -134,9 +138,11 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
                     <Link to="/profile" onClick={() => setIsMenuOpen(false)} className="flex h-12 items-center px-4 text-sm text-[#c6c6c6]">
                       My profile
                     </Link>
-                    <Link to="/admin" onClick={() => setIsMenuOpen(false)} className="flex h-12 items-center bg-arclogi-primary px-4 text-sm font-semibold text-white">
-                      Command Deck
-                    </Link>
+                    {canAccessAdmin && (
+                      <Link to="/admin" onClick={() => setIsMenuOpen(false)} className="flex h-12 items-center bg-arclogi-primary px-4 text-sm font-semibold text-white">
+                        Command Deck
+                      </Link>
+                    )}
                     <button onClick={handleSignOut} className="flex h-12 w-full items-center px-4 text-left text-sm text-[#ffb3b8]">
                       Sign out
                     </button>
