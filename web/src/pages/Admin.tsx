@@ -35,14 +35,20 @@ const SidebarItem = ({ icon: Icon, label, id, active, onClick }: SidebarItemProp
   <button
     onClick={() => onClick(id)}
     className={clsx(
-      "w-full flex items-center space-x-3 px-6 py-3 rounded-2xl transition-all duration-300 group",
+      "w-full flex items-center gap-3 pl-4 pr-3 py-2.5 border-l-2 transition-colors duration-150 text-left group",
       active
-        ? "bg-arclogi-primary text-white shadow-lg shadow-arclogi-primary/20"
-        : "text-[#525252] hover:bg-[#f4f4f4] hover:text-arclogi-primary"
+        ? "border-arclogi-primary bg-[#edf5ff] text-arclogi-primary"
+        : "border-transparent text-[#525252] hover:bg-[#f4f4f4] hover:text-[#161616]"
     )}
   >
-    <Icon className={clsx("h-5 w-5", active ? "text-white" : "group-hover:scale-110 transition-transform")} />
-    <span className="text-sm font-semibold tracking-wide uppercase">{label}</span>
+    <Icon
+      strokeWidth={1.75}
+      className={clsx(
+        "h-4 w-4 flex-shrink-0 transition-colors",
+        active ? "text-arclogi-primary" : "text-[#6f6f6f] group-hover:text-[#161616]"
+      )}
+    />
+    <span className="text-[10px] font-semibold uppercase tracking-widest">{label}</span>
   </button>
 );
 
@@ -1773,9 +1779,9 @@ const Admin = () => {
 
                 <button
                   onClick={handleLogout}
-                  className="mt-6 flex items-center space-x-3 px-6 py-4 text-red-500 hover:bg-red-50 rounded-2xl transition-all font-semibold text-xs uppercase tracking-widest border border-red-50"
+                  className="mt-6 flex items-center gap-3 pl-4 pr-3 py-2.5 border-l-2 border-transparent text-[#a2191f] hover:bg-[#fff1f1] hover:border-[#da1e28] transition-colors text-[10px] font-semibold uppercase tracking-widest"
                 >
-                  <LogOut className="h-5 w-5" />
+                  <LogOut strokeWidth={1.75} className="h-4 w-4 flex-shrink-0" />
                   <span>Terminate Session</span>
                 </button>
               </motion.aside>
@@ -1804,9 +1810,9 @@ const Admin = () => {
 
           <button
             onClick={handleLogout}
-            className="mt-6 flex items-center space-x-3 px-6 py-3 text-red-500 hover:bg-red-50 rounded-2xl transition-all font-semibold text-xs uppercase tracking-widest"
+            className="mt-6 flex items-center gap-3 pl-4 pr-3 py-2.5 border-l-2 border-transparent text-[#a2191f] hover:bg-[#fff1f1] hover:border-[#da1e28] transition-colors text-[10px] font-semibold uppercase tracking-widest"
           >
-            <LogOut className="h-5 w-5" />
+            <LogOut strokeWidth={1.75} className="h-4 w-4 flex-shrink-0" />
             <span>Terminate Session</span>
           </button>
         </aside>
@@ -1829,8 +1835,8 @@ const Admin = () => {
               </div>
               <div>
                 <h1 className="text-3xl lg:text-4xl font-semibold tracking-normal text-[#161616] capitalize text-left">{activeView === 'mlops' ? 'MLOps Center' : activeView.replace('_', ' ')}</h1>
-                <div className={`inline-flex items-center px-4 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-[0.2em] mt-3 ${isConnected ? 'bg-[#edf5ff] text-arclogi-primary' : 'bg-orange-50 text-orange-600'}`}>
-                    <div className={`w-1.5 h-1.5 rounded-full mr-2 ${isConnected ? 'bg-arclogi-primary animate-pulse' : 'bg-orange-500'}`} />
+                <div className={`inline-flex items-center border px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.32px] mt-3 ${isConnected ? 'border-arclogi-primary/30 bg-[#edf5ff] text-arclogi-primary' : 'border-orange-300 bg-orange-50 text-orange-600'}`}>
+                    <div className={`w-1.5 h-1.5 mr-2 ${isConnected ? 'bg-arclogi-primary animate-pulse' : 'bg-orange-500'}`} />
                     {isConnected ? (window.innerWidth < 640 ? 'Neural Active' : 'Neural Link Active') : 'Offline'}
                 </div>
               </div>

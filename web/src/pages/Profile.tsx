@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
-import { ShieldCheck, ShieldAlert, Smartphone, Loader2, CheckCircle2, User, Mail, Camera, Mic, Volume2, RefreshCw } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, Smartphone, Loader2, CheckCircle2, User, Mail, Camera, Mic, Volume2, RefreshCw, Pencil } from 'lucide-react';
 import { PageTransition, MagneticButton, NeuralGrid, FloatingOrbs, NoiseTexture } from '../components/VisualElements';
 import { API_BASE_URL } from '../utils/config';
 
@@ -333,8 +333,8 @@ const Profile = () => {
                                     className="carbon-button min-w-[180px] justify-between disabled:opacity-60 disabled:cursor-not-allowed"
                                 >
                                     <span className="flex items-center gap-2">
-                                        {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                                        {isUpdating ? "Saving" : "Save profile"}
+                                        {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Pencil className="h-4 w-4" />}
+                                        {isUpdating ? "Saving" : "Edit profile"}
                                     </span>
                                 </MagneticButton>
                             </div>
