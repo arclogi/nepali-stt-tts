@@ -164,13 +164,16 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
       {location.pathname !== '/admin' && (
         <footer className="border-t border-[#e0e0e0] bg-[#f4f4f4] py-5">
           <div className="carbon-container flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <div className="flex items-center gap-2.5">
-              <img src="/favicon.svg?v=10" alt="Gunj" className="h-5 w-5 object-contain" />
-              <span className="text-sm font-semibold text-[#161616]">Gunj</span>
-              <span className="text-[#c6c6c6]">·</span>
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <img src="/favicon.svg?v=10" alt="Gunj" className="h-5 w-5 object-contain" />
+                <span className="text-sm font-semibold text-[#161616]">Gunj</span>
+                <span className="text-[#c6c6c6]">·</span>
+                <span className="text-xs text-[#525252]">Neural speech intelligence for the Nepali language.</span>
+              </div>
               <span className="font-mono text-[11px] uppercase tracking-[0.32px] text-[#8d8d8d]">
                 © {new Date().getFullYear()}{' '}
-                <a href="https://www.arclogi.com" target="_blank" rel="noopener noreferrer" className="text-arclogi-primary transition-colors hover:text-arclogi-secondary">ArcLogi</a>
+                <a href="https://www.arclogi.com" target="_blank" rel="noopener noreferrer" className="text-[#0caadc] transition-colors hover:text-[#08b0e8]">ArcLogi</a>
               </span>
             </div>
             <nav className="flex flex-wrap items-center gap-5 font-mono text-xs uppercase tracking-[0.32px]">
