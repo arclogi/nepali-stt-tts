@@ -162,39 +162,70 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
       </main>
 
       {location.pathname !== '/admin' && (
-        <footer className="border-t-2 border-arclogi-primary bg-[#161616]">
-          <div className="carbon-container flex flex-col gap-3 py-4 md:flex-row md:items-center md:justify-between">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <div className="flex items-center gap-2.5">
-                <img src="/favicon.svg?v=10" alt="Gunj" className="h-5 w-5 object-contain" />
-                <span className="text-sm font-semibold tracking-normal text-white">Gunj</span>
+        <footer className="border-t-2 border-arclogi-primary bg-[#f4f4f4]">
+          <div className="carbon-container py-7 md:py-9">
+            <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <div className="flex items-center gap-2.5">
+                  <img src="/favicon.svg?v=10" alt="Gunj" className="h-6 w-6 object-contain" />
+                  <span className="text-base font-semibold tracking-normal text-[#161616]">Gunj</span>
+                </div>
+                <span className="hidden h-3 w-px bg-[#c6c6c6] md:block" />
+                <div className="flex items-center gap-2">
+                  <div className="h-1.5 w-1.5 animate-pulse bg-arclogi-primary" />
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-[#525252]">
+                    Neural speech online
+                  </span>
+                </div>
               </div>
-              <span className="hidden h-3 w-px bg-[#393939] md:block" />
-              <div className="flex items-center gap-2">
-                <div className="h-1.5 w-1.5 animate-pulse bg-arclogi-primary" />
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-[#c6c6c6]">
-                  Neural speech online
-                </span>
-              </div>
+
+              <nav className="flex flex-wrap items-center gap-y-2 font-mono text-[11px] font-semibold uppercase tracking-[0.32px]">
+                <Link
+                  to="/api-docs"
+                  className="px-4 py-1 text-arclogi-primary transition-colors hover:text-[#161616]"
+                >
+                  API Docs
+                </Link>
+                <span aria-hidden className="h-3 w-px bg-[#c6c6c6]" />
+                <Link
+                  to="/terms"
+                  className="px-4 py-1 text-[#525252] transition-colors hover:text-arclogi-primary"
+                >
+                  Terms
+                </Link>
+                <span aria-hidden className="h-3 w-px bg-[#c6c6c6]" />
+                <Link
+                  to="/privacy"
+                  className="px-4 py-1 text-[#525252] transition-colors hover:text-arclogi-primary"
+                >
+                  Privacy
+                </Link>
+                <span aria-hidden className="h-3 w-px bg-[#c6c6c6]" />
+                <Link
+                  to="/contact"
+                  className="px-4 py-1 text-[#525252] transition-colors hover:text-arclogi-primary"
+                >
+                  Contact
+                </Link>
+              </nav>
             </div>
 
-            <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[11px] font-semibold uppercase tracking-[0.32px]">
-              <Link to="/api-docs" className="text-arclogi-primary transition-colors hover:text-white">API Docs</Link>
-              <Link to="/terms" className="text-[#c6c6c6] transition-colors hover:text-white">Terms</Link>
-              <Link to="/privacy" className="text-[#c6c6c6] transition-colors hover:text-white">Privacy</Link>
-              <Link to="/contact" className="text-[#c6c6c6] transition-colors hover:text-white">Contact</Link>
-            </nav>
-
-            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-[#8d8d8d]">
-              © {new Date().getFullYear()}{' '}
-              <a
-                href="https://www.arclogi.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[#0caadc] transition-colors hover:text-[#08b0e8]"
-              >
-                ArcLogi
-              </a>
+            <div className="mt-5 flex flex-col gap-2 border-t border-[#e0e0e0] pt-4 md:flex-row md:items-center md:justify-between">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-[#6f6f6f]">
+                © {new Date().getFullYear()}{' '}
+                <a
+                  href="https://www.arclogi.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#0caadc] transition-colors hover:text-[#08b0e8]"
+                >
+                  ArcLogi
+                </a>{' '}
+                · All rights reserved
+              </span>
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-[#8d8d8d]">
+                Neural speech intelligence for the Nepali language
+              </span>
             </div>
           </div>
         </footer>
