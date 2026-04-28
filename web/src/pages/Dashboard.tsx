@@ -674,8 +674,14 @@ const Dashboard = () => {
                             <div className="bg-[#edf5ff] p-3 inline-block mb-3 group-hover:bg-arclogi-primary/15 transition-colors">
                               <Upload className="h-5 w-5 text-arclogi-primary" />
                             </div>
-                            <h3 className="text-sm font-semibold mb-1 text-[#161616]">{file && !isRecording ? file.name : "Choose audio file"}</h3>
-                            <p className="text-[#6f6f6f] text-xs">WAV, MP3, FLAC · max {asrMaxFileMb} MB · {Math.round(asrMaxDurationSec / 60)} min</p>
+                            <h3 className="text-sm font-semibold mb-2 text-[#161616]">{file && !isRecording ? file.name : "Choose audio file"}</h3>
+                            <div className="flex flex-wrap items-center justify-center gap-1">
+                              {['WAV', 'MP3', 'FLAC'].map(fmt => (
+                                <span key={fmt} className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-[#edf5ff] text-arclogi-primary border border-arclogi-primary/20">{fmt}</span>
+                              ))}
+                              <span className="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider border border-[#e0e0e0] bg-white text-[#525252]">max {asrMaxFileMb} MB</span>
+                              <span className="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider border border-[#e0e0e0] bg-white text-[#525252]">{Math.round(asrMaxDurationSec / 60)} min</span>
+                            </div>
                           </div>
                         </label>
                       </div>
@@ -703,7 +709,10 @@ const Dashboard = () => {
                           <h3 className={clsx("text-sm font-semibold mb-1", isRecording ? "text-[#a2191f]" : "text-[#161616]")}>
                             {isRecording ? "Listening — click to stop" : "Record from microphone"}
                           </h3>
-                          <p className="text-[#6f6f6f] text-xs">Real-time 16 kHz capture</p>
+                          <div className="flex flex-wrap items-center justify-center gap-1 mt-1">
+                            <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-[#edf5ff] text-arclogi-primary border border-arclogi-primary/20">16 kHz</span>
+                            <span className="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider border border-[#e0e0e0] bg-white text-[#525252]">Real-time</span>
+                          </div>
                         </div>
                       </button>
                     </div>
