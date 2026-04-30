@@ -40,6 +40,42 @@ _DEVANAGARI_RE = re.compile(r"[ऀ-ॿ]")
 _DANDA_RE = re.compile(r"[।॥]")
 _WS_RE = re.compile(r"\s+")
 
+# ─── Devanagari structural fixups (post-LM, lossless) ─────────────────────────
+# These patterns only correct *invalid* Unicode sequences that CTC can emit but
+# never appear in well-formed Devanagari training text. KenLM beam search
+# operates at the word level and cannot fix character-level malformations
+# inside a chosen word, so applying them here is strictly additive to the
+# decoder output.
+
+_HALANT = "्"
+_VIRAMA_RUN_RE = re.compile(_HALANT + "{2,}")
+# Dependent vowel signs (matras) and modifiers — must follow a base character
+_DEPENDENT_RE = re.compile(r"[ा-ॏं-ः़॑-॔]")
+# Orphan dependent vowel/modifier at start of a token (after whitespace or BOS)
+_ORPHAN_DEPENDENT_RE = re.compile(
+    r"(^|\s)([ा-ॏं-ः़॑-॔])"
+)
+# Halant immediately before whitespace — invalid: halant must join two
+# consonants, never end a word. Strip the dangling halant.
+_DANGLING_HALANT_RE = re.compile(_HALANT + r"(\s|$)")
+
+
+def polish_devanagari(text: str) -> str:
+    """Apply structurally-safe Devanagari character-level corrections.
+
+    Fixes only patterns that are *invalid* under the Devanagari writing system:
+    runs of halants (CTC stutter), orphaned matras at word starts, dangling
+    halants before whitespace. Does NOT modify word boundaries or apply
+    dictionary corrections — KenLM beam search already handles those.
+    """
+    if not text:
+        return text
+    t = _VIRAMA_RUN_RE.sub(_HALANT, text)
+    t = _ORPHAN_DEPENDENT_RE.sub(r"\1", t)
+    t = _DANGLING_HALANT_RE.sub(r"\1", t)
+    t = _WS_RE.sub(" ", t).strip()
+    return t
+
 
 def normalize_text(text: str) -> str:
     """Keep Devanagari letters/marks/halant/digits + whitespace; drop everything else.
@@ -47,6 +83,11 @@ def normalize_text(text: str) -> str:
     Devanagari digits (०-९) are kept because TSV transcriptions match the audio (e.g.
     "००७ मिलको" is pronounced as Nepali numerals + words). Stripping them would
     cause CTC alignment mismatch.
+
+    The output is then passed through ``polish_devanagari`` which fixes
+    structurally-invalid Devanagari sequences (orphan matras, halant runs,
+    dangling halants). These are safe to apply post-LM — KenLM operates at
+    the word level and cannot correct intra-word Unicode malformations.
     """
     if text is None:
         return ""
@@ -60,7 +101,7 @@ def normalize_text(text: str) -> str:
             out.append(" ")
     t = "".join(out)
     t = _WS_RE.sub(" ", t).strip()
-    return t
+    return polish_devanagari(t)
 
 
 def fileid_to_relpath(file_id: str, ext: str = ".flac") -> str:
