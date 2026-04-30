@@ -33,6 +33,7 @@ import torch.nn.functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import normalize_text  # noqa: E402
+from segmenter import NepaliWordSegmenter, default_wordlist_path  # noqa: E402
 
 AudioInput = Union[str, Path, bytes, np.ndarray, Tuple[np.ndarray, int]]
 TARGET_SR = 16_000
@@ -204,6 +205,7 @@ class ASR:
         lm_beta: float = 0.5,
         lm_beam_width: int = 100,
         amp: bool = False,
+        segmenter: Optional[NepaliWordSegmenter] = None,
     ):
         self.model = model
         self.processor = processor
@@ -213,6 +215,7 @@ class ASR:
         self.lm_beta = lm_beta
         self.lm_beam_width = lm_beam_width
         self.amp = amp
+        self.segmenter = segmenter
 
     @classmethod
     def load(
@@ -224,6 +227,7 @@ class ASR:
         lm_beta: float = 0.5,
         lm_beam_width: int = 100,
         amp: Optional[bool] = None,
+        wordlist: Optional[Union[str, Path]] = None,
     ) -> "ASR":
         from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 
@@ -241,6 +245,11 @@ class ASR:
         if lm_binary is not None and Path(lm_binary).exists():
             lm_decoder = _build_lm_decoder(processor, Path(lm_binary), lm_alpha, lm_beta)
 
+        # Optional dictionary segmenter — splits LM concatenations like
+        # "विविधतापूनअर" → "विविधता पूनअर". Defaults to the bundled wordlist.
+        wl_path = Path(wordlist) if wordlist is not None else default_wordlist_path()
+        segmenter = NepaliWordSegmenter(wl_path) if wl_path.exists() else None
+
         inst = cls(
             model=model,
             processor=processor,
@@ -249,6 +258,7 @@ class ASR:
             lm_alpha=lm_alpha,
             lm_beta=lm_beta,
             lm_beam_width=lm_beam_width,
+            segmenter=segmenter if segmenter and segmenter.ready else None,
         )
         inst.amp = amp
         return inst
@@ -287,6 +297,9 @@ class ASR:
             pred_ids = np.argmax(logits, axis=-1)
             text = self.processor.batch_decode(pred_ids[None, :])[0]
             text = normalize_text(text)
+
+        if self.segmenter is not None and text:
+            text = self.segmenter.segment_text(text)
 
         # Confidence over non-blank frames; blank id is the pad/CTC blank in Wav2Vec2
         blank_id = self.processor.tokenizer.pad_token_id
