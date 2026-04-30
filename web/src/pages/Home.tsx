@@ -59,8 +59,9 @@ const Home = () => {
                     Try ASR
                     <ArrowRight className="h-4 w-4" />
                   </Link>
-                  <Link to="/dashboard#tts" className="carbon-button-ghost">
+                  <Link to="/dashboard#tts" className="carbon-button">
                     Try TTS
+                    <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
               </div>
