@@ -120,12 +120,26 @@ class VITSProvider(TTSProvider):
             # Configure naturalness parameters for Sagar (VTLN optimization)
             # 0.72 is the 'naturalness' sweet spot to prevent robotic ringing
             is_sagar = voice == "Deep-Voice-v2"
-            ns = 0.72 if is_sagar else 0.667
-            nsw = 0.75 if is_sagar else 0.8
-            ls = 1.05 if is_sagar else tempo 
+            # Training corpus pooled several female speakers without speaker
+            # conditioning, so VITS' prior is multi-modal. Pin the RNG and
+            # narrow the sampling noise so every synthesis lands on the same
+            # mode (one consistent voice) instead of drifting between speakers.
+            #
+            # LOCKED DEFAULT VOICE — Kritish validated the timbre produced by
+            # (seed=1337, noise_scale=0.333, noise_scale_w=0.5) on 2026-04-30
+            # and approved it as the default Kriti voice. Do not retune these
+            # three constants without re-validating the resulting voice.
+            seed = 1337
+            torch.manual_seed(seed)
+            np.random.seed(seed)
+            if torch.cuda.is_available():
+                torch.cuda.manual_seed_all(seed)
+            ns = 0.4 if is_sagar else 0.333
+            nsw = 0.5 if is_sagar else 0.5
+            ls = 1.05 if is_sagar else tempo
 
             wav = self.synthesizer.tts(
-                sanitized_text, 
+                sanitized_text,
                 split_sentences=False,
                 noise_scale=ns,
                 noise_scale_w=nsw,
