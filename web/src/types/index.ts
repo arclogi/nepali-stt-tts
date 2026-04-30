@@ -10,6 +10,16 @@ export interface ModelVersionMetrics {
     wer?: number;
     cer?: number;
     loss?: number;
+    decoder?: string;
+    lm_alpha?: number;
+    lm_beta?: number;
+    beam_width?: number;
+    test_n?: number;
+    greedy_wer?: number;
+    greedy_cer?: number;
+    base_model?: string;
+    delta_vs_baseline_wer_pp?: number;
+    delta_vs_baseline_cer_pp?: number;
 }
 
 export interface ModelBase {

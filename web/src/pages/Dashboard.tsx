@@ -628,11 +628,11 @@ const Dashboard = () => {
               <div className="flex-1 min-w-[180px] bg-white px-6 py-4">
                 <div className="carbon-label text-arclogi-primary mb-1">Active engine</div>
                 <p className="text-sm font-semibold text-[#161616]">
-                  {activeTab === 'asr' ? 'Wav2Vec2 · XLSR-53' : 'VITS · Nepali Neural'}
+                  {activeTab === 'asr' ? 'Wav2Vec2 · MMS-300M · v1.4.0' : 'VITS · Nepali Neural'}
                 </p>
               </div>
               {(activeTab === 'asr'
-                ? [['300M', 'Parameters'], ['16 kHz', 'Sample rate'], ['CTC + KenLM', 'Decoder'], ['CPU · 2 workers', 'Inference']]
+                ? [['300M', 'Parameters'], ['9.01%', 'WER (test)'], ['2.35%', 'CER (test)'], ['CTC + KenLM', 'Decoder']]
                 : [['150M', 'Parameters'], ['22.05 kHz', 'Output rate'], ['2 profiles', 'Voices'], ['CPU · 2 workers', 'Inference']]
               ).map(([v, k]) => (
                 <div key={k} className="bg-white px-5 py-4">
@@ -1053,7 +1053,7 @@ const Dashboard = () => {
           <ScrollReveal delay={0.3}>
             <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
               {[
-                { icon: <Cpu className="h-4 w-4" />, title: activeTab === 'asr' ? 'Wav2Vec2 XLSR' : 'VITS Neural', desc: 'Model architecture' },
+                { icon: <Cpu className="h-4 w-4" />, title: activeTab === 'asr' ? 'Wav2Vec2 MMS-300M' : 'VITS Neural', desc: 'Model architecture' },
                 { icon: <Zap className="h-4 w-4" />, title: 'Low latency', desc: 'Real-time processing' },
                 { icon: <Waves className="h-4 w-4" />, title: '16 kHz audio', desc: 'Studio-quality input' },
               ].map((info, i) => (

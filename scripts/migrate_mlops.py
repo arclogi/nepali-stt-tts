@@ -44,15 +44,24 @@ def migrate():
     """)
 
     # 3. Seed Initial Production Models
-    # ASR Model
+    # ASR Model — v1.4.0 MMS-300M + KenLM 4-gram unpruned
     cursor.execute("SELECT id FROM model_versions WHERE model_type = 'asr' AND is_active = 1")
     if not cursor.fetchone():
+        import json as _json
+        _asr_metrics = _json.dumps({
+            "wer": 0.0901, "cer": 0.0235, "decoder": "kenlm-4gram-unpruned",
+            "lm_alpha": 0.5, "lm_beta": 0.5, "beam_width": 100, "test_n": 3947,
+            "greedy_wer": 0.1954, "greedy_cer": 0.0436, "base_model": "facebook/mms-300m",
+        })
         cursor.execute("""
-            INSERT INTO model_versions 
-            (id, model_type, version_tag, file_path, config_path, is_active, status) 
-            VALUES ('5b6664ca-ea5f-4c47-ace0-4bca3c01334d', 'asr', 'v1.0.0-prod', 'asr/model/wav2vec2-xlsr-nepali/final', 'asr/model/wav2vec2-xlsr-nepali/final/vocab.json', 1, 'production')
-        """)
-        print("Seeded production ASR model version.")
+            INSERT INTO model_versions
+            (id, model_type, version_tag, file_path, config_path, metrics_json, is_active, status)
+            VALUES ('5b6664ca-ea5f-4c47-ace0-4bca3c01334d', 'asr', 'v1.4.0-mms300m-kenlm',
+                    'asr/model/wav2vec2-mms300m-nepali/final',
+                    'asr/model/wav2vec2-mms300m-nepali/final/vocab.json',
+                    ?, 1, 'production')
+        """, (_asr_metrics,))
+        print("Seeded production ASR model version (v1.4.0 MMS-300M + KenLM).")
 
     # TTS Model
     cursor.execute("SELECT id FROM model_versions WHERE model_type = 'tts' AND is_active = 1")

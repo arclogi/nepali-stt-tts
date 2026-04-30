@@ -1120,12 +1120,24 @@ const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', mode
     const activeModel = (models as (AsrModel | TtsModel)[]).find(m => m.is_active);
     const list = (models || []) as (AsrModel | TtsModel)[];
 
+    // ASR active-model metric helpers (v1.4.0 MMS-300M + KenLM 4-gram unpruned).
+    // wer_score / cer_score in `asr_models` are stored as percentages.
+    const asrActive = type === 'asr' ? (activeModel as AsrModel | undefined) : undefined;
+    const asrWer = typeof asrActive?.wer_score === 'number' ? asrActive.wer_score : null;
+    const asrCer = typeof asrActive?.cer_score === 'number' ? asrActive.cer_score : null;
+    const asrAccuracy = asrWer !== null ? Math.max(0, 100 - asrWer) : null;
+    const asrWerLabel = asrWer !== null ? `${asrWer.toFixed(2)}%` : '—';
+    const asrCerLabel = asrCer !== null ? `${asrCer.toFixed(2)}%` : '—';
+    const asrArchitecture = 'Wav2Vec2 MMS-300M';
+    const asrDecoder = 'CTC + KenLM 4-gram';
+    const asrDataset = asrActive?.dataset_source || 'OpenSLR-43 + Common Voice';
+
     const stats: { l: string; v: string }[] = type === 'asr'
         ? [
             { l: 'Engine', v: isEnabled ? 'Online' : 'Offline' },
-            { l: 'Parameters', v: '300M' },
-            { l: 'Sample rate', v: '16 kHz' },
-            { l: 'WER (active)', v: `${(activeModel as AsrModel)?.wer_score || '12.4'}%` },
+            { l: 'Parameters', v: asrActive?.parameters || '300M' },
+            { l: 'WER (test set)', v: asrWerLabel },
+            { l: 'CER (test set)', v: asrCerLabel },
         ]
         : [
             { l: 'Engine', v: isEnabled ? 'Online' : 'Offline' },
@@ -1154,7 +1166,7 @@ const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', mode
                         <h3 className="carbon-heading text-base">
                             {activeModel
                                 ? (type === 'asr'
-                                    ? 'XLSR-53 Nepali'
+                                    ? 'MMS-300M Nepali'
                                     : activeModel.name.includes('Kriti')
                                         ? 'Hemkala VITS'
                                         : activeModel.name.includes('Deep')
@@ -1174,13 +1186,16 @@ const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', mode
                 {activeModel ? (
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
                         {([
-                            ['Architecture', type === 'asr' ? 'Wav2Vec2 XLSR' : 'VITS Neural'],
+                            ['Architecture', type === 'asr' ? asrArchitecture : 'VITS Neural'],
                             ['Version', activeModel.version || '1.0.0'],
                             ['Sample rate', type === 'asr' ? '16 kHz' : '22.05 kHz'],
-                            ['Dataset', type === 'asr' ? 'CV + OpenSLR' : 'Studio Corpus'],
-                            type === 'asr' ? ['WER', `${(activeModel as AsrModel).wer_score || '12.4'}%`] : ['Voices', '2 premium'],
-                            type === 'asr' ? ['Decoder', 'CTC + KenLM'] : ['Output', 'WAV / MP3'],
-                        ]).map(([k, v]) => (
+                            ['Dataset', type === 'asr' ? asrDataset : 'Studio Corpus'],
+                            type === 'asr' ? ['WER (test)', asrWerLabel] : ['Voices', '2 premium'],
+                            type === 'asr' ? ['CER (test)', asrCerLabel] : ['Output', 'WAV / MP3'],
+                            type === 'asr' ? ['Decoder', asrDecoder] : null,
+                            type === 'asr' ? ['Base', 'facebook/mms-300m'] : null,
+                            type === 'asr' ? ['Beam · α · β', '100 · 0.5 · 0.5'] : null,
+                        ].filter(Boolean) as Array<[string, string]>).map(([k, v]) => (
                             <div key={k} className="bg-white p-3">
                                 <div className="carbon-label">{k}</div>
                                 <div className="text-sm font-semibold text-[#161616] mt-1">{v}</div>
@@ -1210,11 +1225,19 @@ const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', mode
                     </div>
                     <div>
                         <div className="flex items-baseline justify-between mb-2">
-                            <span className="text-xs font-semibold text-[#c6c6c6]">{type === 'asr' ? 'Accuracy (1 - WER)' : 'Syllabic clarity'}</span>
-                            <span className="font-mono text-lg tabular-nums text-[#78a9ff]">{type === 'asr' ? '87.6%' : '94.2%'}</span>
+                            <span className="text-xs font-semibold text-[#c6c6c6]">{type === 'asr' ? 'Accuracy (1 − WER)' : 'Syllabic clarity'}</span>
+                            <span className="font-mono text-lg tabular-nums text-[#78a9ff]">
+                                {type === 'asr'
+                                    ? (asrAccuracy !== null ? `${asrAccuracy.toFixed(2)}%` : '—')
+                                    : '94.2%'}
+                            </span>
                         </div>
                         <div className="h-1.5 w-full bg-[#393939] overflow-hidden">
-                            <motion.div initial={{ width: 0 }} animate={{ width: type === 'asr' ? '87.6%' : '94.2%' }} className="h-full bg-[#78a9ff]" />
+                            <motion.div
+                                initial={{ width: 0 }}
+                                animate={{ width: type === 'asr' ? `${asrAccuracy ?? 0}%` : '94.2%' }}
+                                className="h-full bg-[#78a9ff]"
+                            />
                         </div>
                     </div>
                 </div>
@@ -1222,7 +1245,7 @@ const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', mode
                 <div className="mt-auto pt-5 border-t border-[#393939] space-y-2 text-[11px]">
                     <div className="flex justify-between text-[#c6c6c6]"><span>Backend</span><span className="text-white">Auto · CPU / CUDA / MPS</span></div>
                     <div className="flex justify-between text-[#c6c6c6]"><span>Mode</span><span className="text-white">Async · Celery</span></div>
-                    <div className="flex justify-between text-[#c6c6c6]"><span>Pipeline</span><span className="text-white truncate ml-2">{type === 'asr' ? '16 kHz + VAD' : 'Phoneme → Mel → Vocoder'}</span></div>
+                    <div className="flex justify-between text-[#c6c6c6]"><span>Pipeline</span><span className="text-white truncate ml-2">{type === 'asr' ? '16 kHz · energy VAD · fp16' : 'Phoneme → Mel → Vocoder'}</span></div>
                 </div>
             </div>
 
@@ -1249,14 +1272,14 @@ const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', mode
                                 </div>
                                 <p className="text-sm font-semibold text-[#161616] truncate">
                                     {type === 'asr'
-                                        ? 'XLSR-53 Nepali'
+                                        ? (model.name || 'MMS-300M Nepali')
                                         : model.name.includes('Kriti')
                                             ? 'Hemkala VITS'
                                             : model.name.includes('Deep')
                                                 ? 'Sagar VITS'
                                                 : model.name}
                                 </p>
-                                <p className="carbon-label mt-1 truncate">{type === 'asr' ? 'CV + OpenSLR' : 'Studio corpus'}</p>
+                                <p className="carbon-label mt-1 truncate">{type === 'asr' ? ((model as AsrModel).dataset_source || 'OpenSLR-43 + Common Voice') : 'Studio corpus'}</p>
                             </div>
                         ))}
                     </div>
@@ -1276,7 +1299,7 @@ const AnalyticsView = ({ analytics }: { analytics: Analytics | null }) => {
             <div className="lg:col-span-12 grid grid-cols-2 md:grid-cols-4 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
                 {[
                     { l: 'Requests today', v: `${analytics?.requests_today || 0}` },
-                    { l: 'Average WER', v: `${((analytics?.avg_wer || 0.11) * 100).toFixed(1)}%` },
+                    { l: 'Active model WER', v: `${((analytics?.avg_wer ?? 0.0901) * 100).toFixed(2)}%` },
                     { l: 'Active personnel', v: `${analytics?.active_users || 0}` },
                     { l: 'Success rate', v: `${analytics?.success_rate || 99.8}%` },
                 ].map((s) => (

@@ -6,8 +6,8 @@ const architectureTiles = [
   {
     icon: <Mic className="h-5 w-5" />,
     label: 'ASR',
-    title: 'Wav2Vec2 XLSR-53',
-    body: 'Fine-tuned Nepali speech recognition for uploaded audio, browser recording, and production transcription workflows.',
+    title: 'Wav2Vec2 MMS-300M · v1.4.0',
+    body: 'Fine-tuned Nepali speech recognition with KenLM 4-gram rescoring — 9.01% WER, 2.35% CER on a 3,947-utterance held-out test set.',
   },
   {
     icon: <Volume2 className="h-5 w-5" />,

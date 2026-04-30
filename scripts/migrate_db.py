@@ -160,13 +160,22 @@ def migrate_db():
 
     # 8. Seed Default Models (MLOps Metadata)
     # ASR Model
-    cursor.execute("SELECT * FROM asr_models WHERE name = 'XLSR-53 Nepali'")
+    cursor.execute("SELECT * FROM asr_models WHERE name = 'MMS-300M Nepali'")
     if not cursor.fetchone():
+        # v1.4.0 — MMS-300M acoustic model + KenLM 4-gram unpruned
+        cursor.execute("UPDATE asr_models SET is_active = 0")  # ensure single active
         cursor.execute('''
             INSERT INTO asr_models (name, version, file_path, wer_score, cer_score, dataset_source, parameters, is_active)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ''', ('XLSR-53 Nepali', '1.0.0', '/app/asr/model/wav2vec2-xlsr-nepali/final', 12.4, 4.2, 'Common Voice + OpenSLR', '300M', 1))
-        print("Seeded ASR model metadata.")
+        ''', (
+            'MMS-300M Nepali',
+            'v1.4.0-mms300m-kenlm',
+            'asr/model/wav2vec2-mms300m-nepali/final',
+            9.01, 2.35,
+            'OpenSLR-43 + Common Voice (158K utts)',
+            '300M', 1,
+        ))
+        print("Seeded ASR model metadata (v1.4.0 MMS-300M + KenLM).")
 
     # TTS Model
     cursor.execute("SELECT * FROM tts_models WHERE name = 'Kriti-Neural-v1'")

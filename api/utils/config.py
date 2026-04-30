@@ -17,9 +17,10 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 480 # 8 hours
 
-    # ASR Settings
-    ASR_MODEL_PATH: str = str(BASE_DIR / "asr" / "model" / "wav2vec2-xlsr-nepali" / "final")
-    ASR_VOCAB_PATH: str = str(BASE_DIR / "asr" / "model" / "wav2vec2-xlsr-nepali" / "final" / "vocab.json")
+    # ASR Settings — Nepali MMS-300M + KenLM 4-gram unpruned (v1.4.0)
+    ASR_MODEL_PATH: str = str(BASE_DIR / "asr" / "model" / "wav2vec2-mms300m-nepali" / "final")
+    ASR_VOCAB_PATH: str = str(BASE_DIR / "asr" / "model" / "wav2vec2-mms300m-nepali" / "final" / "vocab.json")
+    ASR_LM_BINARY: str = str(BASE_DIR / "asr" / "model" / "wav2vec2-mms300m-nepali" / "lm" / "nepali_4gram_unpruned.arpa")
     
     # TTS Settings
     TTS_CHECKPOINT_PATH: str = str(BASE_DIR / "tts" / "model" / "vits_nepali_female_chars-February-13-2026_11+31PM-0000000" / "best_model.pth")
