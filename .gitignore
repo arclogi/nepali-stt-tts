@@ -35,8 +35,11 @@ update.tar.gz
 *.dmg.block.part
 backend.tar.gz
 
-# Local documentation
+# Local documentation (operational, not for version control)
 model_insights.md
+agents_guideline.md
+bugreport.md
+deployment_guide.md
 
 # Local agent context (do not commit)
 CLAUDE.md
