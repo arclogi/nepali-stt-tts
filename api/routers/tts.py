@@ -71,7 +71,7 @@ async def synthesize_text(request: Request, data: SynthesizeRequest):
         task = tts_synthesize_task.delay(data.text, data.voice, data.tempo, data.pitch, user_identity)
 
         if user_identity != "anonymous":
-            redis_client.setex(f"job_owner:{task.id}", 86400, user_identity)
+            redis_client.set(f"job_owner:{task.id}", user_identity, ex=86400)
 
         return {"status": "enqueued", "job_id": task.id}
     except Exception as e:

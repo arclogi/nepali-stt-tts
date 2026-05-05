@@ -176,7 +176,7 @@ async def transcribe_audio(request: Request, file: UploadFile = File(...)):
         task = asr_transcribe_task.delay(audio_b64, user_identity)
 
         if user_identity != "anonymous":
-            redis_client.setex(f"job_owner:{task.id}", 86400, user_identity)
+            redis_client.set(f"job_owner:{task.id}", user_identity, ex=86400)
 
         # Record latency for telemetry
         enqueue_latency = (time.time() - start_time) * 1000
