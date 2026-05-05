@@ -174,11 +174,14 @@ async def transcribe_audio(request: Request, file: UploadFile = File(...)):
     try:
         audio_b64 = base64.b64encode(contents).decode("utf-8")
         task = asr_transcribe_task.delay(audio_b64, user_identity)
-        
+
+        if user_identity != "anonymous":
+            redis_client.setex(f"job_owner:{task.id}", 86400, user_identity)
+
         # Record latency for telemetry
         enqueue_latency = (time.time() - start_time) * 1000
         telemetry_service.record_request(enqueue_latency)
-        
+
         return {"status": "enqueued", "job_id": task.id}
     except Exception as e:
         logger.error(f"ASR Task failed: {e}")
@@ -213,10 +216,20 @@ async def export_srt(data: ExportSRTRequest):
         raise HTTPException(status_code=500, detail="Failed to generate SRT file.")
 
 @router.get("/status/{job_id}")
-async def get_task_status(job_id: str, _user: dict = Depends(get_current_user)):
+async def get_task_status(job_id: str, user: dict = Depends(get_current_user)):
+    try:
+        raw_owner = redis_client.get(f"job_owner:{job_id}")
+    except Exception:
+        raw_owner = None
+
+    if raw_owner:
+        owner = raw_owner.decode() if isinstance(raw_owner, bytes) else raw_owner
+        if user["email"] != owner and user.get("role") != "super_admin":
+            raise HTTPException(status_code=403, detail="Access denied: this result belongs to another user.")
+
     from api.celery_worker import celery
     task_result = celery.AsyncResult(job_id)
-    
+
     response = {"job_id": job_id, "status": task_result.status}
     if task_result.status == "SUCCESS":
         response["result"] = task_result.result
