@@ -33,7 +33,7 @@ Known caveats:
 ## Prerequisites
 
 - **Python 3.10** (the project pins NumPy 1.23.5 / Pandas 1.5.3; newer Pythons may not build).
-- **Node.js 20+** (Vite 8 + React 19).
+- **Node.js 20.19+, 22.12+, or 24+** (Vite 8 engine requirement; 20.0–20.18 will fail at build time).
 - **Redis 6.2+** running locally (`redis-server --daemonize yes` is fine for dev).
 - **FFmpeg** + **libsndfile** (audio decoding for non-WAV uploads).
 - A GPU is optional. Apple Silicon (`DEVICE=mps`), CUDA, or CPU all work.
@@ -77,7 +77,7 @@ python scripts/seed_models.py
 bash run.sh
 ```
 
-`run.sh` checks the toolchain, starts Redis if it isn't running, runs the migrations, and launches Celery + Uvicorn + Vite as background jobs. Stop with `Ctrl-C`.
+`run.sh` handles everything from here: installs missing Python deps, copies `.env.example` if `.env` is absent (warns about the dev `SECRET_KEY`), starts Redis, runs all five migrations, runs `seed_models.py`, and launches Celery + Uvicorn + Vite. Each service logs to `logs/`. Stop with `Ctrl-C`.
 
 Once it's up:
 
