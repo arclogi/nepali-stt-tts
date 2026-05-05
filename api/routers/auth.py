@@ -1,5 +1,6 @@
 from typing import Optional
 import secrets
+import uuid
 from fastapi import APIRouter, HTTPException, Request, status, Depends
 from pydantic import BaseModel, EmailStr
 from api.utils.config import settings
@@ -94,14 +95,15 @@ async def login(request: Request, data: UserLogin):
         expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
         token = jwt.encode(
             {
-                "sub": user["email"], 
-                "role": user["role"], 
+                "sub": user["email"],
+                "role": user["role"],
                 "full_name": user.get("full_name"),
                 "profile_picture": user.get("profile_picture"),
-                "exp": expire
-            }, 
-            settings.SECRET_KEY, 
-            algorithm=settings.ALGORITHM
+                "exp": expire,
+                "jti": str(uuid.uuid4()),
+            },
+            settings.SECRET_KEY,
+            algorithm=settings.ALGORITHM,
         )
         return {"status": "success", "access_token": token, "role": user["role"]}
 
@@ -216,14 +218,15 @@ async def verify_2fa(request: Request, data: Verify2FA):
     expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     token = jwt.encode(
         {
-            "sub": user["email"], 
-            "role": user["role"], 
+            "sub": user["email"],
+            "role": user["role"],
             "full_name": user.get("full_name"),
             "profile_picture": user.get("profile_picture"),
-            "exp": expire
-        }, 
-        settings.SECRET_KEY, 
-        algorithm=settings.ALGORITHM
+            "exp": expire,
+            "jti": str(uuid.uuid4()),
+        },
+        settings.SECRET_KEY,
+        algorithm=settings.ALGORITHM,
     )
 
     return {"status": "success", "access_token": token, "role": user["role"]}

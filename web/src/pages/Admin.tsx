@@ -2075,7 +2075,7 @@ const Admin = () => {
     } catch (err) {
       console.error("Critical batch fetch failure", err);
     }
-  }, [token, handleLogout, userRole]);
+  }, [token, userRole]);
 
   useEffect(() => {
     if (!token) {

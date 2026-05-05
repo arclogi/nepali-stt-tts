@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Response, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Response, Request, status
 from pydantic import BaseModel
 from typing import Optional
 from api.routers.admin import load_system_settings, get_current_user, get_real_ip
@@ -75,7 +75,7 @@ async def synthesize_text(request: Request, data: SynthesizeRequest):
         raise HTTPException(status_code=500, detail="Synthesis engine unreachable.")
 
 @router.get("/status/{job_id}")
-async def get_tts_status(job_id: str):
+async def get_tts_status(job_id: str, _user: dict = Depends(get_current_user)):
     from api.celery_worker import celery
     task_result = celery.AsyncResult(job_id)
     

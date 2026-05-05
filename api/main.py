@@ -271,31 +271,50 @@ async def health_check():
     }
 
 
+_DEV_SECRET = "arclogi-lab-neural-secret-key-2026-default-dev"
+
+
+@app.on_event("startup")
+async def _warn_dev_secret():
+    if settings.SECRET_KEY == _DEV_SECRET:
+        logger.critical(
+            "SECRET_KEY is the public dev placeholder — all JWTs are forgeable. "
+            "Generate a real key and set it in .env before handling any real users."
+        )
+
+
 @app.get("/ready", tags=["Health"], include_in_schema=False)
 async def readiness_check():
     """
     Readiness check - returns 200 only if service can handle requests.
-    Models must be registered and active in DB.
+    Checks DB registry rows AND actual weight file existence on disk.
     """
     checks = {
         "asr_registry": "not_ready",
         "tts_registry": "not_ready",
+        "asr_weights": "missing",
+        "tts_weights": "missing",
         "database": "ok",
-        "redis": "ok"
+        "redis": "ok",
     }
-    
+
+    # Verify weight files exist on disk — DB rows alone are not sufficient.
+    asr_weights_path = os.path.join(settings.ASR_MODEL_PATH, "model.safetensors")
+    checks["asr_weights"] = "ready" if os.path.isfile(asr_weights_path) else "missing"
+
+    checks["tts_weights"] = "ready" if os.path.isfile(settings.TTS_CHECKPOINT_PATH) else "missing"
+
     # Check DB
     try:
         with get_db_connection() as conn:
-            # Check for active models in modern registry
             asr_active = conn.execute("SELECT id FROM model_versions WHERE model_type = 'asr' AND is_active = 1").fetchone()
             tts_active = conn.execute("SELECT id FROM model_versions WHERE model_type = 'tts' AND is_active = 1").fetchone()
-            
+
             checks["asr_registry"] = "ready" if asr_active else "no_active_model"
             checks["tts_registry"] = "ready" if tts_active else "no_active_model"
     except Exception as e:
         checks["database"] = f"error: {str(e)}"
-        
+
     # Check Redis
     try:
         from api.utils.redis_client import get_redis_client
@@ -303,13 +322,20 @@ async def readiness_check():
     except Exception as e:
         checks["redis"] = f"error: {str(e)}"
 
-    is_ready = checks["asr_registry"] == "ready" and checks["tts_registry"] == "ready" and checks["database"] == "ok" and checks["redis"] == "ok"
-    
+    is_ready = (
+        checks["asr_registry"] == "ready"
+        and checks["tts_registry"] == "ready"
+        and checks["asr_weights"] == "ready"
+        and checks["tts_weights"] == "ready"
+        and checks["database"] == "ok"
+        and checks["redis"] == "ok"
+    )
+
     if not is_ready:
         return Response(
             content=json.dumps({"status": "not_ready", "checks": checks}),
             status_code=503,
-            media_type="application/json"
+            media_type="application/json",
         )
 
     return {"status": "ready", "checks": checks}

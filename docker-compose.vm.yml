@@ -14,10 +14,10 @@ services:
       restart_policy:
         condition: none
     command: >
-      sh -c "/opt/venv/bin/python scripts/migrate_db.py && 
-             /opt/venv/bin/python scripts/migrate_training.py && 
-             /opt/venv/bin/python scripts/migrate_mlops.py && 
-             /opt/venv/bin/python scripts/migrate_mlops_v2.py && 
+      sh -c "/opt/venv/bin/python scripts/migrate_db.py &&
+             /opt/venv/bin/python scripts/migrate_training.py &&
+             /opt/venv/bin/python scripts/migrate_mlops.py &&
+             /opt/venv/bin/python scripts/migrate_mlops_v2.py &&
              /opt/venv/bin/python scripts/migrate_user_history.py"
     volumes:
       - "./api:/app/api"
@@ -25,6 +25,8 @@ services:
       - "./scripts:/app/scripts"
       - "./asr:/app/asr"
       - "./tts:/app/tts"
+    env_file:
+      - .env
     environment:
       - REDIS_URL=redis://redis:6379/0
     depends_on:

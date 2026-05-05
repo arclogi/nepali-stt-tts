@@ -15,7 +15,7 @@ This is an internal project — *not* a polished public release. Treat the crede
 | API | FastAPI on port `8000`, all routes under `/api/v1/...`. Auto-generated Swagger at `/api/docs`. |
 | Auth | Email + password (PBKDF2 via `LaboratorySecurity`). Optional TOTP 2FA per user. Optional Google OAuth (set `GOOGLE_CLIENT_*` envs). |
 | Frontend | React 19 + Vite + Tailwind 4. Single SPA: `/`, `/dashboard`, `/admin`, `/profile`, `/login`, `/signup`, `/api-docs`, `/contact`, `/privacy`, `/terms`. |
-| MLOps | Training jobs queued via Celery; candidate models written to `model_versions` and hot-swapped via the admin "Promote" action without a restart. MLflow tracking is best-effort. |
+| MLOps | ASR training is wired end-to-end. **TTS training is a stub** (`pass` in `api/ml/providers/vits.py`) — submitting a TTS training job completes immediately without updating any weights. MLflow tracking is best-effort. |
 | Storage | SQLite (`database/arclogi.db`, WAL mode) + Redis (Celery broker + rate limiter). |
 | Telemetry | `/ws/telemetry` WebSocket pushes CPU/RAM/queue metrics; rendered live in the admin dashboard. |
 | Docker | Production deploys via `docker-compose.vm.yml` (separate `backend`, `asr_worker`, `tts_worker`, `training_worker`, `redis`, `mlflow`, `frontend` services). The committed `docker-compose.yml` is intentionally empty. |
@@ -25,6 +25,8 @@ Known caveats:
 - ASR is Nepali-only. Inputs are resampled to 16 kHz mono; very long audio is split via energy VAD into ≤18 s chunks.
 - TTS supports up to 2000 chars and is biased toward formal Nepali. Numerals (Devanagari and ASCII) are spelled out; a small acronym map covers `API`, `SMS`, `AI`, `ASR`, `TTS`, `Lab`, `App`, `Web`.
 - The default admin password (`arclogi123`) is for first-login only — change it before exposing the service.
+- The `/transcribe` and `/synthesize` endpoints accept unauthenticated requests (25 per IP per 2 h guest limit). This is intentional for demo access but is not commercial-API grade. Job-status polling (`/asr/status/{id}`, `/tts/status/{id}`) requires a valid Bearer token.
+- Logout revocation is enforced via a `jti` claim in every issued JWT. Tokens issued before this was added (pre-`jti` era) cannot be revoked by the blacklist — rotate keys or wait for them to expire naturally.
 
 ---
 

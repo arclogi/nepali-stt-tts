@@ -1,4 +1,4 @@
-from fastapi import APIRouter, File, UploadFile, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, File, UploadFile, HTTPException, Request, Response, status
 from api.routers.admin import load_system_settings, get_current_user, get_real_ip
 from api.services.telemetry_service import redis_client, telemetry_service
 from api.celery_worker import asr_transcribe_task
@@ -213,7 +213,7 @@ async def export_srt(data: ExportSRTRequest):
         raise HTTPException(status_code=500, detail="Failed to generate SRT file.")
 
 @router.get("/status/{job_id}")
-async def get_task_status(job_id: str):
+async def get_task_status(job_id: str, _user: dict = Depends(get_current_user)):
     from api.celery_worker import celery
     task_result = celery.AsyncResult(job_id)
     
