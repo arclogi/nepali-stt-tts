@@ -238,6 +238,21 @@ Note: many endpoints are integration-style and will exercise real Redis / SQLite
 
 ---
 
+## Release / demo checklist
+
+Run through these before a demo or production deploy. Each item maps to a real failure mode.
+
+- [ ] **Backend starts cleanly** — `uvicorn` output has no import errors; `curl http://localhost:8000/health` returns `{"status":"ok"}`
+- [ ] **Celery worker starts** — worker log shows all four queues registered (`asr_queue`, `tts_queue`, `training_queue`, `celery`); no `ModuleNotFoundError`
+- [ ] **Frontend builds** — `cd web && npm run build` exits 0 with no TypeScript errors
+- [ ] **Lint passes** — `cd web && npm run lint` exits 0
+- [ ] **Tests pass** — `pytest -m "not slow"` exits 0 (smoke + security suite; does not require model weights)
+- [ ] **`/ready` is honest** — returns `503` before `python scripts/seed_models.py`; returns `{"status":"ready"}` after
+- [ ] **ASR smoke test** — submit a short (≤10 s) Nepali WAV via the Dashboard; job completes and returns non-empty Nepali text
+- [ ] **TTS smoke test** — submit a short Nepali sentence via the Dashboard; audio plays back and sounds like the approved Kriti voice (not garbled, not a different speaker)
+
+---
+
 ## Deployment (Azure VM)
 
 Production runs on an Azure VM at `/opt/arclogi/app/`. Use the SSH alias `nepali-api` (configured locally) and **`docker-compose.vm.yml`** — *not* the empty top-level `docker-compose.yml`.
