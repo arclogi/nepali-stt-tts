@@ -886,12 +886,12 @@ const Dashboard = () => {
                     </div>
                   </div>
 
-                  {/* Step 2: Text Input */}
+                  {/* Step 2+3: Script & Audio — side by side */}
                   <div className="carbon-card mb-3 p-5 md:p-6">
                     <div className="flex items-center justify-between gap-4 mb-5 flex-wrap">
                       <div>
-                        <div className="carbon-label text-arclogi-primary mb-1">Step 2 · Script</div>
-                        <h2 className="carbon-heading text-xl">Enter Nepali text</h2>
+                        <div className="carbon-label text-arclogi-primary mb-1">Step 2 · Script &amp; Audio</div>
+                        <h2 className="carbon-heading text-xl">Enter text, then listen</h2>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap text-[11px] font-semibold uppercase tracking-[0.32px]">
                         <button
@@ -916,59 +916,144 @@ const Dashboard = () => {
                       </div>
                     </div>
 
-                    <textarea
-                      value={ttsText}
-                      onChange={(e) => setTtsText(e.target.value)}
-                      className={clsx(
-                        "w-full h-56 bg-white border px-4 py-3 text-base font-normal text-[#161616] focus:outline-none transition-colors resize-none",
-                        ttsOverLimit ? "border-[#da1e28] focus:border-[#da1e28]" : "border-[#c6c6c6] focus:border-arclogi-primary"
-                      )}
-                      placeholder="Type or paste Nepali text here..."
-                    />
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
 
-                    <div className="flex items-center justify-between mt-5 gap-4 flex-wrap">
-                      <div className="space-y-1.5">
-                        <div className="flex items-center gap-2 text-sm font-medium tabular-nums">
-                          <span className={clsx(
-                            "inline-flex items-center gap-2 border px-3 py-1.5",
-                            ttsText.length > ttsMaxChars
-                              ? "border-[#da1e28] bg-[#fff1f1] text-[#a2191f]"
-                              : "border-[#e0e0e0] bg-white text-[#525252]"
-                          )}>
-                            <span className="carbon-label">Chars</span>
-                            <span className="font-semibold">{ttsText.length} / {ttsMaxChars}</span>
-                          </span>
-                          <span className={clsx(
-                            "inline-flex items-center gap-2 border px-3 py-1.5",
-                            ttsWordCount > ttsMaxWords
-                              ? "border-[#da1e28] bg-[#fff1f1] text-[#a2191f]"
-                              : "border-[#e0e0e0] bg-white text-[#525252]"
-                          )}>
-                            <span className="carbon-label">Words</span>
-                            <span className="font-semibold">{ttsWordCount} / {ttsMaxWords}</span>
-                          </span>
+                      {/* Left: Script input */}
+                      <div className="flex flex-col gap-4">
+                        <textarea
+                          value={ttsText}
+                          onChange={(e) => setTtsText(e.target.value)}
+                          className={clsx(
+                            "w-full min-h-[224px] flex-1 bg-white border px-4 py-3 text-base font-normal text-[#161616] focus:outline-none transition-colors resize-none",
+                            ttsOverLimit ? "border-[#da1e28] focus:border-[#da1e28]" : "border-[#c6c6c6] focus:border-arclogi-primary"
+                          )}
+                          placeholder="Type or paste Nepali text here..."
+                        />
+
+                        <div className="flex items-end justify-between gap-4 flex-wrap">
+                          <div className="space-y-1.5">
+                            <div className="flex items-center gap-2 text-sm font-medium tabular-nums">
+                              <span className={clsx(
+                                "inline-flex items-center gap-2 border px-3 py-1.5",
+                                ttsText.length > ttsMaxChars
+                                  ? "border-[#da1e28] bg-[#fff1f1] text-[#a2191f]"
+                                  : "border-[#e0e0e0] bg-white text-[#525252]"
+                              )}>
+                                <span className="carbon-label">Chars</span>
+                                <span className="font-semibold">{ttsText.length} / {ttsMaxChars}</span>
+                              </span>
+                              <span className={clsx(
+                                "inline-flex items-center gap-2 border px-3 py-1.5",
+                                ttsWordCount > ttsMaxWords
+                                  ? "border-[#da1e28] bg-[#fff1f1] text-[#a2191f]"
+                                  : "border-[#e0e0e0] bg-white text-[#525252]"
+                              )}>
+                                <span className="carbon-label">Words</span>
+                                <span className="font-semibold">{ttsWordCount} / {ttsMaxWords}</span>
+                              </span>
+                            </div>
+                            {ttsOverLimit && (
+                              <p className="text-xs font-semibold text-[#a2191f] flex items-center gap-2">
+                                <AlertCircle className="h-3.5 w-3.5" />
+                                Over the synthesis limit. Trim the text before submitting.
+                              </p>
+                            )}
+                          </div>
+                          <MagneticButton
+                            onClick={handleSynthesize}
+                            disabled={!ttsText || isLoading || ttsOverLimit}
+                            className={clsx(
+                              "carbon-button min-w-44 justify-center",
+                              (!ttsText || isLoading || ttsOverLimit) && "cursor-not-allowed opacity-60"
+                            )}
+                          >
+                            {isLoading ? (
+                              <span className="flex items-center whitespace-nowrap"><Loader2 className="h-4 w-4 animate-spin mr-2" />Synthesizing</span>
+                            ) : (
+                              <span className="flex items-center whitespace-nowrap"><Sparkles className="h-4 w-4 mr-2" />Convert to speech<ArrowRight className="h-4 w-4 ml-2" /></span>
+                            )}
+                          </MagneticButton>
                         </div>
-                        {ttsOverLimit && (
-                          <p className="text-xs font-semibold text-[#a2191f] flex items-center gap-2">
-                            <AlertCircle className="h-3.5 w-3.5" />
-                            Over the synthesis limit. Trim the text before submitting.
-                          </p>
-                        )}
                       </div>
-                      <MagneticButton
-                        onClick={handleSynthesize}
-                        disabled={!ttsText || isLoading || ttsOverLimit}
-                        className={clsx(
-                          "carbon-button min-w-56 justify-center",
-                          (!ttsText || isLoading || ttsOverLimit) && "cursor-not-allowed opacity-60"
-                        )}
-                      >
-                        {isLoading ? (
-                          <span className="flex items-center whitespace-nowrap"><Loader2 className="h-4 w-4 animate-spin mr-2" />Synthesizing</span>
-                        ) : (
-                          <span className="flex items-center whitespace-nowrap"><Sparkles className="h-4 w-4 mr-2" />Convert to speech<ArrowRight className="h-4 w-4 ml-2" /></span>
-                        )}
-                      </MagneticButton>
+
+                      {/* Right: Audio output */}
+                      <div className="flex flex-col">
+                        <div className="carbon-dark-panel p-5 text-white flex flex-col flex-1 min-h-[224px]">
+                          {result && result.audioBlob ? (
+                            <>
+                              <div className="flex items-center justify-between mb-4">
+                                <div className="flex items-center space-x-2">
+                                  <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                                  <span className="text-[10px] font-semibold uppercase tracking-widest text-[#6f6f6f]">Neural Stream Ready</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[10px] font-semibold tabular-nums text-[#6f6f6f] border border-white/10 px-2 py-1">{result.latency_ms} ms</span>
+                                  <button onClick={downloadAudio} className="p-2 bg-white/5 border border-white/10 text-white hover:bg-white/20 transition-all" title="Download WAV">
+                                    <Download className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+
+                              <div className="h-20 mb-4 flex items-center justify-between px-1 gap-[2px] bg-white/5 border border-white/5 overflow-hidden">
+                                {frequencyBars.map((height, i) => (
+                                  <motion.div
+                                    key={i}
+                                    className="flex-1 bg-arclogi-primary rounded-full"
+                                    animate={{
+                                      height: `${Math.min(100, Math.max(8, height))}%`,
+                                      opacity: 0.3 + (height / 100) * 0.7
+                                    }}
+                                    transition={{ type: "spring", stiffness: 350, damping: 25 }}
+                                    style={{
+                                      originY: 0.5,
+                                      boxShadow: height > 35 ? `0 0 20px rgba(8, 145, 178, ${height / 250})` : 'none'
+                                    }}
+                                  />
+                                ))}
+                              </div>
+
+                              <div className="flex items-center space-x-4 mt-auto">
+                                <button onClick={togglePlayPause} className="p-3 bg-white text-[#161616] rounded-full hover:scale-110 active:scale-95 transition-all shadow-xl flex-shrink-0">
+                                  {isPlaying ? <Pause className="h-5 w-5 fill-current" /> : <Play className="h-5 w-5 fill-current" />}
+                                </button>
+                                <div className="flex-grow space-y-1.5">
+                                  <div className="flex justify-between text-[11px] font-semibold text-[#6f6f6f] tabular-nums">
+                                    <span className={isPlaying ? "text-arclogi-primary" : ""}>{formatTime(currentTime)}</span>
+                                    <span>{formatTime(duration)}</span>
+                                  </div>
+                                  <input type="range" min="0" max={duration || 0} step="0.01" value={currentTime} onChange={handleSeek}
+                                    className="w-full h-1.5 bg-white/10 rounded-full appearance-none cursor-pointer accent-arclogi-primary"
+                                  />
+                                </div>
+                              </div>
+                            </>
+                          ) : isLoading ? (
+                            <div className="flex flex-col items-center justify-center flex-1 gap-4">
+                              <div className="h-10 w-10 rounded-full border-2 border-arclogi-primary/20 border-t-arclogi-primary animate-spin" />
+                              <div className="text-center">
+                                <p className="text-sm font-semibold text-white">Synthesizing audio</p>
+                                <p className="text-[10px] text-[#6f6f6f] uppercase tracking-widest mt-1">Neural engine processing</p>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex flex-col items-center justify-center flex-1 gap-4">
+                              <div className="flex items-end gap-[3px] h-10 opacity-20">
+                                {Array.from({ length: 20 }, (_, i) => (
+                                  <div
+                                    key={i}
+                                    className="w-1.5 bg-arclogi-primary rounded-full"
+                                    style={{ height: `${Math.max(15, Math.abs(Math.sin(i * 0.6)) * 100)}%` }}
+                                  />
+                                ))}
+                              </div>
+                              <div className="text-center">
+                                <p className="text-sm font-semibold text-[#6f6f6f]">Audio will appear here</p>
+                                <p className="text-[10px] text-[#393939] uppercase tracking-widest mt-1">Enter text and synthesize</p>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </div>
 
@@ -980,69 +1065,6 @@ const Dashboard = () => {
                     </motion.div>
                   )}
 
-                  {/* Step 3: Audio Result */}
-                  {result && result.audioBlob && (
-                    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="carbon-card mt-3 overflow-hidden">
-                      <div className="p-5 md:p-6">
-                        <div className="flex items-center justify-between gap-4 mb-5 flex-wrap">
-                          <div>
-                            <div className="carbon-label text-[#24a148] mb-1 inline-flex items-center gap-2">
-                              <Check className="h-3 w-3" /> Step 3 · Result
-                            </div>
-                            <h2 className="carbon-heading text-xl">Generated audio</h2>
-                          </div>
-                          <span className="inline-flex items-center border border-[#c6c6c6] bg-white px-3 py-1.5 text-xs font-semibold text-[#525252] tabular-nums">{result.latency_ms} ms</span>
-                        </div>
-
-                        {/* Audio Player */}
-                        <div className="carbon-dark-panel p-6 text-white">
-                          <div className="flex items-center space-x-2 mb-4">
-                            <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                            <span className="text-[10px] font-semibold uppercase tracking-widest text-[#6f6f6f]">Neural Stream Ready</span>
-                          </div>
-
-                          {/* Dedicated Waveform Visualization Area (Fixed Overlap) */}
-                          <div className="h-24 mb-6 flex items-center justify-between px-1 opacity-90 pointer-events-none gap-[2px] bg-white/5 rounded-xl border border-white/5 overflow-hidden">
-                            {frequencyBars.map((height, i) => (
-                              <motion.div
-                                key={i}
-                                className="flex-1 bg-arclogi-primary rounded-full"
-                                animate={{
-                                  height: `${Math.min(100, Math.max(8, height))}%`,
-                                  opacity: 0.3 + (height / 100) * 0.7
-                                }}
-                                transition={{ type: "spring", stiffness: 350, damping: 25 }}
-                                style={{
-                                    originY: 0.5,
-                                    boxShadow: height > 35 ? `0 0 20px rgba(8, 145, 178, ${height/250})` : 'none'
-                                }}
-                              />
-                            ))}
-                          </div>
-
-                          <div className="flex items-center space-x-5">
-                            <button onClick={togglePlayPause} className="p-4 bg-white text-[#161616] rounded-full hover:scale-110 active:scale-95 transition-all shadow-xl flex-shrink-0">
-                              {isPlaying ? <Pause className="h-6 w-6 fill-current" /> : <Play className="h-6 w-6 fill-current" />}
-                            </button>
-
-                            <div className="flex-grow space-y-2">
-                              <div className="flex justify-between text-[11px] font-semibold text-[#6f6f6f] tabular-nums">
-                                <span className={isPlaying ? "text-arclogi-primary" : ""}>{formatTime(currentTime)}</span>
-                                <span>{formatTime(duration)}</span>
-                              </div>
-                              <input type="range" min="0" max={duration || 0} step="0.01" value={currentTime} onChange={handleSeek}
-                                className="w-full h-2 bg-white/10 rounded-full appearance-none cursor-pointer accent-arclogi-primary"
-                              />
-                            </div>
-
-                            <button onClick={downloadAudio} className="p-3 bg-white/5 border border-white/10 rounded-full text-white hover:bg-white/20 transition-all flex-shrink-0" title="Download WAV">
-                              <Download className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
                 </motion.div>
               )
             )}
