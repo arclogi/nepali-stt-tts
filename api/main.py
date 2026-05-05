@@ -32,9 +32,14 @@ _DEV_SECRET = "arclogi-lab-neural-secret-key-2026-default-dev"
 async def lifespan(app: FastAPI):
     logger.info("Initializing API Gateway...")
     if settings.SECRET_KEY == _DEV_SECRET:
+        if settings.DOCKER_ENV == "production":
+            raise RuntimeError(
+                "SECRET_KEY is the dev placeholder. "
+                "Set a real key in .env (openssl rand -hex 32) and restart."
+            )
         logger.critical(
             "SECRET_KEY is the public dev placeholder — all JWTs are forgeable. "
-            "Generate a real key and set it in .env before handling any real users."
+            "Set a real key in .env before handling real users."
         )
     broadcast_task = asyncio.create_task(telemetry_service.broadcast_stats())
     yield

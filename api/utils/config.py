@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 480 # 8 hours
 
+    # Set by docker-compose to "production" — triggers hard-fail on dev secrets
+    DOCKER_ENV: str = ""
+
     # ASR Settings — Nepali MMS-300M + KenLM 4-gram unpruned (v1.4.0)
     ASR_MODEL_PATH: str = str(BASE_DIR / "asr" / "model" / "wav2vec2-mms300m-nepali" / "final")
     ASR_VOCAB_PATH: str = str(BASE_DIR / "asr" / "model" / "wav2vec2-mms300m-nepali" / "final" / "vocab.json")

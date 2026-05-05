@@ -1,4 +1,101 @@
-# This file is intentionally left empty.
-# Production deployments use docker-compose.vm.yml — see README § Deployment.
+# Local Docker development — builds from source, mounts code for reload.
+# For production use docker-compose.vm.yml instead.
 #
-#   docker compose -f docker-compose.vm.yml up -d --build
+# Prerequisites:
+#   cp .env.example .env        (set SECRET_KEY and ADMIN_PASSWORD)
+#   Place model weights under asr/model/ and tts/model/
+#
+# Usage:
+#   docker compose up --build   first run (builds backend image)
+#   docker compose up           subsequent runs
+#   docker compose down -v      stop and clean volumes
+
+services:
+  redis:
+    image: "redis:7-alpine"
+    ports:
+      - "127.0.0.1:6379:6379"
+    restart: unless-stopped
+
+  db_migration:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    image: nepali-stt-tts-backend:local
+    deploy:
+      restart_policy:
+        condition: none
+    command: >
+      sh -c "/opt/venv/bin/python scripts/migrate_db.py &&
+             /opt/venv/bin/python scripts/migrate_training.py &&
+             /opt/venv/bin/python scripts/migrate_mlops.py &&
+             /opt/venv/bin/python scripts/migrate_mlops_v2.py &&
+             /opt/venv/bin/python scripts/migrate_user_history.py &&
+             /opt/venv/bin/python scripts/seed_models.py || true"
+    volumes:
+      - "./api:/app/api"
+      - "./database:/app/database"
+      - "./scripts:/app/scripts"
+      - "./asr:/app/asr"
+      - "./tts:/app/tts"
+    env_file:
+      - .env
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env before running migrations}
+    depends_on:
+      - redis
+
+  backend:
+    image: nepali-stt-tts-backend:local
+    command: ["/opt/venv/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/api"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - "./asr:/app/asr"
+      - "./tts:/app/tts"
+      - "./api:/app/api"
+      - "./database:/app/database"
+    env_file:
+      - .env
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env — never leave it as the dev placeholder}
+    depends_on:
+      db_migration:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  asr_worker:
+    image: nepali-stt-tts-backend:local
+    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q asr_queue --loglevel=info --pool=solo
+    volumes:
+      - "./asr:/app/asr"
+      - "./tts:/app/tts"
+      - "./api:/app/api"
+      - "./database:/app/database"
+    env_file:
+      - .env
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env}
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  tts_worker:
+    image: nepali-stt-tts-backend:local
+    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q tts_queue --loglevel=info --pool=solo
+    volumes:
+      - "./asr:/app/asr"
+      - "./tts:/app/tts"
+      - "./api:/app/api"
+      - "./database:/app/database"
+    env_file:
+      - .env
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env}
+    depends_on:
+      - backend
+    restart: unless-stopped

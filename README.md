@@ -18,7 +18,7 @@ This is an internal project — *not* a polished public release. Treat the crede
 | MLOps | ASR training is wired end-to-end. **TTS training is a stub** (`pass` in `api/ml/providers/vits.py`) — submitting a TTS training job completes immediately without updating any weights. MLflow tracking is best-effort. |
 | Storage | SQLite (`database/arclogi.db`, WAL mode) + Redis (Celery broker + rate limiter). |
 | Telemetry | `/ws/telemetry` WebSocket pushes CPU/RAM/queue metrics; rendered live in the admin dashboard. |
-| Docker | Production deploys via `docker-compose.vm.yml` (separate `backend`, `asr_worker`, `tts_worker`, `training_worker`, `redis`, `mlflow`, `frontend` services). The committed `docker-compose.yml` is intentionally empty. |
+| Docker | `docker-compose.yml` — local Docker dev (builds from source, mounts code, `--reload`). `docker-compose.vm.yml` — production VM (pre-built image, SSL, MLflow, separate worker containers). |
 
 Known caveats:
 
@@ -259,7 +259,16 @@ Run through these before a demo or production deploy. Each item maps to a real f
 
 ## Deployment (Azure VM)
 
-Production runs on an Azure VM at `/opt/arclogi/app/`. Use the SSH alias `nepali-api` (configured locally) and **`docker-compose.vm.yml`** — *not* the empty top-level `docker-compose.yml`.
+Two compose manifests exist:
+
+| File | Purpose |
+|---|---|
+| `docker-compose.yml` | Local Docker dev — builds from `Dockerfile.backend`, mounts source, `--reload` on port 8000. No SSL. `docker compose up --build` |
+| `docker-compose.vm.yml` | Production VM — requires pre-built `nepali-stt-tts-backend:latest` image, SSL via Let's Encrypt, separate worker containers. `docker compose -f docker-compose.vm.yml up -d --build` |
+
+Both files validate that `SECRET_KEY` and `ADMIN_PASSWORD` are non-empty in `.env` before starting any container (using compose variable interpolation `${VAR:?message}`). The production backend and workers additionally set `DOCKER_ENV=production`, which makes the app hard-fail at startup if `SECRET_KEY` is still the dev placeholder.
+
+Production runs on an Azure VM at `/opt/arclogi/app/`. Use the SSH alias `nepali-api` (configured locally) and `docker-compose.vm.yml`.
 
 Sync code without overwriting the heavy model directories on the box:
 
@@ -328,7 +337,8 @@ scripts/
 tests/
   test_api.py, test_security.py
 docs/                                  # Internal design notes (VITS, XLS-R, roadmaps, runbooks)
-docker-compose.vm.yml                  # Production manifest (NOT the empty docker-compose.yml)
+docker-compose.yml                     # Local Docker dev (builds from source, port 8000, --reload)
+docker-compose.vm.yml                  # Production VM manifest (pre-built image, SSL, MLflow)
 Dockerfile.backend / Dockerfile.frontend
 run.sh                                 # Local dev bootstrap
 ```
