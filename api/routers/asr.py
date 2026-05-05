@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, UploadFile, HTTPException, Request, Response, status
+from fastapi import APIRouter, File, UploadFile, HTTPException, Request, Response, status
 from api.routers.admin import load_system_settings, get_current_user, get_real_ip
 from api.services.telemetry_service import redis_client, telemetry_service
 from api.celery_worker import asr_transcribe_task
@@ -216,7 +216,20 @@ async def export_srt(data: ExportSRTRequest):
         raise HTTPException(status_code=500, detail="Failed to generate SRT file.")
 
 @router.get("/status/{job_id}")
-async def get_task_status(job_id: str, user: dict = Depends(get_current_user)):
+async def get_task_status(job_id: str, request: Request):
+    # Optional auth — guests can poll their own anonymous jobs; ownership is
+    # only enforced when the job was submitted by an authenticated user.
+    user_email = None
+    user_role = None
+    auth_header = request.headers.get("Authorization")
+    if auth_header and auth_header.startswith("Bearer "):
+        try:
+            user = await get_current_user(request)
+            user_email = user["email"]
+            user_role = user.get("role")
+        except HTTPException:
+            pass  # expired/invalid token — treat as anonymous
+
     try:
         raw_owner = redis_client.get(f"job_owner:{job_id}")
     except Exception:
@@ -224,7 +237,7 @@ async def get_task_status(job_id: str, user: dict = Depends(get_current_user)):
 
     if raw_owner:
         owner = raw_owner.decode() if isinstance(raw_owner, bytes) else raw_owner
-        if user["email"] != owner and user.get("role") != "super_admin":
+        if user_email != owner and user_role != "super_admin":
             raise HTTPException(status_code=403, detail="Access denied: this result belongs to another user.")
 
     from api.celery_worker import celery

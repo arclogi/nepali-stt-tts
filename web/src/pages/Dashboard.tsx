@@ -457,6 +457,9 @@ const Dashboard = () => {
 
   const pollTaskStatus = async (jobId: string, type: 'asr' | 'tts') => {
     const endpoint = type === 'asr' ? 'asr/status' : 'tts/status';
+    let transientFailures = 0;
+    const MAX_TRANSIENT = 5;
+
     const poll = async () => {
         try {
             const token = localStorage.getItem('arclogi_token');
@@ -464,6 +467,7 @@ const Dashboard = () => {
                 ...(type === 'tts' ? { responseType: 'blob' } : {}),
                 headers: token ? { 'Authorization': `Bearer ${token}` } : undefined
             });
+            transientFailures = 0; // reset on success
             const contentType = res.headers['content-type'];
             if (type === 'tts' && contentType === 'audio/wav') {
                 const audioBlob = res.data;
@@ -472,7 +476,6 @@ const Dashboard = () => {
                 setResult({ transcription: `Neural synthesis complete. Profile: ${selectedVoice}`, latency_ms: parseInt(latency || "0"), audioBlob });
                 if (audioRef.current) {
                   audioRef.current.src = audioUrl;
-                  // Use playAudio helper to ensure visualizer starts correctly
                   playAudio();
                 }
                 setIsLoading(false);
@@ -483,10 +486,29 @@ const Dashboard = () => {
             if (type === 'tts' && contentType?.includes('application/json')) {
                 const text = await res.data.text(); data = JSON.parse(text);
             }
-            if (data.status === 'FAILURE') { setError(`Background engine reported a failure: ${data.error || 'Unknown error'}`); setIsLoading(false); }
+            if (data.status === 'FAILURE') { setError(`Engine reported a failure: ${data.error || 'Unknown error'}`); setIsLoading(false); }
             else if (data.status === 'SUCCESS' && type === 'asr') { setResult(data.result); setIsLoading(false); }
             else { setTimeout(poll, 1500); }
-        } catch (err) { console.error("Polling error", err); setError("Connection lost during background processing."); setIsLoading(false); }
+        } catch (err) {
+            if (axios.isAxiosError(err)) {
+                const status = err.response?.status;
+                // Hard stop only on ownership denial
+                if (status === 403) {
+                    setError(err.response?.data?.detail || "Access denied.");
+                    setIsLoading(false);
+                    return;
+                }
+                // Retry on transient network / server errors
+                transientFailures++;
+                if (transientFailures < MAX_TRANSIENT) {
+                    setTimeout(poll, 2000 * transientFailures);
+                    return;
+                }
+            }
+            console.error("Polling failed after retries", err);
+            setError("Engine unreachable. Please try again.");
+            setIsLoading(false);
+        }
     };
     poll();
   };
