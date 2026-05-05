@@ -349,4 +349,5 @@ run.sh                                 # Local dev bootstrap
 
 ## License & ownership
 
-Internal project. Owner: Kritish Dhital (`kritishdhital@arclogi.com`). Brand: ArcLogi Neural Infrastructure.
+Internal project. Owner: Arclogi Pvt.Ltd
+
