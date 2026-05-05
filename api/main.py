@@ -292,16 +292,32 @@ async def readiness_check():
         "asr_registry": "not_ready",
         "tts_registry": "not_ready",
         "asr_weights": "missing",
+        "asr_vocab": "missing",
+        "asr_lm": "missing",
         "tts_weights": "missing",
+        "tts_config": "missing",
         "database": "ok",
         "redis": "ok",
     }
 
-    # Verify weight files exist on disk — DB rows alone are not sufficient.
+    # Verify every file that a worker needs to load — DB rows alone are not sufficient.
     asr_weights_path = os.path.join(settings.ASR_MODEL_PATH, "model.safetensors")
     checks["asr_weights"] = "ready" if os.path.isfile(asr_weights_path) else "missing"
 
+    checks["asr_vocab"] = "ready" if os.path.isfile(settings.ASR_VOCAB_PATH) else "missing"
+
+    # KenLM: prefer .bin (faster startup), fall back to .arpa; informational only — greedy
+    # decode still works without it but quality degrades significantly.
+    lm_bin = os.path.splitext(settings.ASR_LM_BINARY)[0] + ".bin"
+    if os.path.isfile(lm_bin):
+        checks["asr_lm"] = "ready"
+    elif os.path.isfile(settings.ASR_LM_BINARY):
+        checks["asr_lm"] = "ready"
+    else:
+        checks["asr_lm"] = "missing"
+
     checks["tts_weights"] = "ready" if os.path.isfile(settings.TTS_CHECKPOINT_PATH) else "missing"
+    checks["tts_config"] = "ready" if os.path.isfile(settings.TTS_CONFIG_PATH) else "missing"
 
     # Check DB
     try:
@@ -321,11 +337,14 @@ async def readiness_check():
     except Exception as e:
         checks["redis"] = f"error: {str(e)}"
 
+    # asr_lm is informational — greedy decode works without it.
     is_ready = (
         checks["asr_registry"] == "ready"
         and checks["tts_registry"] == "ready"
         and checks["asr_weights"] == "ready"
+        and checks["asr_vocab"] == "ready"
         and checks["tts_weights"] == "ready"
+        and checks["tts_config"] == "ready"
         and checks["database"] == "ok"
         and checks["redis"] == "ok"
     )
