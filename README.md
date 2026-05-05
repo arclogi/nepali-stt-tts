@@ -158,6 +158,8 @@ Full variable reference:
 
 Weights are not in git. Download from:
 
+The current link contains old model files with concatenation issue the new model files will be uploaded soon.
+
 > https://arclogi-my.sharepoint.com/:f:/p/kritish_dhital/IgDOLyp-HiHKQ5Upj3RIeP31ARFnqr5Ape1uMC6TmDDkLr4
 
 Place them so the layout matches exactly:
