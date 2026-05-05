@@ -1,0 +1,4 @@
+# This file is intentionally left empty.
+# Production deployments use docker-compose.vm.yml — see README § Deployment.
+#
+#   docker compose -f docker-compose.vm.yml up -d --build
