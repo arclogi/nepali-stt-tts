@@ -51,15 +51,15 @@ pip install -r requirements.txt
 # 2. Frontend deps
 (cd web && npm install)
 
-# 3. Environment
+# 3. Environment (see "Environment and secrets" below for what must change)
 cp .env.example .env
-# Then set SECRET_KEY (python -c "import secrets; print(secrets.token_urlsafe(32))")
-# and ADMIN_PASSWORD to something you actually want.
+# Set SECRET_KEY: python -c "import secrets; print(secrets.token_urlsafe(32))"
+# Set ADMIN_PASSWORD before the next step — it's only read during migration.
 
-# 4. Place the model weights (see "Model assets" below) at:
-#    asr/model/wav2vec2-mms300m-nepali/final/
-#    asr/model/wav2vec2-mms300m-nepali/lm/nepali_4gram_unpruned.{bin,arpa}
-#    tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/
+# 4. Place model weights (see "Model assets" below for exact file list)
+#    asr/model/wav2vec2-mms300m-nepali/final/   ← model.safetensors + vocab.json + tokenizer files
+#    asr/model/wav2vec2-mms300m-nepali/lm/      ← nepali_4gram_unpruned.bin (or .arpa)
+#    tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/  ← best_model.pth + config.json
 
 # 5. Run all migrations
 python scripts/migrate_db.py
@@ -68,7 +68,10 @@ python scripts/migrate_mlops.py
 python scripts/migrate_mlops_v2.py
 python scripts/migrate_user_history.py
 
-# 6. Start everything (Redis, Celery, Uvicorn, Vite)
+# 6. Register model weights in the database (requires step 4 weights to be on disk)
+python scripts/seed_models.py
+
+# 7. Start everything (Redis, Celery, Uvicorn, Vite)
 bash run.sh
 ```
 
@@ -107,50 +110,93 @@ On macOS, export `OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES` before starting the w
 
 ---
 
-## Model assets
+## Environment and secrets
 
-Weights are not in git. Download from:
+Copy the template and edit the three values that must change before the app does anything useful:
 
-> https://arclogi-my.sharepoint.com/:f:/p/kritish_dhital/IgDOLyp-HiHKQ5Upj3RIeP31ARFnqr5Ape1uMC6TmDDkLr4
-
-Place them so the layout matches:
-
-```
-asr/model/
-  wav2vec2-mms300m-nepali/
-    final/                            # acoustic model + tokenizer + vocab.json
-    lm/
-      nepali_4gram_unpruned.bin       # preferred (faster startup)
-      nepali_4gram_unpruned.arpa      # fallback
-tts/model/
-  vits_nepali_female_chars-February-13-2026_11+31PM-0000000/
-    best_model.pth
-    config.json
+```bash
+cp .env.example .env
 ```
 
-If `nepali_4gram_unpruned.bin` is missing the provider falls back to the `.arpa` (slower load). Override with the `ASR_LM_BINARY` env var.
+**Required before first run:**
 
----
+| Variable | What to do |
+|---|---|
+| `SECRET_KEY` | Generate a real key: `python -c "import secrets; print(secrets.token_urlsafe(32))"`. The dev placeholder is in the public repo — any JWT signed with it is trivially forged. |
+| `ADMIN_PASSWORD` | Set this **before** running `migrate_db.py`. The seeded hash goes straight into SQLite during migration; changing this env var later has no effect on an existing database. Default `arclogi123` must not be used for anything beyond a local throwaway. |
+| `REDIS_URL` | Default `redis://localhost:6379/0` works for local dev. Verify Redis is reachable: `redis-cli ping` → `PONG`. On the VM use `redis://redis:6379/0` (Docker-internal hostname). |
 
-## Configuration
+Everything else (Google OAuth, SMTP, MLflow) is optional and can be left unset initially. SMTP being absent causes the API to log password-reset OTPs locally instead of emailing them.
 
-Set in `.env` (loaded by `pydantic-settings`):
+For a production VM, copy `.env.vm.example` instead of `.env.example` — it pre-sets the Docker-internal `REDIS_URL`, the `gunj.arclogi.com` CORS origins, and the HTTPS redirect target.
+
+Full variable reference:
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `SECRET_KEY` | JWT signing key — **must** be replaced for any non-dev use | dev placeholder |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Seed values for the first super-admin (used only on initial migration) | `admin@arclogi.com` / `arclogi123` |
+| `SECRET_KEY` | JWT signing key | dev placeholder — **must change** |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | First super-admin seed (`migrate_db.py` only) | `admin@arclogi.com` / `arclogi123` |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Session lifetime | `480` (8 h) |
 | `REDIS_URL` | Celery broker + rate-limiter store | `redis://localhost:6379/0` |
 | `DATABASE_PATH` | SQLite file path | `database/arclogi.db` |
 | `DB_POOL_SIZE` | Connections per process pool | `10` (production: `10`–`15`) |
 | `DEVICE` | `auto`, `cpu`, `cuda`, or `mps` | `auto` |
-| `ALLOWED_ORIGINS` | Comma-separated CORS origins; falls back to `localhost` + `*.arclogi.com` | unset |
+| `ALLOWED_ORIGINS` | Comma-separated CORS origins | `localhost:5173`, `*.arclogi.com` |
 | `FRONTEND_URL` | Used by `/` to redirect to the SPA | `http://localhost:80` |
-| `ASR_LM_BINARY` | Override path to the KenLM artifact | unset |
+| `ASR_LM_BINARY` | Override path to the KenLM `.bin` artifact | unset |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REDIRECT_URI` | Google OAuth (optional) | unset |
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` / `SMTP_FROM_NAME` | Password-reset OTP email; logs the OTP locally if unset | Gmail relay |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` / `SMTP_FROM_NAME` | Password-reset OTP email; logs OTP locally if unset | unset |
 | `MLFLOW_TRACKING_URI` | Best-effort MLflow tracker | `http://mlflow:5000` |
+
+---
+
+## Model assets
+
+**The app starts but `/ready` returns `503` until the real weights are on disk and registered. ASR and TTS features will not function.**
+
+Weights are not in git. Download from:
+
+> https://arclogi-my.sharepoint.com/:f:/p/kritish_dhital/IgDOLyp-HiHKQ5Upj3RIeP31ARFnqr5Ape1uMC6TmDDkLr4
+
+Place them so the layout matches exactly:
+
+```
+asr/model/
+  wav2vec2-mms300m-nepali/
+    final/                             ← acoustic model directory
+      model.safetensors                ← required
+      vocab.json                       ← required
+      config.json
+      tokenizer_config.json
+      preprocessor_config.json
+      special_tokens_map.json
+      added_tokens.json
+    lm/
+      nepali_4gram_unpruned.bin        ← preferred (faster startup)
+      nepali_4gram_unpruned.arpa       ← fallback if .bin is absent
+tts/model/
+  vits_nepali_female_chars-February-13-2026_11+31PM-0000000/
+    best_model.pth                     ← required
+    config.json                        ← required
+```
+
+After placing the weights, register them in the database:
+
+```bash
+python scripts/seed_models.py
+```
+
+This inserts `model_versions` rows pointing at the paths above and marks both as `is_active = 1`. It is idempotent — safe to re-run.
+
+Verify the app is ready:
+
+```bash
+curl -s http://localhost:8000/ready
+# {"status":"ready"}   ← both models active
+# HTTP 503             ← weights missing or not seeded
+```
+
+If `nepali_4gram_unpruned.bin` is absent the provider falls back to the `.arpa` (slower load, same accuracy). Override the path with `ASR_LM_BINARY`.
 
 ---
 
