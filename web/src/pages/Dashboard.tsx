@@ -54,41 +54,42 @@ const VoiceCard = ({ name, subtitle, badge, selected, modelInfo, onClick }: {
   <button
     onClick={onClick}
     className={clsx(
-      "relative w-full overflow-hidden border p-6 text-left transition-colors group",
+      "relative w-full overflow-hidden border px-4 py-3 text-left transition-colors flex items-center gap-3",
       selected
         ? "border-arclogi-primary bg-[#edf5ff]"
         : "border-[#c6c6c6] bg-white hover:bg-[#f4f4f4]"
     )}
   >
-    {/* Badge */}
-    <div className="flex items-center justify-between mb-4">
-      <span className={clsx(
-        "px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.32px]",
-        selected ? "bg-arclogi-primary text-white" : "bg-[#e0e0e0] text-[#6f6f6f]"
-      )}>
-        {badge}
-      </span>
-      {selected && (
-        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="flex h-5 w-5 items-center justify-center bg-arclogi-primary">
-          <Check className="h-3 w-3 text-white" />
-        </motion.div>
+    {/* Icon */}
+    <div className={clsx(
+      "flex-shrink-0 flex h-8 w-8 items-center justify-center border transition-colors",
+      selected ? "border-arclogi-primary bg-white" : "border-[#e0e0e0] bg-[#f4f4f4]"
+    )}>
+      <Volume2 className={clsx("h-4 w-4", selected ? "text-arclogi-primary" : "text-[#6f6f6f]")} />
+    </div>
+
+    {/* Text */}
+    <div className="flex-1 min-w-0">
+      <div className="flex items-center gap-2 mb-0.5">
+        <span className={clsx(
+          "px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.32px]",
+          selected ? "bg-arclogi-primary text-white" : "bg-[#e0e0e0] text-[#6f6f6f]"
+        )}>
+          {badge}
+        </span>
+        <h3 className={clsx("text-sm font-semibold", selected ? "text-arclogi-primary" : "text-[#161616]")}>{name}</h3>
+      </div>
+      <p className={clsx("text-[11px] font-medium truncate", selected ? "text-arclogi-primary/60" : "text-[#6f6f6f]")}>{subtitle}</p>
+      {modelInfo && (
+        <p className={clsx("text-[9px] font-semibold uppercase tracking-[0.32px] mt-0.5", selected ? "text-arclogi-primary/50" : "text-[#a8a8a8]")}>{modelInfo}</p>
       )}
     </div>
 
-    {/* Avatar Circle */}
-    <div className={clsx(
-      "mb-4 flex h-12 w-12 items-center justify-center border transition-colors",
-      selected ? "border-arclogi-primary bg-white" : "border-[#e0e0e0] bg-[#f4f4f4]"
-    )}>
-      <Volume2 className={clsx("h-6 w-6", selected ? "text-arclogi-primary" : "text-[#6f6f6f]")} />
-    </div>
-
-    <h3 className={clsx("text-lg font-semibold mb-1", selected ? "text-arclogi-primary" : "text-[#161616]")}>{name}</h3>
-    <p className={clsx("text-xs font-medium mb-3", selected ? "text-arclogi-primary/60" : "text-[#6f6f6f]")}>{subtitle}</p>
-    {modelInfo && (
-      <div className={clsx("mt-1 inline-block px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.32px]", selected ? "bg-white text-arclogi-primary" : "bg-[#f4f4f4] text-[#6f6f6f]")}>
-        {modelInfo}
-      </div>
+    {/* Check */}
+    {selected && (
+      <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="flex-shrink-0 flex h-5 w-5 items-center justify-center bg-arclogi-primary">
+        <Check className="h-3 w-3 text-white" />
+      </motion.div>
     )}
   </button>
 );
@@ -855,16 +856,16 @@ const Dashboard = () => {
                 <motion.div key="tts" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }}>
 
                   {/* Step 1: Voice Selection */}
-                  <div className="carbon-card mb-3 p-5 md:p-6">
-                    <div className="flex items-center justify-between gap-4 mb-5 flex-wrap">
+                  <div className="carbon-card mb-3 px-5 py-4 md:px-6">
+                    <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
                       <div>
-                        <div className="carbon-label text-arclogi-primary mb-1">Step 1 · Voice</div>
-                        <h2 className="carbon-heading text-xl">Select voice profile</h2>
+                        <div className="carbon-label text-arclogi-primary mb-0.5">Step 1 · Voice</div>
+                        <h2 className="carbon-heading text-base">Select voice profile</h2>
                       </div>
                       <span className="carbon-tag">Premium neural</span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <VoiceCard
                         id="Kriti-Neural-v1"
                         name="Hemkala"
