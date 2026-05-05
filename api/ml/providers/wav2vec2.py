@@ -310,3 +310,4 @@ class Wav2Vec2Provider(ASRProvider):
         model.save_pretrained(output_dir)
         processor.save_pretrained(output_dir)
         stream_log(f"Fine-tuning complete. Weights at {output_dir}")
+        return {"loss": round(avg_loss, 6)}

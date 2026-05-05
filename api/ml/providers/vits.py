@@ -217,7 +217,10 @@ class VITSProvider(TTSProvider):
             return {"audio_content": None, "latency_ms": 0, "sample_rate": 0, "error": str(e)}
 
     def train(self, config: Dict[str, Any]) -> None:
-        pass
+        raise NotImplementedError(
+            "TTS fine-tuning is not implemented. The voice model is locked to the "
+            "approved Kriti voice. To retrain, contact the model training team."
+        )
 
     def unload(self) -> None:
         self.synthesizer = None

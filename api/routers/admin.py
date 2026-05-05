@@ -398,12 +398,14 @@ async def get_analytics():
             "SELECT metrics_json FROM model_versions WHERE model_type = 'asr' AND is_active = 1"
         ).fetchone()
         
-        avg_wer = 0.0
+        avg_wer = None
         if wer_result and wer_result[0]:
             try:
                 import json
                 metrics = json.loads(wer_result[0])
-                avg_wer = round(metrics.get("wer", 0.0), 4)
+                wer_val = metrics.get("wer")
+                if wer_val is not None:
+                    avg_wer = round(float(wer_val), 4)
             except Exception:
                 pass
 

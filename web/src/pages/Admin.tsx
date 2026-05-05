@@ -1229,13 +1229,13 @@ const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', mode
                             <span className="font-mono text-lg tabular-nums text-[#78a9ff]">
                                 {type === 'asr'
                                     ? (asrAccuracy !== null ? `${asrAccuracy.toFixed(2)}%` : '—')
-                                    : '94.2%'}
+                                    : '—'}
                             </span>
                         </div>
                         <div className="h-1.5 w-full bg-[#393939] overflow-hidden">
                             <motion.div
                                 initial={{ width: 0 }}
-                                animate={{ width: type === 'asr' ? `${asrAccuracy ?? 0}%` : '94.2%' }}
+                                animate={{ width: type === 'asr' ? `${asrAccuracy ?? 0}%` : '0%' }}
                                 className="h-full bg-[#78a9ff]"
                             />
                         </div>
@@ -1299,9 +1299,9 @@ const AnalyticsView = ({ analytics }: { analytics: Analytics | null }) => {
             <div className="lg:col-span-12 grid grid-cols-2 md:grid-cols-4 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
                 {[
                     { l: 'Requests today', v: `${analytics?.requests_today || 0}` },
-                    { l: 'Active model WER', v: `${((analytics?.avg_wer ?? 0.0901) * 100).toFixed(2)}%` },
+                    { l: 'Active model WER', v: analytics?.avg_wer != null ? `${(analytics.avg_wer * 100).toFixed(2)}%` : '—' },
                     { l: 'Active personnel', v: `${analytics?.active_users || 0}` },
-                    { l: 'Success rate', v: `${analytics?.success_rate || 99.8}%` },
+                    { l: 'Success rate', v: analytics != null ? `${analytics.success_rate}%` : '—' },
                 ].map((s) => (
                     <div key={s.l} className="bg-white p-4">
                         <div className="carbon-label">{s.l}</div>
@@ -1340,19 +1340,19 @@ const AnalyticsView = ({ analytics }: { analytics: Analytics | null }) => {
                     <div>
                         <div className="flex items-baseline justify-between mb-2">
                             <span className="text-xs font-semibold text-[#c6c6c6]">ASR confidence</span>
-                            <span className="font-mono text-xl tabular-nums text-[#78a9ff]">{((analytics?.avg_confidence || 0.89) * 100).toFixed(1)}%</span>
+                            <span className="font-mono text-xl tabular-nums text-[#78a9ff]">{analytics?.avg_confidence != null ? `${(analytics.avg_confidence * 100).toFixed(1)}%` : '—'}</span>
                         </div>
                         <div className="h-1.5 w-full bg-[#393939] overflow-hidden">
-                            <motion.div initial={{ width: 0 }} animate={{ width: `${(analytics?.avg_confidence || 0.89) * 100}%` }} className="h-full bg-arclogi-primary" />
+                            <motion.div initial={{ width: 0 }} animate={{ width: analytics?.avg_confidence != null ? `${(analytics.avg_confidence * 100).toFixed(1)}%` : '0%' }} className="h-full bg-arclogi-primary" />
                         </div>
                     </div>
                     <div>
                         <div className="flex items-baseline justify-between mb-2">
                             <span className="text-xs font-semibold text-[#c6c6c6]">TTS syllabic clarity</span>
-                            <span className="font-mono text-xl tabular-nums text-[#78a9ff]">94.2%</span>
+                            <span className="font-mono text-xl tabular-nums text-[#78a9ff]">—</span>
                         </div>
                         <div className="h-1.5 w-full bg-[#393939] overflow-hidden">
-                            <motion.div initial={{ width: 0 }} animate={{ width: '94.2%' }} className="h-full bg-[#78a9ff]" />
+                            <motion.div initial={{ width: 0 }} animate={{ width: '0%' }} className="h-full bg-[#78a9ff]" />
                         </div>
                     </div>
                 </div>

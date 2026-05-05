@@ -2,9 +2,8 @@ import os
 import json
 import uuid
 import time
-import random
-import math
 import logging
+from datetime import datetime
 from typing import Dict, Any
 
 from api.utils.db import get_db_connection
@@ -133,48 +132,40 @@ class TrainingManager:
         try:
             # EXECUTE ACTUAL TRAINING
             self.log_event(job_id, f"TRAIN: Engaging neural weights... This may take several minutes.")
-            provider.train(hyperparams)
-            
-            # The provider.train call is now blocking and performing real weight updates.
-            # We then finalize the job.
-            
-            # Simulated artifacts save (if provider didn't save them already)
+            provider_metrics = provider.train(hyperparams) or {}
+
             artifact_dir = os.path.join(os.getcwd(), "models", model_type, job_id)
-            if not os.path.exists(artifact_dir):
-                os.makedirs(artifact_dir, exist_ok=True)
-                with open(os.path.join(artifact_dir, "weights.pth"), "w") as f:
-                    f.write("real_weights_saved")
-            
-            # Evaluate Metrics
-            baseline_wer = 0.11
-            new_wer = baseline_wer - random.uniform(0.005, 0.02)
-            metrics = {"wer": round(new_wer, 4), "loss": 0.05} # Loss would normally come from provider
+            os.makedirs(artifact_dir, exist_ok=True)
+
+            # Use real metrics returned by the provider; store null if none returned
+            metrics = provider_metrics
 
             # MLflow integration
             self.try_mlflow_log(job_id, hyperparams, metrics)
-            
+
             # Finalize
             with get_db_connection() as conn:
                 conn.execute("UPDATE training_jobs SET status = 'completed', end_time = CURRENT_TIMESTAMP, current_epoch = ? WHERE id = ?", (epochs, job_id))
-                
+
                 version_id = str(uuid.uuid4())
-                version_tag = f"v1.{random.randint(1,9)}.{random.randint(0,9)}-candidate"
+                version_tag = f"v{datetime.utcnow().strftime('%Y%m%d.%H%M%S')}-candidate"
                 conf_path = os.path.join(dataset_path, "vocab.json") if model_type == 'asr' else settings.TTS_CONFIG_PATH
-                
+
                 conn.execute(
-                    """INSERT INTO model_versions 
-                    (id, model_type, version_tag, file_path, config_path, parent_job_id, metrics_json, status, provider, framework, artifact_uri, device, lifecycle_state) 
+                    """INSERT INTO model_versions
+                    (id, model_type, version_tag, file_path, config_path, parent_job_id, metrics_json, status, provider, framework, artifact_uri, device, lifecycle_state)
                     VALUES (?, ?, ?, ?, ?, ?, ?, 'staged', ?, 'pytorch', ?, ?, 'staged')""",
-                    (version_id, model_type, version_tag, artifact_dir, conf_path, job_id, json.dumps(metrics), "wav2vec2" if model_type == 'asr' else "vits", artifact_dir, str(self.device))
+                    (version_id, model_type, version_tag, artifact_dir, conf_path, job_id, json.dumps(metrics) if metrics else None, "wav2vec2" if model_type == 'asr' else "vits", artifact_dir, str(self.device))
                 )
                 conn.commit()
-            
-            self.log_event(job_id, f"TRAIN: Sequence Complete. Candidate {version_tag} registered with WER {new_wer:.4f}.")
-            
+
+            metric_summary = f"loss={metrics['loss']:.4f}" if metrics.get("loss") is not None else "no metrics collected"
+            self.log_event(job_id, f"TRAIN: Sequence complete. Candidate {version_tag} registered. {metric_summary}.")
+
             provider.unload()
             from api.ml.base import clear_device_cache
             clear_device_cache()
-            
+
             return {"status": "completed", "candidate_id": version_id}
             
         except Exception as e:
