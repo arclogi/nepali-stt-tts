@@ -654,82 +654,91 @@ const Dashboard = () => {
               ) : (
                 <motion.div key="asr" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }}>
 
-                  {/* Step 1: Upload / Record */}
+                  {/* Step 1+2: Upload & Transcribe — side by side */}
                   <div className="carbon-card mb-3 p-5 md:p-6">
                     <div className="flex items-center justify-between gap-4 mb-5 flex-wrap">
                       <div>
-                        <div className="carbon-label text-arclogi-primary mb-1">Step 1 · Upload</div>
-                        <h2 className="carbon-heading text-xl">Upload or record audio</h2>
+                        <div className="carbon-label text-arclogi-primary mb-1">Step 1 · Upload &amp; Transcribe</div>
+                        <h2 className="carbon-heading text-xl">Upload audio, read the transcript</h2>
                       </div>
-                      <div className="flex items-center gap-2 flex-wrap text-[11px] font-semibold uppercase tracking-[0.32px]">
-                        <span className="inline-flex items-center gap-2 border border-[#c6c6c6] bg-white px-3 py-1.5 text-[#0043ce]">
-                          <span className="h-1.5 w-1.5 bg-arclogi-primary" />
-                          Max file · {asrMaxFileMb} MB
-                        </span>
-                        <span className="inline-flex items-center gap-2 border border-[#c6c6c6] bg-white px-3 py-1.5 text-[#0043ce]">
-                          <span className="h-1.5 w-1.5 bg-arclogi-primary" />
-                          Max duration · {Math.round(asrMaxDurationSec / 60)} min
-                        </span>
-                      </div>
+                      <span className="inline-flex items-center gap-2 border border-[#c6c6c6] bg-white px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.32px] text-[#0043ce]">
+                        <span className="h-1.5 w-1.5 bg-arclogi-primary" />
+                        Max {asrMaxFileMb} MB · {Math.round(asrMaxDurationSec / 60)} min
+                      </span>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {/* File Upload */}
-                      <div className={clsx("relative", isLoading && "opacity-50 pointer-events-none")}>
-                        <input type="file" accept="audio/*" onChange={handleFileChange} className="hidden" id="audio-upload" disabled={isLoading} />
-                        <label htmlFor="audio-upload" className="relative flex flex-col h-44 items-center justify-center border-2 border-dashed border-[#c6c6c6] rounded-xl p-4 cursor-pointer overflow-hidden transition-all hover:bg-[#f4f4f4] hover:border-arclogi-primary/30 group">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                      {/* Left: Upload + Mic + Preview + Transcribe */}
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-2 gap-3">
+                          {/* File Upload */}
+                          <div className={clsx("relative", isLoading && "opacity-50 pointer-events-none")}>
+                            <input type="file" accept="audio/*" onChange={handleFileChange} className="hidden" id="audio-upload" disabled={isLoading} />
+                            <label htmlFor="audio-upload" className="relative flex flex-col h-32 items-center justify-center border-2 border-dashed border-[#c6c6c6] rounded-xl p-3 cursor-pointer overflow-hidden transition-all hover:bg-[#f4f4f4] hover:border-arclogi-primary/30 group">
+                              <div className="relative z-10 text-center">
+                                <div className="bg-[#edf5ff] p-2.5 inline-block mb-2 group-hover:bg-arclogi-primary/15 transition-colors">
+                                  <Upload className="h-4 w-4 text-arclogi-primary" />
+                                </div>
+                                <h3 className="text-xs font-semibold mb-1.5 text-[#161616] line-clamp-1">{file && !isRecording ? file.name : "Choose file"}</h3>
+                                <div className="flex flex-wrap items-center justify-center gap-1">
+                                  {['WAV', 'MP3', 'FLAC'].map(fmt => (
+                                    <span key={fmt} className="px-1 py-0.5 text-[8px] font-bold uppercase tracking-wider bg-[#edf5ff] text-arclogi-primary border border-arclogi-primary/20">{fmt}</span>
+                                  ))}
+                                </div>
+                              </div>
+                            </label>
+                          </div>
 
-                          <div className="relative z-10 text-center">
-                            <div className="bg-[#edf5ff] p-3 inline-block mb-3 group-hover:bg-arclogi-primary/15 transition-colors">
-                              <Upload className="h-5 w-5 text-arclogi-primary" />
+                          {/* Microphone */}
+                          <button
+                            onClick={isRecording ? stopRecording : startRecording}
+                            disabled={isLoading}
+                            className={clsx(
+                              "relative flex flex-col h-32 w-full items-center justify-center border border-dashed p-3 transition-colors overflow-hidden group rounded-xl",
+                              isRecording ? "border-[#da1e28] bg-[#fff1f1]" : "border-[#c6c6c6] hover:bg-[#f4f4f4] hover:border-arclogi-primary",
+                              isLoading && "opacity-50 pointer-events-none cursor-not-allowed"
+                            )}
+                          >
+                            {isRecording && (
+                              <motion.div animate={{ opacity: [0.1, 0.3, 0.1], scale: [1, 1.05, 1] }} transition={{ duration: 2, repeat: Infinity }} className="absolute inset-0 bg-[#da1e28]/10" />
+                            )}
+                            <div className="relative z-10 text-center">
+                              <div className={clsx(
+                                "p-2.5 inline-block mb-2 transition-colors",
+                                isRecording ? "bg-[#da1e28] text-white animate-pulse" : "bg-[#edf5ff] text-arclogi-primary group-hover:bg-arclogi-primary/15"
+                              )}>
+                                {isRecording ? <Square className="h-4 w-4 fill-current" /> : <Mic className="h-4 w-4" />}
+                              </div>
+                              <h3 className={clsx("text-xs font-semibold", isRecording ? "text-[#a2191f]" : "text-[#161616]")}>
+                                {isRecording ? "Click to stop" : "Record mic"}
+                              </h3>
+                              <p className="text-[9px] text-[#6f6f6f] mt-1">16 kHz · Real-time</p>
                             </div>
-                            <h3 className="text-sm font-semibold mb-2 text-[#161616]">{file && !isRecording ? file.name : "Choose audio file"}</h3>
-                            <div className="flex flex-wrap items-center justify-center gap-1">
-                              {['WAV', 'MP3', 'FLAC'].map(fmt => (
-                                <span key={fmt} className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-[#edf5ff] text-arclogi-primary border border-arclogi-primary/20">{fmt}</span>
-                              ))}
-                              <span className="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider border border-[#e0e0e0] bg-white text-[#525252]">max {asrMaxFileMb} MB</span>
-                              <span className="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider border border-[#e0e0e0] bg-white text-[#525252]">{Math.round(asrMaxDurationSec / 60)} min</span>
-                            </div>
-                          </div>
-                        </label>
-                      </div>
-
-                      {/* Microphone */}
-                      <button
-                        onClick={isRecording ? stopRecording : startRecording}
-                        disabled={isLoading}
-                        className={clsx(
-                          "relative flex flex-col h-44 w-full items-center justify-center border border-dashed p-4 transition-colors overflow-hidden group",
-                          isRecording ? "border-[#da1e28] bg-[#fff1f1]" : "border-[#c6c6c6] hover:bg-[#f4f4f4] hover:border-arclogi-primary",
-                          isLoading && "opacity-50 pointer-events-none cursor-not-allowed"
-                        )}
-                      >
-                        {isRecording && (
-                          <motion.div animate={{ opacity: [0.1, 0.3, 0.1], scale: [1, 1.05, 1] }} transition={{ duration: 2, repeat: Infinity }} className="absolute inset-0 bg-[#da1e28]/10" />
-                        )}
-                        <div className="relative z-10 text-center">
-                          <div className={clsx(
-                            "p-3 inline-block mb-3 transition-colors",
-                            isRecording ? "bg-[#da1e28] text-white animate-pulse" : "bg-[#edf5ff] text-arclogi-primary group-hover:bg-arclogi-primary/15"
-                          )}>
-                            {isRecording ? <Square className="h-5 w-5 fill-current" /> : <Mic className="h-5 w-5" />}
-                          </div>
-                          <h3 className={clsx("text-sm font-semibold mb-1", isRecording ? "text-[#a2191f]" : "text-[#161616]")}>
-                            {isRecording ? "Listening — click to stop" : "Record from microphone"}
-                          </h3>
-                          <div className="flex flex-wrap items-center justify-center gap-1 mt-1">
-                            <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-[#edf5ff] text-arclogi-primary border border-arclogi-primary/20">16 kHz</span>
-                            <span className="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider border border-[#e0e0e0] bg-white text-[#525252]">Real-time</span>
-                          </div>
+                          </button>
                         </div>
-                      </button>
-                    </div>
 
-                    {/* Processing Status & Queue */}
-                    {(isLoading || audioQueue.length > 0) && (
-                      <div className="mt-5 space-y-3">
-                        {/* Currently Processing */}
+                        {/* Audio preview + Transcribe (when file selected) */}
+                        {file && !isRecording && (
+                          <div className="space-y-2">
+                            <div className="bg-white border border-[#e0e0e0] p-3">
+                              <p className="carbon-label mb-1.5">Preview</p>
+                              <audio src={URL.createObjectURL(file)} controls className="w-full outline-none h-8" />
+                            </div>
+                            <MagneticButton
+                              onClick={() => handleTranscribe()}
+                              disabled={isLoading}
+                              className={clsx("carbon-button w-full justify-center", isLoading && "cursor-wait opacity-70")}
+                            >
+                              {isLoading ? (
+                                <span className="flex items-center whitespace-nowrap"><Loader2 className="h-4 w-4 animate-spin mr-3" />Processing</span>
+                              ) : (
+                                <span className="flex items-center whitespace-nowrap"><Play className="h-4 w-4 mr-3 fill-current" />Transcribe audio</span>
+                              )}
+                            </MagneticButton>
+                          </div>
+                        )}
+
+                        {/* Processing Status */}
                         {isLoading && processingFileName && (
                           <div className="flex items-center gap-3 p-3 bg-[#edf5ff] border border-arclogi-primary/30">
                             <div className="relative flex-shrink-0">
@@ -737,8 +746,8 @@ const Dashboard = () => {
                               <div className="absolute inset-0 h-2 w-2 bg-arclogi-primary animate-ping opacity-30" />
                             </div>
                             <div className="flex-1 min-w-0">
-                              <p className="carbon-label text-arclogi-primary">Currently processing</p>
-                              <p className="text-sm font-medium text-[#161616] truncate">{processingFileName}</p>
+                              <p className="carbon-label text-arclogi-primary">Processing</p>
+                              <p className="text-xs font-medium text-[#161616] truncate">{processingFileName}</p>
                             </div>
                             <Loader2 className="h-4 w-4 text-arclogi-primary animate-spin flex-shrink-0" />
                           </div>
@@ -768,85 +777,71 @@ const Dashboard = () => {
                             ))}
                           </div>
                         )}
+
+                        {/* Error */}
+                        {error && (
+                          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-3 bg-[#fff1f1] border border-[#da1e28] text-[#a2191f] flex items-center font-semibold text-sm">
+                            <AlertCircle className="h-4 w-4 mr-2.5 flex-shrink-0" />
+                            {error}
+                          </motion.div>
+                        )}
                       </div>
-                    )}
+
+                      {/* Right: Transcription result panel */}
+                      <div className="carbon-dark-panel p-5 text-white min-h-[224px] flex flex-col">
+                        {!result && !isLoading && (
+                          <div className="flex-1 flex flex-col items-center justify-center opacity-30 select-none">
+                            <Waves className="h-8 w-8 mb-3" />
+                            <p className="text-sm font-semibold">Transcription will appear here</p>
+                            <p className="text-xs mt-1">Upload or record audio to begin</p>
+                          </div>
+                        )}
+
+                        {isLoading && (
+                          <div className="flex-1 flex flex-col items-center justify-center gap-3">
+                            <div className="h-8 w-8 border-2 border-white/20 border-t-arclogi-primary rounded-full animate-spin" />
+                            <p className="text-sm font-semibold">Transcribing audio</p>
+                            <p className="text-xs text-white/50">Neural engine processing</p>
+                          </div>
+                        )}
+
+                        {result && !isLoading && (
+                          <div className="flex flex-col h-full">
+                            <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+                              <div className="flex items-center gap-2">
+                                <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                                <span className="text-[10px] font-semibold uppercase tracking-widest text-[#6f6f6f]">Transcription Ready</span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-[11px] font-semibold text-white/50 tabular-nums">{result.latency_ms} ms</span>
+                                <button
+                                  onClick={copyToClipboard}
+                                  className="inline-flex items-center gap-1.5 border border-white/20 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/15 transition-colors"
+                                >
+                                  {isCopied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                                  <span>{isCopied ? "Copied" : "Copy"}</span>
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="flex-1 overflow-auto mb-4">
+                              <p className="text-xl font-medium text-white leading-relaxed">{result.transcription}</p>
+                            </div>
+
+                            {result.confidence && (
+                              <div className="flex items-center space-x-3">
+                                <span className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest flex-shrink-0">Confidence</span>
+                                <div className="flex-1 h-1.5 bg-white/10 rounded-full overflow-hidden">
+                                  <motion.div initial={{ width: 0 }} animate={{ width: `${result.confidence * 100}%` }} className="h-full bg-arclogi-primary rounded-full" />
+                                </div>
+                                <span className="text-xs font-semibold text-arclogi-primary flex-shrink-0">{(result.confidence * 100).toFixed(1)}%</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   </div>
-
-                  {/* Error */}
-                  {error && (
-                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-4 bg-[#fff1f1] border border-[#da1e28] text-[#a2191f] flex items-center font-semibold text-sm mb-3">
-                      <AlertCircle className="h-5 w-5 mr-3 flex-shrink-0" />
-                      {error}
-                    </motion.div>
-                  )}
-
-                  {/* Step 2: Preview & Transcribe */}
-                  {file && !isRecording && (
-                    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="carbon-card mb-3 p-5 md:p-6">
-                      <div className="mb-5">
-                        <div className="carbon-label text-arclogi-primary mb-1">Step 2 · Preview</div>
-                        <h2 className="carbon-heading text-xl">Confirm and transcribe</h2>
-                      </div>
-
-                      <div className="bg-white border border-[#e0e0e0] p-4 mb-5">
-                        <p className="carbon-label mb-2">Audio preview</p>
-                        <audio src={URL.createObjectURL(file)} controls className="w-full outline-none h-10" />
-                      </div>
-
-                      <div className="flex justify-center">
-                        <MagneticButton
-                          onClick={() => handleTranscribe()}
-                          disabled={isLoading}
-                          className={clsx(
-                            "carbon-button min-w-56 justify-center",
-                            isLoading && "cursor-wait opacity-70"
-                          )}
-                        >
-                          {isLoading ? (
-                            <span className="flex items-center whitespace-nowrap"><Loader2 className="h-4 w-4 animate-spin mr-3" />Processing</span>
-                          ) : (
-                            <span className="flex items-center whitespace-nowrap"><Play className="h-4 w-4 mr-3 fill-current" />Transcribe audio</span>
-                          )}
-                        </MagneticButton>
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {/* Step 3: Result */}
-                  {result && (
-                    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="carbon-card p-5 md:p-6">
-                      <div className="flex items-center justify-between gap-4 mb-5 flex-wrap">
-                        <div>
-                          <div className="carbon-label text-[#24a148] mb-1 inline-flex items-center gap-2">
-                            <Check className="h-3 w-3" /> Step 3 · Result
-                          </div>
-                          <h2 className="carbon-heading text-xl">Transcription</h2>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={copyToClipboard}
-                            className="inline-flex items-center gap-1.5 border border-[#c6c6c6] bg-white px-3 py-1.5 text-xs font-semibold text-arclogi-primary hover:bg-[#edf5ff] transition-colors"
-                          >
-                            {isCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                            <span>{isCopied ? "Copied" : "Copy"}</span>
-                          </button>
-                          <span className="inline-flex items-center border border-[#c6c6c6] bg-white px-3 py-1.5 text-xs font-semibold text-[#525252] tabular-nums">{result.latency_ms} ms</span>
-                        </div>
-                      </div>
-                      <div className="bg-white border border-[#e0e0e0] p-5 min-h-32">
-                        <p className="text-xl font-medium text-[#161616] leading-relaxed text-left">{result.transcription}</p>
-                      </div>
-                      {result.confidence && (
-                        <div className="mt-4 flex items-center space-x-3">
-                          <span className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Confidence</span>
-                          <div className="flex-1 h-2 bg-[#e0e0e0] rounded-full overflow-hidden">
-                            <motion.div initial={{ width: 0 }} animate={{ width: `${result.confidence * 100}%` }} className="h-full bg-arclogi-primary rounded-full" />
-                          </div>
-                          <span className="text-xs font-semibold text-arclogi-primary">{(result.confidence * 100).toFixed(1)}%</span>
-                        </div>
-                      )}
-                    </motion.div>
-                  )}
                 </motion.div>
               )
             ) : (
