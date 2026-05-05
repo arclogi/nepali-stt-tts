@@ -37,3 +37,7 @@ backend.tar.gz
 
 # Local documentation
 model_insights.md
+
+# Local agent context (do not commit)
+CLAUDE.md
+.claude/
