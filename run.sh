@@ -17,22 +17,22 @@ cd "$SCRIPT_DIR"
 info "Checking Python..."
 
 PYTHON_CMD=""
-# .venv takes priority — honours an already-created virtualenv whether or not it
-# is activated in the calling shell.
+# Resolution order: project .venv → system python3.10 → conda ASR env → active python3
 if [[ -x .venv/bin/python ]]; then
     PYTHON_CMD=".venv/bin/python"
 elif command -v python3.10 &>/dev/null; then
     PYTHON_CMD="python3.10"
+elif [[ -x /opt/anaconda3/envs/ASR/bin/python ]]; then
+    PYTHON_CMD="/opt/anaconda3/envs/ASR/bin/python"
 elif command -v python3 &>/dev/null; then
     _ver=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
     [[ "$_ver" == "3.10" ]] && PYTHON_CMD="python3"
 fi
 
 if [[ -z "$PYTHON_CMD" ]]; then
-    die "Python 3.10 not found. Create a venv first:
-    python3.10 -m venv .venv
-    source .venv/bin/activate
-    pip install -r requirements.txt"
+    die "Python 3.10 not found. Options:
+  1. conda env:  conda activate ASR
+  2. venv:       python3.10 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt"
 fi
 
 PY_VER=$($PYTHON_CMD -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')

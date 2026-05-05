@@ -32,7 +32,7 @@ Known caveats:
 
 ## Prerequisites
 
-- **Python 3.10** (the project pins NumPy 1.23.5 / Pandas 1.5.3; newer Pythons may not build).
+- **Python 3.10** (the project pins NumPy 1.23.5 / Pandas 1.5.3; newer Pythons may not build). The conda `ASR` env (`conda activate ASR`) satisfies this; so does a project `.venv` created with `python3.10 -m venv .venv`.
 - **Node.js 20.19+, 22.12+, or 24+** (Vite 8 engine requirement; 20.0–20.18 will fail at build time).
 - **Redis 6.2+** running locally (`redis-server --daemonize yes` is fine for dev).
 - **FFmpeg** + **libsndfile** (audio decoding for non-WAV uploads).
@@ -225,20 +225,20 @@ Roles: `super_admin`, `model_trainer`, `researcher`, `staff`, `user`. Self-signu
 
 ## Tests
 
+Install test dependencies once (use the same Python that runs the app — conda `ASR` env or `.venv`):
+
 ```bash
 pip install pytest pytest-asyncio pytest-cov httpx
-pytest                 # everything (coverage report at htmlcov/)
-pytest -m security     # only security-marked tests
-pytest -m "not slow"   # skip slow ones
 ```
-
-Run a single test:
 
 ```bash
-pytest tests/test_api.py::TestHealthEndpoints::test_health_endpoint_exists
+pytest -m "not slow"          # fast suite — no weights required (21 tests)
+pytest                        # everything, with coverage report in htmlcov/
+pytest -m security            # security-marked tests only
+pytest tests/test_api.py::TestHealthEndpoints::test_health_endpoint_exists  # single test
 ```
 
-Note: many endpoints are integration-style and will exercise real Redis / SQLite / model-loading paths. The smoke tests in `tests/test_api.py` and `tests/test_security.py` are safe to run without weights.
+The smoke tests (`test_api.py`, `test_security.py`) run against a `TestClient` and do not need model weights, Redis, or a running server. Coverage is configured in `pytest.ini` and enabled by default.
 
 ---
 

@@ -25,13 +25,19 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
+_DEV_SECRET = "arclogi-lab-neural-secret-key-2026-default-dev"
+
+
 @contextlib.asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Initializing API Gateway...")
-    # Start telemetry broadcast
+    if settings.SECRET_KEY == _DEV_SECRET:
+        logger.critical(
+            "SECRET_KEY is the public dev placeholder — all JWTs are forgeable. "
+            "Generate a real key and set it in .env before handling any real users."
+        )
     broadcast_task = asyncio.create_task(telemetry_service.broadcast_stats())
     yield
-    # Clean up on shutdown
     logger.info("Shutting down API Gateway...")
     broadcast_task.cancel()
 
@@ -269,18 +275,6 @@ async def health_check():
         "version": settings.API_VERSION,
         "checks": {"api": "ok"}
     }
-
-
-_DEV_SECRET = "arclogi-lab-neural-secret-key-2026-default-dev"
-
-
-@app.on_event("startup")
-async def _warn_dev_secret():
-    if settings.SECRET_KEY == _DEV_SECRET:
-        logger.critical(
-            "SECRET_KEY is the public dev placeholder — all JWTs are forgeable. "
-            "Generate a real key and set it in .env before handling any real users."
-        )
 
 
 @app.get("/ready", tags=["Health"], include_in_schema=False)
