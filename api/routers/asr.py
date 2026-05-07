@@ -175,8 +175,11 @@ async def transcribe_audio(request: Request, file: UploadFile = File(...)):
         audio_b64 = base64.b64encode(contents).decode("utf-8")
         task = asr_transcribe_task.delay(audio_b64, user_identity)
 
-        if user_identity != "anonymous":
-            redis_client.set(f"job_owner:{task.id}", user_identity, ex=86400)
+        # Bind every job to its submitter so /asr/status/{id} can verify the
+        # poller. Authenticated submissions key by email; guest submissions key
+        # by `guest:<ip>` so a different IP cannot poll a stranger's job.
+        owner_key = user_identity if user_identity != "anonymous" else f"guest:{get_real_ip(request)}"
+        redis_client.set(f"job_owner:{task.id}", owner_key, ex=86400)
 
         # Record latency for telemetry
         enqueue_latency = (time.time() - start_time) * 1000
@@ -217,28 +220,7 @@ async def export_srt(data: ExportSRTRequest):
 
 @router.get("/status/{job_id}")
 async def get_task_status(job_id: str, request: Request):
-    # Optional auth — guests can poll their own anonymous jobs; ownership is
-    # only enforced when the job was submitted by an authenticated user.
-    user_email = None
-    user_role = None
-    auth_header = request.headers.get("Authorization")
-    if auth_header and auth_header.startswith("Bearer "):
-        try:
-            user = await get_current_user(request)
-            user_email = user["email"]
-            user_role = user.get("role")
-        except HTTPException:
-            pass  # expired/invalid token — treat as anonymous
-
-    try:
-        raw_owner = redis_client.get(f"job_owner:{job_id}")
-    except Exception:
-        raw_owner = None
-
-    if raw_owner:
-        owner = raw_owner.decode() if isinstance(raw_owner, bytes) else raw_owner
-        if user_email != owner and user_role != "super_admin":
-            raise HTTPException(status_code=403, detail="Access denied: this result belongs to another user.")
+    _authorize_job_poll(request, job_id)
 
     from api.celery_worker import celery
     task_result = celery.AsyncResult(job_id)
@@ -249,3 +231,51 @@ async def get_task_status(job_id: str, request: Request):
     elif task_result.status == "FAILURE":
         response["error"] = str(task_result.info)
     return response
+
+
+async def _authorize_job_poll(request: Request, job_id: str) -> None:
+    """Shared ownership check for ASR/TTS status polling.
+
+    Resolution rules:
+      * If `Authorization: Bearer ...` is present, it must be valid.
+        Bad/expired tokens raise 401 — never silently demoted to anonymous,
+        because doing so let anyone poll any guessed job_id with a junk header.
+      * The job must have a known submitter recorded in Redis. Missing keys
+        return 404 (job result expired, broker amnesia, or guessed id).
+      * `email` owners must be polled by the same email or a super_admin.
+      * `guest:<ip>` owners must be polled by the same IP, with no auth header.
+    """
+    user_email: Optional[str] = None
+    user_role: Optional[str] = None
+    auth_header = request.headers.get("Authorization")
+    if auth_header and auth_header.startswith("Bearer "):
+        # Strict: present-but-invalid → 401. get_current_user already raises.
+        user = await get_current_user(request)
+        user_email = user["email"]
+        user_role = user.get("role")
+
+    try:
+        raw_owner = redis_client.get(f"job_owner:{job_id}")
+    except Exception:
+        raw_owner = None
+
+    if not raw_owner:
+        # No record of who submitted this job. Don't leak whether the id ever
+        # existed — return a generic not-found.
+        raise HTTPException(status_code=404, detail="Job not found or expired.")
+
+    owner = raw_owner.decode() if isinstance(raw_owner, bytes) else raw_owner
+
+    if owner.startswith("guest:"):
+        if user_email and user_role != "super_admin":
+            raise HTTPException(status_code=403, detail="Access denied: this result belongs to another user.")
+        owner_ip = owner[len("guest:"):]
+        if owner_ip != get_real_ip(request):
+            raise HTTPException(status_code=403, detail="Access denied: this result belongs to another user.")
+        return
+
+    # Authenticated owner.
+    if user_role == "super_admin":
+        return
+    if user_email != owner:
+        raise HTTPException(status_code=403, detail="Access denied: this result belongs to another user.")

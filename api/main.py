@@ -286,7 +286,15 @@ async def health_check():
 async def readiness_check():
     """
     Readiness check - returns 200 only if service can handle requests.
-    Checks DB registry rows AND actual weight file existence on disk.
+
+    Layered checks:
+      1. Active rows exist in `model_versions` (DB registry).
+      2. The artifacts a worker would load are on disk (file-existence guard).
+      3. Database and Redis are reachable from the API gateway.
+      4. At least one inference worker has *successfully preloaded* each
+         model — proven by a TTL'd Redis flag the worker writes from
+         `worker_ready` and refreshes via the heartbeat beat task. Without
+         this, file-existence alone could pass while weights fail to parse.
     """
     checks = {
         "asr_registry": "not_ready",
@@ -298,6 +306,8 @@ async def readiness_check():
         "tts_config": "missing",
         "database": "ok",
         "redis": "ok",
+        "asr_worker": "not_ready",
+        "tts_worker": "not_ready",
     }
 
     # Verify every file that a worker needs to load — DB rows alone are not sufficient.
@@ -330,10 +340,16 @@ async def readiness_check():
     except Exception as e:
         checks["database"] = f"error: {str(e)}"
 
-    # Check Redis
+    # Check Redis + active inference workers (proves model preload succeeded).
     try:
         from api.utils.redis_client import get_redis_client
-        get_redis_client().ping()
+        from api.celery_worker import WORKER_READY_KEY_FMT
+        rc = get_redis_client()
+        rc.ping()
+        if rc.get(WORKER_READY_KEY_FMT.format(model_type="asr")) is not None:
+            checks["asr_worker"] = "ready"
+        if rc.get(WORKER_READY_KEY_FMT.format(model_type="tts")) is not None:
+            checks["tts_worker"] = "ready"
     except Exception as e:
         checks["redis"] = f"error: {str(e)}"
 
@@ -347,6 +363,8 @@ async def readiness_check():
         and checks["tts_config"] == "ready"
         and checks["database"] == "ok"
         and checks["redis"] == "ok"
+        and checks["asr_worker"] == "ready"
+        and checks["tts_worker"] == "ready"
     )
 
     if not is_ready:

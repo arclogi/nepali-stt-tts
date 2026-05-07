@@ -12,11 +12,14 @@ services:
     deploy:
       restart_policy:
         condition: none
+    # set -e so a migration failure aborts the whole chain — never silently
+    # boot the API with a half-migrated schema.
     command: >
-      sh -c "/opt/venv/bin/python scripts/migrate_db.py &&
-             /opt/venv/bin/python scripts/migrate_training.py &&
-             /opt/venv/bin/python scripts/migrate_mlops.py &&
-             /opt/venv/bin/python scripts/migrate_mlops_v2.py &&
+      sh -c "set -e
+             /opt/venv/bin/python scripts/migrate_db.py
+             /opt/venv/bin/python scripts/migrate_training.py
+             /opt/venv/bin/python scripts/migrate_mlops.py
+             /opt/venv/bin/python scripts/migrate_mlops_v2.py
              /opt/venv/bin/python scripts/migrate_user_history.py"
     volumes:
       - "./api:/app/api"

@@ -468,7 +468,7 @@ const Dashboard = () => {
                 headers: token ? { 'Authorization': `Bearer ${token}` } : undefined
             });
             transientFailures = 0; // reset on success
-            const contentType = res.headers['content-type'];
+            const contentType = String(res.headers['content-type'] ?? '');
             if (type === 'tts' && contentType === 'audio/wav') {
                 const audioBlob = res.data;
                 const audioUrl = URL.createObjectURL(audioBlob);

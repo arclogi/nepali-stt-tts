@@ -8,6 +8,7 @@ from slowapi.util import get_remote_address
 from typing import List, Optional, Union
 from datetime import datetime, timedelta
 import time as _time
+import uuid
 
 router = APIRouter()
 
@@ -197,31 +198,35 @@ async def unblock_ip(ip: str, request: Request, user: dict = Depends(get_current
 @limiter.limit("5/minute")
 async def login(request: Request, data: LoginRequest):
     with get_db_connection() as conn:
-        user = conn.execute("SELECT * FROM users WHERE email = ?", (data.email,)).fetchone()
+        row = conn.execute("SELECT * FROM users WHERE email = ?", (data.email,)).fetchone()
 
-    if not user:
+    if not row:
         raise HTTPException(status_code=401, detail="Invalid laboratory credentials")
+
+    # sqlite3.Row does not implement .get(); convert to dict for safe lookups.
+    user = dict(row)
 
     if LaboratorySecurity.verify_password(data.password, user["password_hash"]):
         # Check if 2FA is enabled
-        if user["totp_secret"]:
+        if user.get("totp_secret"):
             return {
                 "status": "pending_2fa",
                 "message": "Step 1 verified. Provide 2FA token."
             }
-        
+
         # Bypass 2FA if not established
         expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
         token = jwt.encode(
             {
-                "sub": user["email"], 
-                "role": user["role"], 
+                "sub": user["email"],
+                "role": user["role"],
                 "full_name": user.get("full_name"),
                 "profile_picture": user.get("profile_picture"),
-                "exp": expire
-            }, 
-            settings.SECRET_KEY, 
-            algorithm=settings.ALGORITHM
+                "exp": expire,
+                "jti": str(uuid.uuid4()),
+            },
+            settings.SECRET_KEY,
+            algorithm=settings.ALGORITHM,
         )
         return {"status": "success", "access_token": token, "role": user["role"]}
 

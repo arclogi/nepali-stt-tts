@@ -25,7 +25,7 @@ Known caveats:
 - ASR is Nepali-only. Inputs are resampled to 16 kHz mono; very long audio is split via energy VAD into ≤18 s chunks.
 - TTS supports up to 2000 chars and is biased toward formal Nepali. Numerals (Devanagari and ASCII) are spelled out; a small acronym map covers `API`, `SMS`, `AI`, `ASR`, `TTS`, `Lab`, `App`, `Web`.
 - The default admin password (`arclogi123`) is for first-login only — change it before exposing the service.
-- The `/transcribe` and `/synthesize` endpoints accept unauthenticated requests (25 per IP per 2 h guest limit). This is intentional for demo access but is not commercial-API grade. Job-status polling (`/asr/status/{id}`, `/tts/status/{id}`) is open access by design so guests can fetch the result of their own anonymous jobs; ownership is enforced only when the submitter was authenticated (we record `job_owner:{id}` in Redis on submission and reject other-user polls with 403). Anyone who knows or guesses a job ID for an anonymous submission can read that result, so don't treat the job ID as a secret.
+- The `/transcribe` and `/synthesize` endpoints accept unauthenticated requests (25 per IP per 2 h guest limit). This is intentional for demo access but is not commercial-API grade. Job-status polling (`/asr/status/{id}`, `/tts/status/{id}`) is locked to the submitter: every job records a `job_owner:{id}` row in Redis at submission (the user's email if authenticated, `guest:{ip}` otherwise). Polling without a matching owner returns 403; missing rows return 404; an `Authorization: Bearer …` header that is invalid or expired returns 401 (no silent fallback to anonymous). super_admin can poll any job.
 - Logout revocation is enforced via a `jti` claim in every issued JWT. Tokens issued before this was added (pre-`jti` era) cannot be revoked by the blacklist — rotate keys or wait for them to expire naturally.
 
 ---
@@ -86,7 +86,7 @@ Once it's up:
 | `http://localhost:5173` | Frontend (Vite dev server) |
 | `http://localhost:8000/api/docs` | Swagger UI |
 | `http://localhost:8000/health` | Liveness probe |
-| `http://localhost:8000/ready` | Readiness probe (returns 503 until both ASR & TTS active models are registered) |
+| `http://localhost:8000/ready` | Readiness probe — returns 503 until DB rows, weight files, Redis, and an inference worker that has *successfully preloaded* each model are all present (the worker writes a TTL'd `gunj:worker_ready:{asr,tts}` flag in Redis on a clean preload and a beat heartbeat refreshes it). |
 
 Default admin: `admin@arclogi.com` / value of `ADMIN_PASSWORD` in `.env`. 2FA is **off by default** — enable it from the user profile if you need it.
 
@@ -238,10 +238,9 @@ pytest -m security            # security-marked tests only
 pytest tests/test_api.py::TestHealthEndpoints::test_health_endpoint_exists  # single test
 ```
 
-The smoke tests (`test_api.py`, `test_security.py`) run against an in-process `TestClient` and **do not** need model weights, a Redis server, or a separately running uvicorn. They **do** still need:
+The smoke tests (`test_api.py`, `test_security.py`) run against an in-process `TestClient` and **do not** need model weights, a Redis server, or a separately running uvicorn. They are also self-bootstrapping: `tests/conftest.py` provisions a tmpdir SQLite, runs all five migrations against it, and points `DATABASE_PATH` at the tmpdir before any `api.*` import. So a fresh checkout can run `pytest` without any manual setup beyond `pip install -r requirements.txt`.
 
-- The full Python dep set installed (the test client imports `api.main`, which transitively imports `api/services/telemetry_service.py` and therefore PyTorch — `pip install -r requirements.txt` covers this).
-- A SQLite database initialized at `DATABASE_PATH` (default `database/arclogi.db`). Run the five `scripts/migrate_*.py` scripts once before the first `pytest` invocation. Without them, `/health` and `/ready` will still answer (the IP-blocking middleware swallows the missing-table error), but any test that hits an auth/admin route — e.g. the `/api/v1/auth/login` rate-limit-headers check — fails on `OperationalError: no such table: users`.
+The API gateway no longer drags `torch` in at import time — `api/services/telemetry_service.py` imports it lazily inside `_get_gpu_metrics`, so a torch-less environment can still serve telemetry (the GPU panel just renders zeros, which matches a CPU-only deployment).
 
 Coverage is configured in `pytest.ini` and enabled by default.
 

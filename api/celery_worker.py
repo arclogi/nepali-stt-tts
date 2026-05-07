@@ -6,6 +6,35 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+
+# Redis keys the API gateway's /ready probe reads to confirm an inference
+# worker has not just started, but completed its model preload successfully.
+# TTL is refreshed every WORKER_READY_HEARTBEAT_SECONDS by the heartbeat task.
+WORKER_READY_KEY_FMT = "gunj:worker_ready:{model_type}"
+WORKER_READY_TTL_SECONDS = 180
+WORKER_READY_HEARTBEAT_SECONDS = 60
+
+
+def _mark_worker_ready(model_type: str) -> None:
+    """Publish a TTL'd flag so /ready can prove a worker has the model loaded."""
+    try:
+        from api.utils.redis_client import get_redis_client
+        get_redis_client().set(
+            WORKER_READY_KEY_FMT.format(model_type=model_type),
+            "1",
+            ex=WORKER_READY_TTL_SECONDS,
+        )
+    except Exception as exc:
+        logger.warning("Could not publish %s worker_ready flag: %s", model_type, exc)
+
+
+def _clear_worker_ready(model_type: str) -> None:
+    try:
+        from api.utils.redis_client import get_redis_client
+        get_redis_client().delete(WORKER_READY_KEY_FMT.format(model_type=model_type))
+    except Exception:
+        pass
+
 # Initialize Celery
 celery = Celery(
     "arclogi_tasks",
@@ -42,11 +71,18 @@ def graceful_shutdown(sig, how, exitcode, **kwargs):
     """
     logger.info(f"Graceful shutdown initiated (signal={sig}, how={how})")
     logger.info("Completing in-progress tasks before exit...")
+    _clear_worker_ready("asr")
+    _clear_worker_ready("tts")
 
 
 @worker_ready.connect
 def preload_models(sender, **kwargs):
-    """Ensure models are loaded into memory when the worker starts (inference workers only)."""
+    """Ensure models are loaded into memory when the worker starts (inference workers only).
+
+    Each successful preload writes a TTL'd flag to Redis so the API gateway's
+    /ready probe can prove a worker has the weights loaded — file-existence
+    alone is not enough for a public readiness gate.
+    """
     # Check which queues this worker is listening to
     try:
         active_queues = [q.name for q in sender.app.amqp.queues.values()]
@@ -55,24 +91,28 @@ def preload_models(sender, **kwargs):
         active_queues = []
         logger.warning("Could not determine active queues for worker pre-loading.")
 
-    # We only want to preload if this worker is dedicated to inference
-    # Training workers should stay lean
-    if any(q in ['asr_queue', 'tts_queue'] for q in active_queues):
-        from api.services.asr_service import asr_service
-        from api.services.tts_service import tts_service
+    serves_asr = "asr_queue" in active_queues
+    serves_tts = "tts_queue" in active_queues
 
+    if serves_asr or serves_tts:
         logger.info(f"Inference Worker detected. Pre-loading neural weights for queues: {active_queues}")
-        try:
-            asr_service.load_model()
-            logger.info("ASR model loaded successfully.")
-        except Exception as e:
-            logger.error(f"Failed to pre-load ASR model: {e}")
+        if serves_asr:
+            try:
+                from api.services.asr_service import asr_service
+                asr_service.load_model()
+                _mark_worker_ready("asr")
+                logger.info("ASR model loaded successfully.")
+            except Exception as e:
+                logger.error(f"Failed to pre-load ASR model: {e}")
 
-        try:
-            tts_service.load_model()
-            logger.info("TTS model loaded successfully.")
-        except Exception as e:
-            logger.error(f"Failed to pre-load TTS model: {e}")
+        if serves_tts:
+            try:
+                from api.services.tts_service import tts_service
+                tts_service.load_model()
+                _mark_worker_ready("tts")
+                logger.info("TTS model loaded successfully.")
+            except Exception as e:
+                logger.error(f"Failed to pre-load TTS model: {e}")
     else:
         logger.info("Non-inference worker detected. Skipping neural weight pre-loading.")
 
@@ -148,6 +188,37 @@ def tts_synthesize_task(text: str, voice: str, tempo: float = 1.0, pitch: float 
     tts_msg = f"TTS_INFERENCE_COMPLETE VOICE:{voice} TEXT_LEN:{len(text)} LATENCY:{duration:.2f}ms"
     neural_logger.info(tts_msg)
     return result
+
+
+@celery.task(name="asr_worker_heartbeat", queue="asr_queue")
+def asr_worker_heartbeat() -> bool:
+    """Refresh the ASR readiness flag if the model is still loaded.
+
+    Routed to asr_queue so it always runs on a worker that should have the
+    weights in memory. Beat fires this periodically; if no asr_queue worker
+    is alive, the flag expires and /ready turns red.
+    """
+    try:
+        from api.services.asr_service import asr_service
+        if asr_service.model is not None:
+            _mark_worker_ready("asr")
+            return True
+    except Exception as exc:
+        logger.warning("ASR heartbeat probe failed: %s", exc)
+    return False
+
+
+@celery.task(name="tts_worker_heartbeat", queue="tts_queue")
+def tts_worker_heartbeat() -> bool:
+    """Refresh the TTS readiness flag if the model is still loaded."""
+    try:
+        from api.services.tts_service import tts_service
+        if tts_service.synthesizer is not None:
+            _mark_worker_ready("tts")
+            return True
+    except Exception as exc:
+        logger.warning("TTS heartbeat probe failed: %s", exc)
+    return False
 
 
 @celery.task(name="cleanup_stale_logs")
@@ -236,5 +307,15 @@ celery.conf.beat_schedule = {
         'task': 'cleanup_stale_logs',
         'schedule': crontab(hour=0, minute=0),
         'args': (7,)
+    },
+    'asr-worker-heartbeat': {
+        'task': 'asr_worker_heartbeat',
+        'schedule': float(WORKER_READY_HEARTBEAT_SECONDS),
+        'options': {'queue': 'asr_queue'},
+    },
+    'tts-worker-heartbeat': {
+        'task': 'tts_worker_heartbeat',
+        'schedule': float(WORKER_READY_HEARTBEAT_SECONDS),
+        'options': {'queue': 'tts_queue'},
     },
 }

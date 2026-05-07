@@ -3,11 +3,16 @@ import time
 import logging
 import threading
 import psutil
-import torch
 from typing import List, Dict
 from fastapi import WebSocket
 from starlette.websockets import WebSocketState
 from api.utils.redis_client import get_redis_client
+
+# torch is heavy (~600 MB on CPU wheels) and is only needed to report GPU
+# metrics. Importing it at module load forced the API gateway, smoke tests,
+# and CI to install/import torch even though they never serve inference.
+# We import lazily inside _get_gpu_metrics so a torch-less environment can
+# still run the gateway and tests.
 
 logger = logging.getLogger(__name__)
 
@@ -51,10 +56,20 @@ class TelemetryService:
                 self._latency_samples = self._latency_samples[-1000:]
 
     def _get_gpu_metrics(self) -> Dict[str, int]:
-        """Get real GPU metrics if available, fallback to zeros."""
+        """Get real GPU metrics if available, fallback to zeros.
+
+        torch is imported lazily so a gateway-only environment without the
+        torch wheel installed can still serve telemetry — the GPU panel just
+        renders zeros, which matches the CPU-only deployment shape.
+        """
         gpu_util = 0
         vram_used = 0
         vram_total = 0
+
+        try:
+            import torch  # noqa: PLC0415 — deliberately lazy
+        except ImportError:
+            return {"gpu_utilization": 0, "vram_usage": 0, "vram_total": 0}
 
         if torch.cuda.is_available():
             try:

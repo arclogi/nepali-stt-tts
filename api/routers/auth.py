@@ -445,18 +445,19 @@ async def update_profile(data: ProfileUpdate, user: dict = Depends(get_current_u
     expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     new_token = jwt.encode(
         {
-            "sub": updated_user["email"], 
-            "role": updated_user["role"], 
+            "sub": updated_user["email"],
+            "role": updated_user["role"],
             "full_name": updated_user.get("full_name"),
             "profile_picture": updated_user.get("profile_picture"),
-            "exp": expire
-        }, 
-        settings.SECRET_KEY, 
-        algorithm=settings.ALGORITHM
+            "exp": expire,
+            "jti": str(uuid.uuid4()),
+        },
+        settings.SECRET_KEY,
+        algorithm=settings.ALGORITHM,
     )
 
     return {
-        "status": "success", 
+        "status": "success",
         "message": "Profile updated successfully.",
         "access_token": new_token
     }
@@ -484,14 +485,15 @@ async def update_profile_picture(request: Request, user: dict = Depends(get_curr
         expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
         new_token = jwt.encode(
             {
-                "sub": updated_user["email"], 
-                "role": updated_user["role"], 
+                "sub": updated_user["email"],
+                "role": updated_user["role"],
                 "full_name": updated_user.get("full_name"),
                 "profile_picture": updated_user.get("profile_picture"),
-                "exp": expire
-            }, 
-            settings.SECRET_KEY, 
-            algorithm=settings.ALGORITHM
+                "exp": expire,
+                "jti": str(uuid.uuid4()),
+            },
+            settings.SECRET_KEY,
+            algorithm=settings.ALGORITHM,
         )
             
         return {
@@ -524,27 +526,37 @@ async def get_me_history(user: dict = Depends(get_current_user)):
 @router.post("/logout")
 async def logout(request: Request):
     """
-    Logout endpoint - adds current token to blacklist.
-    Requires valid Bearer token.
+    Logout endpoint - adds current token to blacklist by jti.
+    Tokens issued before NST-87 (no jti claim) cannot be blacklisted server-side;
+    we instruct the client to discard them and rely on the exp claim instead.
     """
-    import uuid
-    
     auth_header = request.headers.get("Authorization")
     if not auth_header or not auth_header.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Unauthorized")
-    
+
     token = auth_header.split(" ")[1]
-    
+
     try:
-        # Decode token to get expiration and user
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         email = payload.get("sub")
         exp = payload.get("exp")
-        
-        # Generate JTI (unique token identifier) if not present
-        jti = payload.get("jti", str(uuid.uuid4()))
-        
-        # Add to blacklist
+        jti = payload.get("jti")
+
+        if not jti:
+            # Pre-jti token: there is no stable identifier we can blacklist by.
+            # Inserting a random uuid would create a row that never matches the
+            # token on subsequent verification, giving a false sense of revocation.
+            logger.warning(
+                "Logout called with a pre-jti token for %s; cannot blacklist server-side. "
+                "Client must discard the token; it will expire at exp=%s.",
+                email, exp,
+            )
+            return {
+                "status": "success",
+                "message": "Session terminated client-side. This legacy token cannot be blacklisted; rotate SECRET_KEY or wait for exp.",
+                "blacklisted": False,
+            }
+
         expires_at = datetime.fromtimestamp(exp).strftime('%Y-%m-%d %H:%M:%S') if exp else datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
         with get_db_connection() as conn:
             conn.execute(
@@ -552,8 +564,8 @@ async def logout(request: Request):
                 (jti, email, expires_at)
             )
             conn.commit()
-        
-        return {"status": "success", "message": "Session terminated"}
+
+        return {"status": "success", "message": "Session terminated", "blacklisted": True}
     except JWTError:
         raise HTTPException(status_code=401, detail="Invalid token")
     except Exception as e:

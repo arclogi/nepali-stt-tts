@@ -70,8 +70,9 @@ async def synthesize_text(request: Request, data: SynthesizeRequest):
     try:
         task = tts_synthesize_task.delay(data.text, data.voice, data.tempo, data.pitch, user_identity)
 
-        if user_identity != "anonymous":
-            redis_client.set(f"job_owner:{task.id}", user_identity, ex=86400)
+        # Same ownership rules as ASR — see api/routers/asr.py:_authorize_job_poll.
+        owner_key = user_identity if user_identity != "anonymous" else f"guest:{get_real_ip(request)}"
+        redis_client.set(f"job_owner:{task.id}", owner_key, ex=86400)
 
         return {"status": "enqueued", "job_id": task.id}
     except Exception as e:
@@ -80,28 +81,8 @@ async def synthesize_text(request: Request, data: SynthesizeRequest):
 
 @router.get("/status/{job_id}")
 async def get_tts_status(job_id: str, request: Request):
-    # Optional auth — guests can poll their own anonymous jobs; ownership is
-    # only enforced when the job was submitted by an authenticated user.
-    user_email = None
-    user_role = None
-    auth_header = request.headers.get("Authorization")
-    if auth_header and auth_header.startswith("Bearer "):
-        try:
-            user = await get_current_user(request)
-            user_email = user["email"]
-            user_role = user.get("role")
-        except HTTPException:
-            pass  # expired/invalid token — treat as anonymous
-
-    try:
-        raw_owner = redis_client.get(f"job_owner:{job_id}")
-    except Exception:
-        raw_owner = None
-
-    if raw_owner:
-        owner = raw_owner.decode() if isinstance(raw_owner, bytes) else raw_owner
-        if user_email != owner and user_role != "super_admin":
-            raise HTTPException(status_code=403, detail="Access denied: this result belongs to another user.")
+    from api.routers.asr import _authorize_job_poll
+    await _authorize_job_poll(request, job_id)
 
     from api.celery_worker import celery
     task_result = celery.AsyncResult(job_id)
