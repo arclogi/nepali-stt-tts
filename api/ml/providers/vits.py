@@ -28,10 +28,13 @@ from api.ml.base import TTSProvider, clear_device_cache
 
 logger = logging.getLogger(__name__)
 
-# Recommended inference defaults for the multi-speaker Nepali VITS model.
-DEFAULT_LENGTH_SCALE = 1.3      # >1.0 = slower / less rushed; 1.2-1.4 sounds natural
+# Inference defaults for the multi-speaker Nepali VITS model.
+# length_scale lowered from 1.3 and noise_scale_dp raised from 1.0 after voice
+# feedback that synthesis sounded slow and robotic — faster pace, more natural
+# (less uniform) phoneme cadence.
+DEFAULT_LENGTH_SCALE = 1.15     # >1.0 = slower; lower = faster pace
 DEFAULT_NOISE_SCALE = 0.667     # timbre randomness — leave at the trained default
-DEFAULT_NOISE_SCALE_DP = 1.0    # duration-predictor randomness — less robotic cadence
+DEFAULT_NOISE_SCALE_DP = 1.2    # duration-predictor randomness — higher = less robotic cadence
 DEFAULT_SENTENCE_PAUSE = 0.35   # seconds of silence inserted at । ॥ ! ?
 DEFAULT_VOICE = "Sita"          # approved default female voice
 SYNTH_SEED = 1337               # pinned so a given (text, voice) renders consistently
