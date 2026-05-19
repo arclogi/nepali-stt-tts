@@ -50,7 +50,7 @@ const EQ_BARS = Array.from({ length: 20 }, (_, i) => {
   };
 });
 
-/* Animated voice-demo CTA — plays a pre-rendered Sita-voice intro instantly. */
+/* Voice-demo CTA — carbon-styled panel; plays a pre-rendered Sita-voice intro instantly. */
 const VoiceDemoButton = () => {
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -81,61 +81,48 @@ const VoiceDemoButton = () => {
         onClick={toggle}
         aria-label="Play Nepali voice demo"
         aria-pressed={playing}
-        className="group relative flex w-full items-center gap-4 overflow-hidden border border-[#393939] bg-[#161616] px-5 py-4 text-left transition-colors hover:border-arclogi-primary sm:w-auto"
+        className="group relative flex w-full items-stretch gap-0 overflow-hidden border border-[#e0e0e0] bg-white text-left transition-colors hover:border-arclogi-primary sm:w-auto"
       >
-        {/* continuous diagonal shimmer */}
+        {/* continuous top accent sweep */}
         <motion.span
           aria-hidden
-          className="pointer-events-none absolute inset-0 z-0"
-          style={{ background: 'linear-gradient(105deg, transparent 35%, rgba(120,169,255,0.20) 50%, transparent 65%)' }}
-          animate={{ x: ['-130%', '130%'] }}
-          transition={{ duration: 3.4, repeat: Infinity, ease: 'linear' }}
-        />
-        {/* continuous bottom accent line */}
-        <motion.span
-          aria-hidden
-          className="pointer-events-none absolute bottom-0 left-0 z-0 h-px bg-arclogi-primary"
-          animate={{ width: ['0%', '100%', '0%'], opacity: [0.25, 0.9, 0.25] }}
-          transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+          className="pointer-events-none absolute left-0 top-0 z-20 h-0.5 bg-arclogi-primary"
+          animate={{ width: ['0%', '100%', '0%'] }}
+          transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
         />
 
-        {/* play / pause disc with pulsing ring */}
-        <span className="relative z-10 flex h-11 w-11 flex-shrink-0 items-center justify-center bg-arclogi-primary text-white">
+        {/* play / pause — carbon square */}
+        <span className="relative z-10 flex w-12 flex-shrink-0 items-center justify-center bg-arclogi-primary text-white transition-colors group-hover:bg-[#0353e9]">
           {playing
             ? <Pause className="h-5 w-5 fill-current" />
             : <Play className="h-5 w-5 translate-x-[1px] fill-current" />}
-          <motion.span
-            aria-hidden
-            className="absolute inset-0 border border-arclogi-primary"
-            animate={{ opacity: [0.7, 0, 0.7], scale: [1, 1.45, 1] }}
-            transition={{ duration: 2.2, repeat: Infinity, ease: 'easeOut' }}
-          />
         </span>
 
-        {/* continuous equalizer */}
-        <span className="relative z-10 flex h-9 items-end gap-[3px]" aria-hidden>
-          {EQ_BARS.map((b, i) => (
-            <motion.span
-              key={i}
-              className="w-[3px] bg-[#78a9ff]"
-              animate={{ height: playing ? b.peakSeq : b.idleSeq }}
-              transition={{
-                duration: playing ? b.dur * 0.6 : b.dur * 1.7,
-                repeat: Infinity,
-                ease: 'easeInOut',
-                delay: b.delay,
-              }}
-            />
-          ))}
-        </span>
-
-        {/* label */}
-        <span className="relative z-10 flex flex-col">
-          <span className="flex items-center gap-2 text-sm font-semibold text-white">
-            <Volume2 className="h-4 w-4 text-[#78a9ff]" />
-            {playing ? 'Playing — Gunj speaking' : 'Hear Gunj speak'}
+        <span className="relative z-10 flex items-center gap-4 px-4 py-3.5">
+          {/* continuous equalizer */}
+          <span className="flex h-7 items-center gap-[3px]" aria-hidden>
+            {EQ_BARS.map((b, i) => (
+              <motion.span
+                key={i}
+                className="w-[3px] rounded-full bg-arclogi-primary"
+                animate={{ height: playing ? b.peakSeq : b.idleSeq }}
+                transition={{
+                  duration: playing ? b.dur * 0.6 : b.dur * 1.7,
+                  repeat: Infinity,
+                  ease: 'easeInOut',
+                  delay: b.delay,
+                }}
+              />
+            ))}
           </span>
-          <span className="carbon-label mt-0.5 text-[#78a9ff]">Sita · Neural voice · नेपाली डेमो</span>
+
+          {/* label */}
+          <span className="flex flex-col">
+            <span className="text-sm font-semibold text-[#161616]">
+              {playing ? 'Playing — Gunj speaking' : 'Hear Gunj speak'}
+            </span>
+            <span className="carbon-label mt-0.5 text-arclogi-primary">Sita · Neural voice · नेपाली डेमो</span>
+          </span>
         </span>
       </button>
     </div>
