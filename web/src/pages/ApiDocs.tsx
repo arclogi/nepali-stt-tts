@@ -249,7 +249,7 @@ const ApiDocs = () => {
                 <Endpoint
                   method="POST"
                   path="/tts/synthesize"
-                  description="Submits a Nepali string payload to be processed into an audio waveform by the VITS neural voice model. Operates asynchronously."
+                  description="Submits a Nepali string payload to be processed into an audio waveform by the multi-speaker VITS voice model (arclogi-vits-v1). Voices: Sita, Gita, Bibek, Prakash. Operates asynchronously."
                 >
                   <h4 className="mt-2 font-semibold text-[#161616]">Request Structure</h4>
                   <ul className="mt-3 space-y-2 border-l-2 border-[#e0e0e0] pl-4 text-sm text-[#525252]">
@@ -259,7 +259,7 @@ const ApiDocs = () => {
                   <div className="mt-6 grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2">
                     <div className="bg-white p-4">
                       <h4 className="font-semibold text-[#161616]">Request payload</h4>
-                      <CodeBlock language="JSON" code={`{\n  "text": "तपाईंलाई कस्तो छ?",\n  "voice": "Kriti-Neural-v1",\n  "tempo": 1.0\n}`} />
+                      <CodeBlock language="JSON" code={`{\n  "text": "तपाईंलाई कस्तो छ?",\n  "voice": "Sita",\n  "tempo": 1.0\n}`} />
                     </div>
                     <div className="bg-white p-4">
                       <h4 className="font-semibold text-[#161616]">Success (200 OK)</h4>

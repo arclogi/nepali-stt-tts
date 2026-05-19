@@ -12,8 +12,8 @@ const architectureTiles = [
   {
     icon: <Volume2 className="h-5 w-5" />,
     label: 'TTS',
-    title: 'VITS Neural Voice',
-    body: 'Text-to-speech synthesis for natural Nepali prosody with browser playback and downloadable WAV output.',
+    title: 'VITS Multi-Speaker · arclogi-vits-v1',
+    body: 'Multi-speaker neural Nepali text-to-speech with four selectable voices — two female, two male — browser playback, and downloadable WAV output.',
   },
   {
     icon: <Activity className="h-5 w-5" />,

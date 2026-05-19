@@ -1141,9 +1141,9 @@ const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', mode
         ]
         : [
             { l: 'Engine', v: isEnabled ? 'Online' : 'Offline' },
-            { l: 'Parameters', v: '150M' },
+            { l: 'Parameters', v: '86M' },
             { l: 'Output', v: '22.05 kHz' },
-            { l: 'Voices', v: '2 profiles' },
+            { l: 'Voices', v: '4 speakers' },
         ];
 
     return (
@@ -1165,13 +1165,7 @@ const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', mode
                         <div className="carbon-label text-arclogi-primary mb-1">Active {type.toUpperCase()} model</div>
                         <h3 className="carbon-heading text-base">
                             {activeModel
-                                ? (type === 'asr'
-                                    ? 'MMS-300M Nepali'
-                                    : activeModel.name.includes('Kriti')
-                                        ? 'Hemkala VITS'
-                                        : activeModel.name.includes('Deep')
-                                            ? 'Sagar VITS'
-                                            : activeModel.name)
+                                ? (type === 'asr' ? 'MMS-300M Nepali' : 'arclogi-vits-v1 Multi-Speaker')
                                 : 'No active model'}
                         </h3>
                     </div>
@@ -1186,11 +1180,11 @@ const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', mode
                 {activeModel ? (
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
                         {([
-                            ['Architecture', type === 'asr' ? asrArchitecture : 'VITS Neural'],
+                            ['Architecture', type === 'asr' ? asrArchitecture : 'VITS Multi-Speaker'],
                             ['Version', activeModel.version || '1.0.0'],
                             ['Sample rate', type === 'asr' ? '16 kHz' : '22.05 kHz'],
-                            ['Dataset', type === 'asr' ? asrDataset : 'Studio Corpus'],
-                            type === 'asr' ? ['WER (test)', asrWerLabel] : ['Voices', '2 premium'],
+                            ['Dataset', type === 'asr' ? asrDataset : 'Multi-speaker Nepali corpus'],
+                            type === 'asr' ? ['WER (test)', asrWerLabel] : ['Voices', '4 speakers'],
                             type === 'asr' ? ['CER (test)', asrCerLabel] : ['Output', 'WAV / MP3'],
                             type === 'asr' ? ['Decoder', asrDecoder] : null,
                             type === 'asr' ? ['Base', 'facebook/mms-300m'] : null,
@@ -1217,7 +1211,7 @@ const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', mode
                     <div>
                         <div className="flex items-baseline justify-between mb-2">
                             <span className="text-xs font-semibold text-[#c6c6c6]">Parameters</span>
-                            <span className="font-mono text-lg tabular-nums text-white">{type === 'asr' ? '300M+' : '150M+'}</span>
+                            <span className="font-mono text-lg tabular-nums text-white">{type === 'asr' ? '300M+' : '86M'}</span>
                         </div>
                         <div className="h-1.5 w-full bg-[#393939] overflow-hidden">
                             <motion.div initial={{ width: 0 }} animate={{ width: '100%' }} className="h-full bg-arclogi-primary" />
@@ -1245,7 +1239,7 @@ const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', mode
                 <div className="mt-auto pt-5 border-t border-[#393939] space-y-2 text-[11px]">
                     <div className="flex justify-between text-[#c6c6c6]"><span>Backend</span><span className="text-white">Auto · CPU / CUDA / MPS</span></div>
                     <div className="flex justify-between text-[#c6c6c6]"><span>Mode</span><span className="text-white">Async · Celery</span></div>
-                    <div className="flex justify-between text-[#c6c6c6]"><span>Pipeline</span><span className="text-white truncate ml-2">{type === 'asr' ? '16 kHz · energy VAD · fp16' : 'Phoneme → Mel → Vocoder'}</span></div>
+                    <div className="flex justify-between text-[#c6c6c6]"><span>Pipeline</span><span className="text-white truncate ml-2">{type === 'asr' ? '16 kHz · energy VAD · fp16' : 'Text → Mel → Vocoder'}</span></div>
                 </div>
             </div>
 
@@ -1271,15 +1265,9 @@ const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', mode
                                     </span>
                                 </div>
                                 <p className="text-sm font-semibold text-[#161616] truncate">
-                                    {type === 'asr'
-                                        ? (model.name || 'MMS-300M Nepali')
-                                        : model.name.includes('Kriti')
-                                            ? 'Hemkala VITS'
-                                            : model.name.includes('Deep')
-                                                ? 'Sagar VITS'
-                                                : model.name}
+                                    {type === 'asr' ? (model.name || 'MMS-300M Nepali') : (model.name || 'arclogi-vits-v1')}
                                 </p>
-                                <p className="carbon-label mt-1 truncate">{type === 'asr' ? ((model as AsrModel).dataset_source || 'OpenSLR-43 + Common Voice') : 'Studio corpus'}</p>
+                                <p className="carbon-label mt-1 truncate">{type === 'asr' ? ((model as AsrModel).dataset_source || 'OpenSLR-43 + Common Voice') : 'Multi-speaker Nepali corpus'}</p>
                             </div>
                         ))}
                     </div>

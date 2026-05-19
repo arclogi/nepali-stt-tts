@@ -95,6 +95,14 @@ const VoiceCard = ({ name, subtitle, badge, selected, modelInfo, onClick }: {
 );
 
 
+/* ─── TTS voices — multi-speaker arclogi-vits-v1 ─── */
+const TTS_VOICES = [
+  { id: 'Sita', name: 'Sita', native: 'सीता', subtitle: 'Studio-grade female Nepali voice', badge: 'Neural Female', modelInfo: 'arclogi-vits-v1 • Best quality' },
+  { id: 'Gita', name: 'Gita', native: 'गीता', subtitle: 'Warm, natural female Nepali voice', badge: 'Neural Female', modelInfo: 'arclogi-vits-v1 • Good quality' },
+  { id: 'Bibek', name: 'Bibek', native: 'विवेक', subtitle: 'Clear, grounded male Nepali voice', badge: 'Neural Male', modelInfo: 'arclogi-vits-v1 • Best quality' },
+  { id: 'Prakash', name: 'Prakash', native: 'प्रकाश', subtitle: 'Natural, even male Nepali voice', badge: 'Neural Male', modelInfo: 'arclogi-vits-v1 • Good quality' },
+];
+
 const Dashboard = () => {
   const location = useLocation();
   const [activeTab, setActiveTab] = useState<'asr' | 'tts'>('asr');
@@ -122,7 +130,7 @@ const Dashboard = () => {
     "नेपाल पर्यटनका लागि विश्वप्रसिद्ध देश हो। यहाँको हिमालयको अद्भुत दृश्य, प्राचीन सम्पदा, र विविध सांस्कृतिक उत्सवहरूले विदेशी पर्यटकहरूलाई आकर्षित गर्छन्। लुम्बिनी, पशुपतिनाथ र बौद्धनाथ विश्वप्रसिद्ध धार्मिक स्थलहरू हुन्।",
   ];
   const [ttsText, setTtsText] = useState(() => ttsSamples[Math.floor(Math.random() * ttsSamples.length)]);
-  const [selectedVoice, setSelectedVoice] = useState("Kriti-Neural-v1");
+  const [selectedVoice, setSelectedVoice] = useState("Sita");
 
   // Resource caps — admin-controlled, fetched via /admin/settings/public
   const asrMaxFileMb = Number(settings?.asr_max_file_size_mb ?? 10);
@@ -651,12 +659,12 @@ const Dashboard = () => {
               <div className="flex-1 min-w-[180px] bg-white px-6 py-4">
                 <div className="carbon-label text-arclogi-primary mb-1">Active engine</div>
                 <p className="text-sm font-semibold text-[#161616]">
-                  {activeTab === 'asr' ? 'Wav2Vec2 · MMS-300M · v1.4.0' : 'VITS · Nepali Neural'}
+                  {activeTab === 'asr' ? 'Wav2Vec2 · MMS-300M · v1.4.0' : 'VITS Multi-Speaker · arclogi-vits-v1'}
                 </p>
               </div>
               {(activeTab === 'asr'
                 ? [['300M', 'Parameters'], ['9.01%', 'WER (test)'], ['2.35%', 'CER (test)'], ['CTC + KenLM', 'Decoder']]
-                : [['150M', 'Parameters'], ['22.05 kHz', 'Output rate'], ['2 profiles', 'Voices'], ['CPU · 2 workers', 'Inference']]
+                : [['86M', 'Parameters'], ['22.05 kHz', 'Output rate'], ['4 voices', 'Speakers'], ['CPU · 2 workers', 'Inference']]
               ).map(([v, k]) => (
                 <div key={k} className="bg-white px-5 py-4">
                   <div className="font-mono text-base font-semibold text-[#161616]">{v}</div>
@@ -883,24 +891,18 @@ const Dashboard = () => {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <VoiceCard
-                        id="Kriti-Neural-v1"
-                        name="Hemkala"
-                        subtitle="Soft, natural female Nepali voice"
-                        badge="Neural Female"
-                        modelInfo="VITS Neural TTS • 150M Params"
-                        selected={selectedVoice === "Kriti-Neural-v1"}
-                        onClick={() => setSelectedVoice("Kriti-Neural-v1")}
-                      />
-                      <VoiceCard
-                        id="Deep-Voice-v2"
-                        name="Sagar"
-                        subtitle="Deep, resonant male Nepali voice"
-                        badge="Neural Male"
-                        modelInfo="VITS Neural TTS • 150M Params"
-                        selected={selectedVoice === "Deep-Voice-v2"}
-                        onClick={() => setSelectedVoice("Deep-Voice-v2")}
-                      />
+                      {TTS_VOICES.map((v) => (
+                        <VoiceCard
+                          key={v.id}
+                          id={v.id}
+                          name={`${v.name} · ${v.native}`}
+                          subtitle={v.subtitle}
+                          badge={v.badge}
+                          modelInfo={v.modelInfo}
+                          selected={selectedVoice === v.id}
+                          onClick={() => setSelectedVoice(v.id)}
+                        />
+                      ))}
                     </div>
                   </div>
 
@@ -1093,7 +1095,7 @@ const Dashboard = () => {
           <ScrollReveal delay={0.3}>
             <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
               {[
-                { icon: <Cpu className="h-4 w-4" />, title: activeTab === 'asr' ? 'Wav2Vec2 MMS-300M' : 'VITS Neural', desc: 'Model architecture' },
+                { icon: <Cpu className="h-4 w-4" />, title: activeTab === 'asr' ? 'Wav2Vec2 MMS-300M' : 'VITS Multi-Speaker', desc: 'Model architecture' },
                 { icon: <Zap className="h-4 w-4" />, title: 'Low latency', desc: 'Real-time processing' },
                 { icon: <Waves className="h-4 w-4" />, title: '16 kHz audio', desc: 'Studio-quality input' },
               ].map((info, i) => (
