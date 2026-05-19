@@ -1,5 +1,7 @@
-import { Activity, ArrowRight, Database, Globe, Mic, Shield, Volume2, Waves, Zap } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Activity, ArrowRight, Database, Globe, Mic, Pause, Play, Shield, Volume2, Waves, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
 
 const architectureTiles = [
@@ -36,6 +38,110 @@ const useCases = [
   { icon: <Zap className="h-5 w-5" />, title: 'Fast Prototyping', body: 'Test speech recognition and synthesis quickly from a browser workspace.' },
 ];
 
+/* Equalizer bar params — computed once at module load (no per-render randomness). */
+const EQ_BARS = Array.from({ length: 20 }, (_, i) => {
+  const idle = 4 + Math.round(Math.abs(Math.sin(i * 1.3)) * 7);
+  const peak = 12 + Math.round(Math.abs(Math.sin(i * 0.6 + 0.8)) * 22);
+  return {
+    idleSeq: [idle, idle + 3, idle, idle + 5, idle],
+    peakSeq: [peak * 0.4, peak, peak * 0.55, peak * 0.9, peak * 0.4],
+    dur: 1.0 + (i % 6) * 0.16,
+    delay: (i % 9) * 0.07,
+  };
+});
+
+/* Animated voice-demo CTA — plays a pre-rendered Sita-voice intro instantly. */
+const VoiceDemoButton = () => {
+  const [playing, setPlaying] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const toggle = () => {
+    const a = audioRef.current;
+    if (!a) return;
+    if (a.paused) {
+      a.currentTime = 0;
+      a.play().catch(() => undefined);
+    } else {
+      a.pause();
+    }
+  };
+
+  return (
+    <div className="mt-4">
+      <audio
+        ref={audioRef}
+        src="/gunj-intro.wav"
+        preload="auto"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}
+      />
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label="Play Nepali voice demo"
+        aria-pressed={playing}
+        className="group relative flex w-full items-center gap-4 overflow-hidden border border-[#393939] bg-[#161616] px-5 py-4 text-left transition-colors hover:border-arclogi-primary sm:w-auto"
+      >
+        {/* continuous diagonal shimmer */}
+        <motion.span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-0"
+          style={{ background: 'linear-gradient(105deg, transparent 35%, rgba(120,169,255,0.20) 50%, transparent 65%)' }}
+          animate={{ x: ['-130%', '130%'] }}
+          transition={{ duration: 3.4, repeat: Infinity, ease: 'linear' }}
+        />
+        {/* continuous bottom accent line */}
+        <motion.span
+          aria-hidden
+          className="pointer-events-none absolute bottom-0 left-0 z-0 h-px bg-arclogi-primary"
+          animate={{ width: ['0%', '100%', '0%'], opacity: [0.25, 0.9, 0.25] }}
+          transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+        />
+
+        {/* play / pause disc with pulsing ring */}
+        <span className="relative z-10 flex h-11 w-11 flex-shrink-0 items-center justify-center bg-arclogi-primary text-white">
+          {playing
+            ? <Pause className="h-5 w-5 fill-current" />
+            : <Play className="h-5 w-5 translate-x-[1px] fill-current" />}
+          <motion.span
+            aria-hidden
+            className="absolute inset-0 border border-arclogi-primary"
+            animate={{ opacity: [0.7, 0, 0.7], scale: [1, 1.45, 1] }}
+            transition={{ duration: 2.2, repeat: Infinity, ease: 'easeOut' }}
+          />
+        </span>
+
+        {/* continuous equalizer */}
+        <span className="relative z-10 flex h-9 items-end gap-[3px]" aria-hidden>
+          {EQ_BARS.map((b, i) => (
+            <motion.span
+              key={i}
+              className="w-[3px] bg-[#78a9ff]"
+              animate={{ height: playing ? b.peakSeq : b.idleSeq }}
+              transition={{
+                duration: playing ? b.dur * 0.6 : b.dur * 1.7,
+                repeat: Infinity,
+                ease: 'easeInOut',
+                delay: b.delay,
+              }}
+            />
+          ))}
+        </span>
+
+        {/* label */}
+        <span className="relative z-10 flex flex-col">
+          <span className="flex items-center gap-2 text-sm font-semibold text-white">
+            <Volume2 className="h-4 w-4 text-[#78a9ff]" />
+            {playing ? 'Playing — Gunj speaking' : 'Hear Gunj speak'}
+          </span>
+          <span className="carbon-label mt-0.5 text-[#78a9ff]">Sita · Neural voice · नेपाली डेमो</span>
+        </span>
+      </button>
+    </div>
+  );
+};
+
 const Home = () => {
   return (
     <PageTransition>
@@ -64,6 +170,7 @@ const Home = () => {
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
+                <VoiceDemoButton />
               </div>
             </ScrollReveal>
 
