@@ -104,10 +104,13 @@ services:
       - backend
     restart: always
 
-  # Training stays at concurrency=1: training is RAM-heavy per job
+  # Training stays at concurrency=1: training is RAM-heavy per job.
+  # `-B` embeds the Celery beat scheduler here (one beat process for the whole
+  # stack) — it fires the asr/tts worker-ready heartbeats that keep the /ready
+  # probe green and the midnight log-cleanup task.
   training_worker:
     image: nepali-stt-tts-backend:latest
-    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q training_queue,celery --loglevel=info --concurrency=1
+    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q training_queue,celery --loglevel=info --concurrency=1 -B
     volumes:
       - "./asr:/app/asr"
       - "./tts:/app/tts"
