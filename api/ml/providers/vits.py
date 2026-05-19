@@ -29,20 +29,22 @@ from api.ml.base import TTSProvider, clear_device_cache
 logger = logging.getLogger(__name__)
 
 # Per-voice inference tuning, keyed by the model's internal speaker id.
-#   length_scale   — >1.0 = slower; lower = faster pace
-#   noise_scale    — timbre randomness; leave at the trained default 0.667
-#   noise_scale_dp — duration-predictor randomness; higher = less robotic cadence
-# Tune a single voice here without affecting the others.
+# These are the deployment-validated values — length_scale 1.2-1.4 sounds
+# natural (lower is rushed/unnatural); noise_scale and noise_scale_dp stay at
+# the trained defaults. Tune a single voice here without affecting the others.
+#   length_scale   — >1.0 = slower; too low sounds rushed
+#   noise_scale    — timbre randomness; leave at 0.667
+#   noise_scale_dp — duration-predictor randomness; leave at 1.0 (higher = unstable cadence)
 _VOICE_TUNING = {
-    "f_mfd_female": {"length_scale": 1.05, "noise_scale": 0.667, "noise_scale_dp": 1.2},  # Sita
-    "f_nepf_0546":  {"length_scale": 1.15, "noise_scale": 0.667, "noise_scale_dp": 1.2},  # Gita
-    "m_chitwan":    {"length_scale": 1.15, "noise_scale": 0.667, "noise_scale_dp": 1.2},  # Bibek
-    "m_cv_a":       {"length_scale": 1.15, "noise_scale": 0.667, "noise_scale_dp": 1.2},  # Prakash
+    "f_mfd_female": {"length_scale": 1.3, "noise_scale": 0.667, "noise_scale_dp": 1.0},  # Sita
+    "f_nepf_0546":  {"length_scale": 1.3, "noise_scale": 0.667, "noise_scale_dp": 1.0},  # Gita
+    "m_chitwan":    {"length_scale": 1.3, "noise_scale": 0.667, "noise_scale_dp": 1.0},  # Bibek
+    "m_cv_a":       {"length_scale": 1.3, "noise_scale": 0.667, "noise_scale_dp": 1.0},  # Prakash
 }
-_DEFAULT_TUNING = {"length_scale": 1.15, "noise_scale": 0.667, "noise_scale_dp": 1.2}
+_DEFAULT_TUNING = {"length_scale": 1.3, "noise_scale": 0.667, "noise_scale_dp": 1.0}
 
+DEFAULT_SENTENCE_PAUSE = 0.35   # silence inserted between sentences at । ॥ ! ?
 DEFAULT_VOICE = "Sita"          # approved default female voice
-SYNTH_SEED = 1337               # pinned so a given (text, voice) renders consistently
 
 # English acronyms → Nepali, so the character-level model can pronounce them.
 _ACRONYM_MAP = {
@@ -60,6 +62,23 @@ _DIGIT_MAP = {
 }
 
 _NUKTA_MAP = {'ड़': 'ड', 'ढ़': 'ढ', 'फ़': 'फ', 'ज़': 'ज', 'ख़': 'ख', 'ग़': 'ग'}
+
+_SENTENCE_SPLIT_RE = re.compile(r"([।॥!?\.])")
+
+
+def _split_sentences(text: str) -> List[str]:
+    """Split Nepali text on danda/double-danda and ! ? . — terminator kept."""
+    parts = _SENTENCE_SPLIT_RE.split(text)
+    sents, buf = [], ""
+    for p in parts:
+        buf += p
+        if p in "।॥!?.":
+            if buf.strip():
+                sents.append(buf.strip())
+            buf = ""
+    if buf.strip():
+        sents.append(buf.strip())
+    return sents or [text]
 
 
 class VITSProvider(TTSProvider):
@@ -255,11 +274,6 @@ class VITSProvider(TTSProvider):
 
         try:
             sid, speaker_id = self._resolve_speaker(voice)
-            # Pin RNG so a given (text, voice) renders the same audio every time.
-            torch.manual_seed(SYNTH_SEED)
-            np.random.seed(SYNTH_SEED)
-            if torch.cuda.is_available():
-                torch.cuda.manual_seed_all(SYNTH_SEED)
 
             # Per-voice tuning; tempo > 1 speeds speech up (lower length_scale).
             tuning = _VOICE_TUNING.get(speaker_id, _DEFAULT_TUNING)
@@ -269,8 +283,17 @@ class VITSProvider(TTSProvider):
                 noise_scale_dp=tuning["noise_scale_dp"],
             )
 
-            # Synthesize the whole line in a single pass — no sentence chunking.
-            wav = self._synth_chunk(clean, sid, **scales).astype(np.float32)
+            # The model was trained on single sentences — synthesize each
+            # sentence separately and stitch with a short silence so prosody
+            # stays in-distribution and natural.
+            sents = _split_sentences(clean)
+            gap = np.zeros(int(DEFAULT_SENTENCE_PAUSE * self.sample_rate), dtype=np.float32)
+            chunks: List[np.ndarray] = []
+            for i, s in enumerate(sents):
+                chunks.append(self._synth_chunk(s, sid, **scales))
+                if i < len(sents) - 1:
+                    chunks.append(gap)
+            wav = np.concatenate(chunks).astype(np.float32) if chunks else np.zeros(1, np.float32)
 
             if abs(pitch) > 0.01:
                 import librosa
