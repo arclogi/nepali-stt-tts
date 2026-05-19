@@ -1,226 +1,324 @@
-import os
-import torch
-import numpy as np
+"""Multi-speaker Nepali TTS provider — VITS (6 trained speakers, 4 exposed voices).
+
+The checkpoint is loaded the same way the standalone `tts_infer.py` bundle does:
+`VitsConfig` -> `Vits.init_from_config` -> `load_state_dict`, then Coqui's
+`synthesis()` is driven directly with a speaker id. Coqui's high-level
+`Synthesizer` is intentionally not used — the bundled `speakers.json` is a
+custom per-speaker stats manifest, not Coqui's speaker-id file format.
+
+Speaker ids map to trained speaker-embedding rows in `model.pth` and must not
+be renamed. The model was trained on 6 speakers; the production UI exposes 4
+approved voices (Sita, Gita — female; Bibek, Prakash — male) via
+`speaker_names.json`.
+"""
 import io
-import soundfile as sf
+import os
 import re
+import json
+import time
 import logging
-from typing import Dict, Any
-from api.ml.base import TTSProvider
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+import numpy as np
+import soundfile as sf
+import torch
+
+from api.ml.base import TTSProvider, clear_device_cache
 
 logger = logging.getLogger(__name__)
 
+# Recommended inference defaults for the multi-speaker Nepali VITS model.
+DEFAULT_LENGTH_SCALE = 1.3      # >1.0 = slower / less rushed; 1.2-1.4 sounds natural
+DEFAULT_NOISE_SCALE = 0.667     # timbre randomness — leave at the trained default
+DEFAULT_NOISE_SCALE_DP = 1.0    # duration-predictor randomness — less robotic cadence
+DEFAULT_SENTENCE_PAUSE = 0.35   # seconds of silence inserted at । ॥ ! ?
+DEFAULT_VOICE = "Sita"          # approved default female voice
+SYNTH_SEED = 1337               # pinned so a given (text, voice) renders consistently
+
+# English acronyms → Nepali, so the character-level model can pronounce them.
+_ACRONYM_MAP = {
+    r'\bAPI\b': 'एपिआई', r'\bSMS\b': 'एसएमएस', r'\bAI\b': 'एआई',
+    r'\bASR\b': 'एएसआर', r'\bTTS\b': 'टीटीएस', r'\bLab\b': 'ल्याब',
+    r'\bApp\b': 'एप', r'\bWeb\b': 'वेब',
+}
+
+# Digits are spelled out — the model's character set omits ४ and ७.
+_DIGIT_MAP = {
+    '०': 'शून्य', '१': 'एक', '२': 'दुई', '३': 'तीन', '४': 'चार',
+    '५': 'पाँच', '६': 'छ', '७': 'सात', '८': 'आठ', '९': 'नौ',
+    '0': 'शून्य', '1': 'एक', '2': 'दुई', '3': 'तीन', '4': 'चार',
+    '5': 'पाँच', '6': 'छ', '7': 'सात', '8': 'आठ', '9': 'नौ',
+}
+
+_NUKTA_MAP = {'ड़': 'ड', 'ढ़': 'ढ', 'फ़': 'फ', 'ज़': 'ज', 'ख़': 'ख', 'ग़': 'ग'}
+
+_SENTENCE_SPLIT_RE = re.compile(r"([।॥!?\.])")
+
+
+def _split_sentences(text: str) -> List[str]:
+    """Split Nepali text on danda/double-danda and ! ? . — terminator kept."""
+    parts = _SENTENCE_SPLIT_RE.split(text)
+    sents, buf = [], ""
+    for p in parts:
+        buf += p
+        if p in "।॥!?.":
+            if buf.strip():
+                sents.append(buf.strip())
+            buf = ""
+    if buf.strip():
+        sents.append(buf.strip())
+    return sents or [text]
+
 
 class VITSProvider(TTSProvider):
+    """TTSProvider backed by the multi-speaker Nepali VITS checkpoint."""
+
     def __init__(self):
-        self.synthesizer = None
-        self.device = None
+        super().__init__()
+        self.model = None
+        self.synthesizer = None   # mirrors `model`; consumed by the readiness gate
+        self.config = None
+        self.device = "cpu"
+        self.sample_rate = 22050
+        self.spk = None
+        self._alias: Dict[str, str] = {}
+        self._voices_meta: List[Dict[str, Any]] = []
+        self._allowed_chars = ""
+
+    # --- TTSProvider interface -------------------------------------------------
 
     def load(self, config: Dict[str, Any]) -> None:
-        model_path = config["model_path"]
-        config_path = config["config_path"]
-        self.device = config.get("device", torch.device("cpu"))
+        """Load the VITS checkpoint, speaker map, and voice manifest.
 
-        from TTS.utils.synthesizer import Synthesizer
-        import warnings
+        config:
+            model_path  – path to model.pth
+            config_path – path to config.json (speakers.json / speaker_names.json
+                           / nepali_characters.json are resolved next to it)
+            device      – torch.device | str — optional
+        """
+        from TTS.tts.configs.vits_config import VitsConfig
+        from TTS.tts.models.vits import Vits
+        from TTS.tts.utils.speakers import SpeakerManager
+        from TTS.utils.audio import AudioProcessor
 
-        logger.info(f"VITSProvider: Loading model from {model_path} onto {self.device}")
+        model_path = config.get("model_path") or ""
+        config_path = config.get("config_path") or ""
+        if not os.path.isfile(model_path):
+            raise FileNotFoundError(f"VITSProvider: model file {model_path} does not exist.")
+        if not os.path.isfile(config_path):
+            raise FileNotFoundError(f"VITSProvider: config file {config_path} does not exist.")
 
-        if not os.path.exists(model_path):
-            raise FileNotFoundError(f"VITSProvider: Model file {model_path} does not exist.")
+        device_arg = config.get("device")
+        if isinstance(device_arg, torch.device):
+            device_str = device_arg.type
+        elif isinstance(device_arg, str) and device_arg:
+            device_str = device_arg
+        else:
+            device_str = "cuda" if torch.cuda.is_available() else "cpu"
+        # VITS synthesis runs fp32; route MPS to CPU (incomplete half kernels).
+        self.device = "cuda" if (device_str == "cuda" and torch.cuda.is_available()) else "cpu"
 
-        if not os.path.exists(config_path):
-            raise FileNotFoundError(f"VITSProvider: Config file {config_path} does not exist.")
+        model_dir = Path(config_path).parent
+        speakers_path = model_dir / "speakers.json"
+        names_path = model_dir / "speaker_names.json"
+        chars_path = model_dir / "nepali_characters.json"
 
-        _original_torch_load = torch.load
+        logger.info("VITSProvider: loading multi-speaker VITS from %s on %s", model_path, self.device)
+        t0 = time.time()
 
-        def _patched_torch_load(*args, **kwargs):
-            if 'weights_only' not in kwargs:
-                kwargs['weights_only'] = False
-            return _original_torch_load(*args, **kwargs)
+        self.config = VitsConfig()
+        self.config.load_json(str(config_path))
+        self.sample_rate = self.config.audio.sample_rate
+
+        # speakers.json key order defines the trained speaker-embedding indices.
+        with open(speakers_path, "r", encoding="utf-8") as f:
+            speakers_dict = json.load(f)
+        self.spk = SpeakerManager()
+        self.spk.name_to_id = {k: i for i, k in enumerate(speakers_dict.keys())}
+        self.config.model_args.num_speakers = len(self.spk.name_to_id)
+
+        # Friendly-name aliases — "Sita", "सीता", and "f_mfd_female" all resolve.
+        self._alias = {sid: sid for sid in self.spk.name_to_id}
+        self._voices_meta = []
+        if names_path.exists():
+            with open(names_path, "r", encoding="utf-8") as f:
+                voices = json.load(f).get("voices", [])
+            for v in voices:
+                sid = v.get("speaker_id")
+                if sid not in self.spk.name_to_id:
+                    continue
+                self._voices_meta.append(v)
+                for key in (v.get("name_en"), v.get("name_ne")):
+                    if key:
+                        self._alias[key.lower()] = sid
+
+        # Allowed input characters — anything else is dropped before synthesis.
+        if chars_path.exists():
+            with open(chars_path, "r", encoding="utf-8") as f:
+                chars = json.load(f)
+            self._allowed_chars = chars.get("characters", "") + chars.get("punctuations", "") + " "
+        else:
+            self._allowed_chars = (
+                self.config.characters.characters + self.config.characters.punctuations + " "
+            )
 
         try:
-            torch.load = _patched_torch_load
-            with warnings.catch_warnings():
-                warnings.filterwarnings("ignore", category=UserWarning, message=".*weights_only.*")
-                warnings.filterwarnings("ignore", category=FutureWarning)
-                self.synthesizer = Synthesizer(
-                    tts_checkpoint=model_path,
-                    tts_config_path=config_path,
-                    use_cuda=(self.device.type == "cuda"),
-                )
-        except Exception as e:
-            logger.error(f"VITSProvider: Failed to initialize synthesizer: {e}")
+            AudioProcessor.init_from_config(self.config)
+            self.model = Vits.init_from_config(self.config)
+            self.model.speaker_manager = self.spk
+            state = torch.load(str(model_path), map_location=self.device, weights_only=False)
+            self.model.load_state_dict(state.get("model", state), strict=False)
+            self.model.eval().to(self.device)
+        except Exception as exc:
+            logger.exception("VITSProvider: failed to load model: %s", exc)
+            self.model = None
             self.synthesizer = None
-        finally:
-            torch.load = _original_torch_load
+            raise
+
+        self.synthesizer = self.model
+        logger.info(
+            "VITSProvider: ready in %.2fs · %d speakers · %d voices · %s · %d Hz",
+            time.time() - t0, len(self.spk.name_to_id), len(self._voices_meta),
+            self.device, self.sample_rate,
+        )
+
+    def voices(self) -> List[Dict[str, Any]]:
+        """Selectable voices for the web-UI picker."""
+        if self._voices_meta:
+            return self._voices_meta
+        return [{"speaker_id": s, "name_en": s} for s in (self.spk.name_to_id or {})]
 
     def normalize_nepali_text(self, text: str) -> str:
-        acronym_map = {
-            r'\bAPI\b': 'एपिआई', r'\bSMS\b': 'एसएमएस', r'\bAI\b': 'एआई',
-            r'\bASR\b': 'एएसआर', r'\bTTS\b': 'टीटीएस', r'\bLab\b': 'ल्याब',
-            r'\bApp\b': 'एप', r'\bWeb\b': 'वेब'
-        }
-        for pattern, replacement in acronym_map.items():
-            text = re.sub(pattern, replacement, text, flags=re.IGNORECASE)
+        """Expand acronyms/digits and strip characters the model never saw."""
+        for pattern, repl in _ACRONYM_MAP.items():
+            text = re.sub(pattern, repl, text, flags=re.IGNORECASE)
 
-        lines = text.splitlines()
-        processed_lines = []
-        for line in lines:
+        # Ensure each line ends with a terminator so pause-stitching can split it.
+        lines = []
+        for line in text.splitlines():
             line = line.strip()
             if not line:
                 continue
-            if line[-1] not in "।,.?!()":
+            if line[-1] not in "।॥,.?!":
                 line += " ।"
-            processed_lines.append(line)
+            lines.append(line)
+        text = " ".join(lines)
 
-        text = " ".join(processed_lines)
-
-        digit_map = {
-            '०': 'शून्य', '१': 'एक', '२': 'दुई', '३': 'तीन', '४': 'चार',
-            '५': 'पाँच', '६': 'छ', '७': 'सात', '८': 'आठ', '९': 'नौ',
-            '0': 'शून्य', '1': 'एक', '2': 'दुई', '3': 'तीन', '4': 'चार',
-            '5': 'पाँच', '6': 'छ', '7': 'सात', '8': 'आठ', '9': 'नौ'
-        }
-        for d, word in digit_map.items():
-            text = text.replace(d, word)
-
-        nukta_map = {'ड़': 'ड', 'ढ़': 'ढ', 'फ़': 'फ', 'ज़': 'ज', 'ख़': 'ख', 'ग़': 'ग'}
-        for k, v in nukta_map.items():
+        for d, w in _DIGIT_MAP.items():
+            text = text.replace(d, f" {w} ")
+        for k, v in _NUKTA_MAP.items():
             text = text.replace(k, v)
-        text = text.replace('\u093c', '')
+        text = text.replace("़", "")  # stray combining nukta
 
-        allowed_chars = (
-            " \u0901\u0902\u0903\u0905\u0906\u0907\u0908\u0909\u090a\u090b\u090f\u0910\u0913\u0914"
-            "\u0915\u0916\u0917\u0918\u0919\u091a\u091b\u091c\u091d\u091e\u091f\u0920\u0921\u0922"
-            "\u0923\u0924\u0925\u0926\u0927\u0928\u092a\u092b\u092c\u092d\u092e\u092f\u0930\u0932"
-            "\u0935\u0936\u0937\u0938\u0939\u093e\u093f\u0940\u0941\u0942\u0943\u0947\u0948\u094b"
-            "\u094c\u094d\u0964,.?!()"
-        )
-        
-        sanitized = "".join([c for c in text if c in allowed_chars])
-        return re.sub(r'\s+', ' ', sanitized).strip()
+        sanitized = "".join(c for c in text if c in self._allowed_chars)
+        return re.sub(r"\s+", " ", sanitized).strip()
+
+    def _resolve_speaker(self, voice: Optional[str]) -> int:
+        """Map a friendly voice name / Nepali name / raw id to an embedding index."""
+        name = (voice or DEFAULT_VOICE).strip()
+        sid = self._alias.get(name) or self._alias.get(name.lower())
+        if sid is None:
+            logger.warning("VITSProvider: unknown voice '%s' — falling back to %s", voice, DEFAULT_VOICE)
+            sid = self._alias.get(DEFAULT_VOICE.lower())
+        return self.spk.name_to_id[sid]
+
+    def _synth_chunk(self, text: str, sid: int, length_scale: float,
+                     noise_scale: float, noise_scale_dp: float) -> np.ndarray:
+        from TTS.tts.utils.synthesis import synthesis
+
+        if hasattr(self.model, "length_scale"):
+            self.model.length_scale = length_scale
+        if hasattr(self.model, "inference_noise_scale"):
+            self.model.inference_noise_scale = noise_scale
+        if hasattr(self.model, "inference_noise_scale_dp"):
+            self.model.inference_noise_scale_dp = noise_scale_dp
+
+        with torch.no_grad():
+            out = synthesis(
+                model=self.model, text=text, CONFIG=self.config,
+                use_cuda=(self.device == "cuda"), speaker_id=sid,
+                style_wav=None, style_text=None, use_griffin_lim=False,
+                do_trim_silence=False, d_vector=None, language_id=None,
+            )
+        wav = np.asarray(out["wav"], dtype=np.float32)
+        return wav.squeeze() if wav.ndim > 1 else wav
 
     def infer(self, text: str, **kwargs) -> Dict[str, Any]:
-        import time
-        import librosa
-        from scipy.signal import butter, lfilter
-        
-        start_time = time.time()
-        voice = kwargs.get("voice", "Kriti-Neural-v1")
-        tempo = kwargs.get("tempo", 1.0)
-        pitch = kwargs.get("pitch", 0.0)
+        start = time.time()
+        if self.model is None:
+            return {"audio_content": None, "latency_ms": 0, "sample_rate": 0,
+                    "error": "TTS model not loaded."}
 
-        sanitized_text = self.normalize_nepali_text(text)
-        
-        if not sanitized_text or not self.synthesizer:
-            return {"audio_content": None, "latency_ms": 0, "error": "Invalid text or model unloaded."}
+        voice = kwargs.get("voice") or DEFAULT_VOICE
+        try:
+            tempo = float(kwargs.get("tempo") or 1.0)
+            pitch = float(kwargs.get("pitch") or 0.0)
+        except (TypeError, ValueError):
+            tempo, pitch = 1.0, 0.0
+
+        clean = self.normalize_nepali_text(text or "")
+        if not clean:
+            return {"audio_content": None, "latency_ms": 0, "sample_rate": 0,
+                    "error": "Text contains no synthesizable Nepali characters."}
 
         try:
-            # Configure naturalness parameters for Sagar (VTLN optimization)
-            # 0.72 is the 'naturalness' sweet spot to prevent robotic ringing
-            is_sagar = voice == "Deep-Voice-v2"
-            # Training corpus pooled several female speakers without speaker
-            # conditioning, so VITS' prior is multi-modal. Pin the RNG and
-            # narrow the sampling noise so every synthesis lands on the same
-            # mode (one consistent voice) instead of drifting between speakers.
-            #
-            # LOCKED DEFAULT VOICE — Kritish validated the timbre produced by
-            # (seed=1337, noise_scale=0.333, noise_scale_w=0.5) on 2026-04-30
-            # and approved it as the default Kriti voice. Do not retune these
-            # three constants without re-validating the resulting voice.
-            seed = 1337
-            torch.manual_seed(seed)
-            np.random.seed(seed)
+            sid = self._resolve_speaker(voice)
+            # Pin RNG so a given (text, voice) renders the same audio every time.
+            torch.manual_seed(SYNTH_SEED)
+            np.random.seed(SYNTH_SEED)
             if torch.cuda.is_available():
-                torch.cuda.manual_seed_all(seed)
-            ns = 0.4 if is_sagar else 0.333
-            nsw = 0.5 if is_sagar else 0.5
-            ls = 1.05 if is_sagar else tempo
+                torch.cuda.manual_seed_all(SYNTH_SEED)
 
-            wav = self.synthesizer.tts(
-                sanitized_text,
-                split_sentences=False,
-                noise_scale=ns,
-                noise_scale_w=nsw,
-                length_scale=ls
-            )
-            wav = np.array(wav).astype(np.float32)
-            sr = self.synthesizer.output_sample_rate
+            # tempo > 1 speeds speech up (lower length_scale); < 1 slows it down.
+            length_scale = DEFAULT_LENGTH_SCALE / max(tempo, 0.25)
+            scales = dict(length_scale=length_scale, noise_scale=DEFAULT_NOISE_SCALE,
+                          noise_scale_dp=DEFAULT_NOISE_SCALE_DP)
 
-            # Secondary time stretch if tempo is significantly adjusted via UI
-            if abs(tempo - 1.0) > 0.05 and not is_sagar:
-                wav = librosa.effects.time_stretch(y=wav, rate=tempo)
-            
+            sents = _split_sentences(clean)
+            gap = np.zeros(int(DEFAULT_SENTENCE_PAUSE * self.sample_rate), dtype=np.float32)
+            chunks: List[np.ndarray] = []
+            for i, s in enumerate(sents):
+                chunks.append(self._synth_chunk(s, sid, **scales))
+                if i < len(sents) - 1:
+                    chunks.append(gap)
+            wav = np.concatenate(chunks).astype(np.float32) if chunks else np.zeros(1, np.float32)
+
             if abs(pitch) > 0.01:
-                wav = librosa.effects.pitch_shift(y=wav, sr=sr, n_steps=pitch, res_type='soxr_vhq')
+                import librosa
+                wav = librosa.effects.pitch_shift(
+                    y=np.ascontiguousarray(wav, dtype=np.float32),
+                    sr=self.sample_rate, n_steps=pitch, res_type="soxr_vhq",
+                )
 
-            padding_len = int(0.15 * sr)
-            padding = np.zeros(padding_len, dtype=np.float32)
-            wav = np.concatenate([padding, wav, padding])
+            peak = float(np.max(np.abs(wav))) if wav.size else 0.0
+            if peak > 0:
+                wav = (wav / peak) * 0.95
 
-            if len(wav) > 0:
-                nyq = 0.5 * sr
-                
-                # --- Advanced Post-Processing (VTLN Style) ---
-                # 1. Fundamental cleanup
-                normal_cutoff = 65 / nyq # Lower cutoff for richer male lows
-                b, a = butter(5, normal_cutoff, btype='high', analog=False)
-                wav = lfilter(b, a, wav)
-
-                if is_sagar:
-                    # 2. Broad Masculine Warmth (Low-Pass Filter for warmth)
-                    # Boosts low-mids (up to 400Hz) broadly instead of a single peak
-                    b_s, a_s = butter(2, 400 / nyq, btype='low')
-                    # Simulating a shelf boost by adding filtered signal
-                    wav = wav + (0.35 * lfilter(b_s, a_s, wav))
-                    
-                    # 3. High-Fidelity Male Projection
-                    # Using a moderated pitch shift that preserves more formants
-                    wav_cont = np.ascontiguousarray(wav, dtype=np.float32)
-                    wav = librosa.effects.pitch_shift(y=wav_cont, sr=sr, n_steps=-2.5, res_type='soxr_vhq')
-                    
-                    # 4. De-Esser (Reduce harshness in shifted sibilance)
-                    # Smooths out high-freq spikes above 6kHz
-                    b_h, a_h = butter(2, 6000 / nyq, btype='high')
-                    highs = lfilter(b_h, a_h, wav)
-                    wav = wav - (0.1 * highs) # Gentle reduction
-                else:
-                    # Original Exciter for female voice (Kriti)
-                    exciter_cutoff = 5000 / nyq
-                    be, ae = butter(2, exciter_cutoff, btype='high')
-                    high_freq = lfilter(be, ae, wav)
-                    wav = wav + (0.15 * np.tanh(high_freq * 2.0))
-
-                # Final Normalize and Warmth
-                max_val = np.max(np.abs(wav))
-                if max_val > 0:
-                    wav = wav / max_val
-                
-                wav = np.tanh(wav * 1.02) # Subtle analog warming
-                wav = wav * 0.9 
-            
-            buffer = io.BytesIO()
-            sf.write(buffer, wav, sr, format='WAV')
-            buffer.seek(0)
-            
-            latency_ms = int((time.time() - start_time) * 1000)
+            buf = io.BytesIO()
+            sf.write(buf, wav, self.sample_rate, format="WAV", subtype="PCM_16")
+            buf.seek(0)
+            clear_device_cache()
 
             return {
-                "audio_content": buffer.read(),
-                "latency_ms": latency_ms,
-                "sample_rate": sr,
-                "error": None
+                "audio_content": buf.read(),
+                "latency_ms": int((time.time() - start) * 1000),
+                "sample_rate": self.sample_rate,
+                "error": None,
             }
-        except Exception as e:
-            logger.error(f"VITS synthesis error: {e}")
-            return {"audio_content": None, "latency_ms": 0, "sample_rate": 0, "error": str(e)}
+        except Exception as exc:
+            logger.exception("VITSProvider: synthesis failed: %s", exc)
+            return {"audio_content": None, "latency_ms": int((time.time() - start) * 1000),
+                    "sample_rate": 0, "error": str(exc)}
 
     def train(self, config: Dict[str, Any]) -> None:
         raise NotImplementedError(
-            "TTS fine-tuning is not implemented. The voice model is locked to the "
-            "approved Kriti voice. To retrain, contact the model training team."
+            "TTS fine-tuning is not implemented. The multi-speaker Nepali VITS "
+            "voice model ships pre-trained; retraining runs offline."
         )
 
     def unload(self) -> None:
+        self.model = None
         self.synthesizer = None
+        self.spk = None
+        clear_device_cache()

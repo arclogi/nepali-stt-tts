@@ -25,9 +25,9 @@ class Settings(BaseSettings):
     ASR_VOCAB_PATH: str = str(BASE_DIR / "asr" / "model" / "wav2vec2-mms300m-nepali" / "final" / "vocab.json")
     ASR_LM_BINARY: str = str(BASE_DIR / "asr" / "model" / "wav2vec2-mms300m-nepali" / "lm" / "nepali_4gram_unpruned.arpa")
     
-    # TTS Settings
-    TTS_CHECKPOINT_PATH: str = str(BASE_DIR / "tts" / "model" / "vits_nepali_female_chars-February-13-2026_11+31PM-0000000" / "best_model.pth")
-    TTS_CONFIG_PATH: str = str(BASE_DIR / "tts" / "model" / "vits_nepali_female_chars-February-13-2026_11+31PM-0000000" / "config.json")
+    # TTS Settings — multi-speaker Nepali VITS (arclogi-vits-v1)
+    TTS_CHECKPOINT_PATH: str = str(BASE_DIR / "tts" / "model" / "vits_nepali_multispeaker" / "model.pth")
+    TTS_CONFIG_PATH: str = str(BASE_DIR / "tts" / "model" / "vits_nepali_multispeaker" / "config.json")
     
     # Device Settings
     DEVICE: str = "auto"

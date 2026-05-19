@@ -177,28 +177,20 @@ def migrate_db():
         ))
         print("Seeded ASR model metadata (v1.4.0 MMS-300M + KenLM).")
 
-    # TTS Model
-    cursor.execute("SELECT * FROM tts_models WHERE name = 'Kriti-Neural-v1'")
+    # TTS Model — multi-speaker Nepali VITS (arclogi-vits-v1)
+    cursor.execute("SELECT id FROM tts_models WHERE name = 'arclogi-vits-v1'")
     if not cursor.fetchone():
-        # Resolve latest TTS model dynamically
-        try:
-            sys.path.append(os.getcwd()) # Ensure api module is visible
-            from api.utils.model_utils import get_latest_checkpoint
-            # Path inside container
-            model_dir = "/app/tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000"
-            if not os.path.exists(model_dir):
-                 # Local fallback for development
-                 model_dir = "tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000"
-            
-            latest_tts = get_latest_checkpoint(model_dir)
-        except ImportError:
-            latest_tts = "/app/tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/best_model.pth"
-
+        cursor.execute("UPDATE tts_models SET is_active = 0")  # ensure single active
         cursor.execute('''
             INSERT INTO tts_models (name, type, file_path, config_path, parameters, is_active)
             VALUES (?, ?, ?, ?, ?, ?)
-        ''', ('Kriti-Neural-v1', 'VITS', latest_tts, '/app/tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/config.json', '28M', 1))
-        print("Seeded TTS model metadata.")
+        ''', (
+            'arclogi-vits-v1', 'VITS Multi-Speaker',
+            'tts/model/vits_nepali_multispeaker/model.pth',
+            'tts/model/vits_nepali_multispeaker/config.json',
+            '86M', 1,
+        ))
+        print("Seeded TTS model metadata (arclogi-vits-v1 multi-speaker VITS).")
 
     conn.commit()
     conn.close()

@@ -10,9 +10,14 @@ import base64
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
+# Approved production voices for the multi-speaker arclogi-vits-v1 model.
+VALID_TTS_VOICES = {"Sita", "Gita", "Bibek", "Prakash"}
+DEFAULT_TTS_VOICE = "Sita"
+
+
 class SynthesizeRequest(BaseModel):
     text: str
-    voice: Optional[str] = "Kriti-Neural-v1"
+    voice: Optional[str] = DEFAULT_TTS_VOICE
     tempo: Optional[float] = 1.0
     pitch: Optional[float] = 0.0
 
@@ -67,8 +72,13 @@ async def synthesize_text(request: Request, data: SynthesizeRequest):
             detail=f"Text has {word_count} words; limit is {max_words}. Trim or split into batches."
         )
 
+    # Normalize the requested voice to an approved production voice. Unknown
+    # values fall back to the default rather than failing the request.
+    voice = (data.voice or DEFAULT_TTS_VOICE).strip()
+    voice = next((v for v in VALID_TTS_VOICES if v.lower() == voice.lower()), DEFAULT_TTS_VOICE)
+
     try:
-        task = tts_synthesize_task.delay(data.text, data.voice, data.tempo, data.pitch, user_identity)
+        task = tts_synthesize_task.delay(data.text, voice, data.tempo, data.pitch, user_identity)
 
         # Same ownership rules as ASR — see api/routers/asr.py:_authorize_job_poll.
         owner_key = user_identity if user_identity != "anonymous" else f"guest:{get_real_ip(request)}"

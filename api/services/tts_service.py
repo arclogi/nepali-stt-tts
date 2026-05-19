@@ -34,7 +34,7 @@ class TTSService:
         except Exception as e:
             logger.error(f"MLOPS_HOT_SWAP_FAILURE: {e}")
 
-    def synthesize(self, text: str, voice: str = "Kriti-Neural-v1", tempo: float = 1.0, pitch: float = 0.0) -> dict:
+    def synthesize(self, text: str, voice: str = "Sita", tempo: float = 1.0, pitch: float = 0.0) -> dict:
         from api.ml.registry import registry
         from api.utils.db import get_db_connection
         

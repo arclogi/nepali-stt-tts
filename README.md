@@ -11,11 +11,11 @@ This is an internal project — *not* a polished public release. Treat the crede
 | Area | What you actually get today |
 |---|---|
 | ASR model | **Wav2Vec2 MMS-300M (300M params) + KenLM 4-gram unpruned** (v1.4.0). VAD-chunked inference, batched forward, optional dictionary segmenter. Nepali only. |
-| TTS model | Coqui **VITS** Nepali single-speaker checkpoint. One default voice (Kriti); a second "Sagar" male voice is post-processed from the same model. The voice is **locked to a fixed RNG seed and noise scales** in `api/ml/providers/vits.py` — synthesizing is deterministic by design. |
+| TTS model | Coqui **VITS** Nepali multi-speaker checkpoint (`arclogi-vits-v1`, ~86M params). Trained on 6 speakers; the workspace exposes **4 production voices** — Sita & Gita (female), Bibek & Prakash (male). Character-level Devanagari, 22.05 kHz mono output. Provider at `api/ml/providers/vits.py`. RNG is pinned per request so a given (text, voice) renders consistently. |
 | API | FastAPI on port `8000`, all routes under `/api/v1/...`. Auto-generated Swagger at `/api/docs`. |
 | Auth | Email + password (PBKDF2 via `LaboratorySecurity`). Optional TOTP 2FA per user. Optional Google OAuth (set `GOOGLE_CLIENT_*` envs). |
 | Frontend | React 19 + Vite + Tailwind 4. Single SPA: `/`, `/dashboard`, `/admin`, `/profile`, `/login`, `/signup`, `/api-docs`, `/contact`, `/privacy`, `/terms`. |
-| MLOps | ASR training is wired end-to-end. **TTS training is not implemented** — `VITSProvider.train` in `api/ml/providers/vits.py` raises `NotImplementedError`, so a TTS training job fails fast rather than silently no-op'ing. The voice is locked to the approved Kriti checkpoint. MLflow tracking is best-effort. |
+| MLOps | ASR training is wired end-to-end. **TTS training is not implemented** — `VITSProvider.train` in `api/ml/providers/vits.py` raises `NotImplementedError`, so a TTS training job fails fast rather than silently no-op'ing. The `arclogi-vits-v1` model ships pre-trained; retraining runs offline. MLflow tracking is best-effort. |
 | Storage | SQLite (`database/arclogi.db`, WAL mode) + Redis (Celery broker + rate limiter). |
 | Telemetry | `/ws/telemetry` WebSocket pushes CPU/RAM/queue metrics; rendered live in the admin dashboard. |
 | Docker | `docker-compose.yml` — local Docker dev (builds from source, mounts code, `--reload`). `docker-compose.vm.yml` — production VM (pre-built image, SSL, MLflow, separate worker containers). |
@@ -61,7 +61,7 @@ cp .env.example .env
 # 4. Place model weights (see "Model assets" below for exact file list)
 #    asr/model/wav2vec2-mms300m-nepali/final/   ← model.safetensors + vocab.json + tokenizer files
 #    asr/model/wav2vec2-mms300m-nepali/lm/      ← nepali_4gram_unpruned.bin (or .arpa)
-#    tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/  ← best_model.pth + config.json
+#    tts/model/vits_nepali_multispeaker/      ← model.pth + config.json + speakers.json + speaker_names.json + nepali_characters.json
 
 # 5. Run all migrations
 python scripts/migrate_db.py
@@ -69,6 +69,7 @@ python scripts/migrate_training.py
 python scripts/migrate_mlops.py
 python scripts/migrate_mlops_v2.py
 python scripts/migrate_user_history.py
+python scripts/migrate_tts_multispeaker.py
 
 # 6. Register model weights in the database (requires step 4 weights to be on disk)
 python scripts/seed_models.py
@@ -77,7 +78,7 @@ python scripts/seed_models.py
 bash run.sh
 ```
 
-`run.sh` handles everything from here: installs missing Python deps, copies `.env.example` if `.env` is absent (warns about the dev `SECRET_KEY`), starts Redis, runs all five migrations, runs `seed_models.py`, and launches Celery + Uvicorn + Vite. Each service logs to `logs/`. Stop with `Ctrl-C`.
+`run.sh` handles everything from here: installs missing Python deps, copies `.env.example` if `.env` is absent (warns about the dev `SECRET_KEY`), starts Redis, runs all six migrations, runs `seed_models.py`, and launches Celery + Uvicorn + Vite. Each service logs to `logs/`. Stop with `Ctrl-C`.
 
 Once it's up:
 
@@ -179,9 +180,12 @@ asr/model/
       nepali_4gram_unpruned.bin        ← preferred (faster startup)
       nepali_4gram_unpruned.arpa       ← fallback if .bin is absent
 tts/model/
-  vits_nepali_female_chars-February-13-2026_11+31PM-0000000/
-    best_model.pth                     ← required
-    config.json                        ← required
+  vits_nepali_multispeaker/
+    model.pth                          ← required (multi-speaker VITS weights, ~990 MB)
+    config.json                        ← required (VITS architecture + audio config)
+    speakers.json                      ← required (speaker-embedding id order — do not reorder)
+    speaker_names.json                 ← required (voice-picker manifest: Sita, Gita, Bibek, Prakash)
+    nepali_characters.json             ← required (83-token Devanagari character set)
 ```
 
 After placing the weights, register them in the database:
@@ -257,7 +261,7 @@ Run through these before a demo or production deploy. Each item maps to a real f
 - [ ] **Tests pass** — `pytest -m "not slow"` exits 0 (smoke + security suite; does not require model weights)
 - [ ] **`/ready` is honest** — returns `503` before `python scripts/seed_models.py`; returns `{"status":"ready"}` after
 - [ ] **ASR smoke test** — submit a short (≤10 s) Nepali WAV via the Dashboard; job completes and returns non-empty Nepali text
-- [ ] **TTS smoke test** — submit a short Nepali sentence via the Dashboard; audio plays back and sounds like the approved Kriti voice (not garbled, not a different speaker)
+- [ ] **TTS smoke test** — submit a short Nepali sentence via the Dashboard; audio plays back in the selected voice (Sita, Gita, Bibek, or Prakash) — not garbled, and switching voices audibly changes the speaker
 
 ---
 
@@ -357,7 +361,7 @@ run.sh                                 # Local dev bootstrap
 | `Redis GET failed` / Celery jobs stuck `PENDING` | Redis isn't running. `redis-cli ping` should answer `PONG`. Restart with `redis-server --daemonize yes`. |
 | `/ready` returns `503` | No row with `is_active = 1` in `model_versions`. Run `scripts/seed_models.py` after migrations. |
 | Vite dev server can't reach backend | CORS. Add the dev origin to `ALLOWED_ORIGINS` (`http://localhost:5173`). |
-| TTS produces a different voice than yesterday | Someone changed `seed`, `noise_scale`, or `noise_scale_w` in `api/ml/providers/vits.py`. The default voice is fixed by design — revert. |
+| TTS returns the wrong speaker | Check the `voice` field — valid values are `Sita`, `Gita`, `Bibek`, `Prakash`. Unknown values fall back to `Sita`. Speaker ids in `tts/model/vits_nepali_multispeaker/speakers.json` must not be reordered — the order maps to trained embedding rows. |
 | Lost 2FA | Reset the user's `totp_secret` directly in SQLite, or disable the field. See profile flow in `api/routers/auth.py`. |
 | Model weights missing | Download from the SharePoint link above and place them at the paths under "Model assets". `/ready` will go green once `is_active` rows match the on-disk paths. |
 

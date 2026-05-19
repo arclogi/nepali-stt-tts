@@ -63,15 +63,24 @@ def migrate():
         """, (_asr_metrics,))
         print("Seeded production ASR model version (v1.4.0 MMS-300M + KenLM).")
 
-    # TTS Model
+    # TTS Model — multi-speaker Nepali VITS (arclogi-vits-v1)
     cursor.execute("SELECT id FROM model_versions WHERE model_type = 'tts' AND is_active = 1")
     if not cursor.fetchone():
+        import json as _json
+        _tts_metrics = _json.dumps({
+            "architecture": "VITS multi-speaker",
+            "speakers_trained": 6, "voices_exposed": 4,
+            "sample_rate": 22050, "params": 86402732,
+        })
         cursor.execute("""
-            INSERT INTO model_versions 
-            (id, model_type, version_tag, file_path, config_path, is_active, status) 
-            VALUES ('cf7ad3e6-179e-44ca-a970-bdd783b350ee', 'tts', 'v1.0.0-prod', 'tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/best_model.pth', 'tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/config.json', 1, 'production')
-        """)
-        print("Seeded production TTS model version.")
+            INSERT INTO model_versions
+            (id, model_type, version_tag, file_path, config_path, metrics_json, is_active, status)
+            VALUES ('cf7ad3e6-179e-44ca-a970-bdd783b350ee', 'tts', 'arclogi-vits-v1',
+                    'tts/model/vits_nepali_multispeaker/model.pth',
+                    'tts/model/vits_nepali_multispeaker/config.json',
+                    ?, 1, 'production')
+        """, (_tts_metrics,))
+        print("Seeded production TTS model version (arclogi-vits-v1 multi-speaker VITS).")
 
     conn.commit()
     conn.close()

@@ -22,7 +22,7 @@ TTS_TEXTS = [
 async def stress_tts(client, pbar):
     try:
         text = random.choice(TTS_TEXTS)
-        resp = await client.post(TTS_URL, json={"text": text, "voice": "Kriti-Neural-v1"})
+        resp = await client.post(TTS_URL, json={"text": text, "voice": random.choice(["Sita", "Gita", "Bibek", "Prakash"])})
         if resp.status_code == 200:
             job_id = resp.json().get("job_id")
             # Poll for completion
