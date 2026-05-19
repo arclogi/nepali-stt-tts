@@ -80,7 +80,7 @@ Sanitizer	Strips unsupported characters to prevent model crashes.
 The multi-speaker model is driven directly through Coqui's `synthesis()` with the
 trained speaker id. Per request:
 	1.	Normalization: Acronyms → Nepali, digits → words, nukta cleanup, sanitize to the 83-token Devanagari set.
-	2.	Sentence Stitching: Text is split on । ॥ ! ? and each sentence is synthesized separately, then joined with 0.35 s of silence — the duration predictor under-learned internal pauses.
+	2.	Whole-line synthesis: The full normalized text is synthesized in a single pass (no sentence chunking) so delivery stays continuous rather than segmented.
 	3.	Inference Tuning: per-voice — `_VOICE_TUNING` in `vits.py` holds length_scale / noise_scale / noise_scale_dp for each speaker, so one voice can be retuned without affecting the others. RNG is pinned (seed 1337) so a given (text, voice) renders consistently.
 	4.	Peak Normalization: Output is peak-normalized to 0.95 to prevent clipping after concatenation. Optional pitch shift (librosa) and tempo (length_scale) honour UI controls.
 

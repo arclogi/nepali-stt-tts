@@ -41,7 +41,6 @@ _VOICE_TUNING = {
 }
 _DEFAULT_TUNING = {"length_scale": 1.15, "noise_scale": 0.667, "noise_scale_dp": 1.2}
 
-DEFAULT_SENTENCE_PAUSE = 0.35   # seconds of silence inserted at । ॥ ! ?
 DEFAULT_VOICE = "Sita"          # approved default female voice
 SYNTH_SEED = 1337               # pinned so a given (text, voice) renders consistently
 
@@ -61,23 +60,6 @@ _DIGIT_MAP = {
 }
 
 _NUKTA_MAP = {'ड़': 'ड', 'ढ़': 'ढ', 'फ़': 'फ', 'ज़': 'ज', 'ख़': 'ख', 'ग़': 'ग'}
-
-_SENTENCE_SPLIT_RE = re.compile(r"([।॥!?\.])")
-
-
-def _split_sentences(text: str) -> List[str]:
-    """Split Nepali text on danda/double-danda and ! ? . — terminator kept."""
-    parts = _SENTENCE_SPLIT_RE.split(text)
-    sents, buf = [], ""
-    for p in parts:
-        buf += p
-        if p in "।॥!?.":
-            if buf.strip():
-                sents.append(buf.strip())
-            buf = ""
-    if buf.strip():
-        sents.append(buf.strip())
-    return sents or [text]
 
 
 class VITSProvider(TTSProvider):
@@ -203,7 +185,7 @@ class VITSProvider(TTSProvider):
         for pattern, repl in _ACRONYM_MAP.items():
             text = re.sub(pattern, repl, text, flags=re.IGNORECASE)
 
-        # Ensure each line ends with a terminator so pause-stitching can split it.
+        # Ensure each line ends with a terminator so the model closes cleanly.
         lines = []
         for line in text.splitlines():
             line = line.strip()
@@ -287,14 +269,8 @@ class VITSProvider(TTSProvider):
                 noise_scale_dp=tuning["noise_scale_dp"],
             )
 
-            sents = _split_sentences(clean)
-            gap = np.zeros(int(DEFAULT_SENTENCE_PAUSE * self.sample_rate), dtype=np.float32)
-            chunks: List[np.ndarray] = []
-            for i, s in enumerate(sents):
-                chunks.append(self._synth_chunk(s, sid, **scales))
-                if i < len(sents) - 1:
-                    chunks.append(gap)
-            wav = np.concatenate(chunks).astype(np.float32) if chunks else np.zeros(1, np.float32)
+            # Synthesize the whole line in a single pass — no sentence chunking.
+            wav = self._synth_chunk(clean, sid, **scales).astype(np.float32)
 
             if abs(pitch) > 0.01:
                 import librosa
