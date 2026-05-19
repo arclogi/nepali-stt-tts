@@ -29,17 +29,18 @@ from api.ml.base import TTSProvider, clear_device_cache
 logger = logging.getLogger(__name__)
 
 # Per-voice inference tuning, keyed by the model's internal speaker id.
-#   length_scale   — speech pace; >1.0 = slower, <1.0 = faster (model native 1.0)
-#   noise_scale    — timbre variation; trained default 0.667
-#   noise_scale_dp — duration-predictor noise; higher = more varied, less robotic cadence
-# Tuned toward natural conversational pace. Tune one voice without the others.
+# Set to the model's OWN trained config values (config.json model_args:
+# length_scale 1.0, inference_noise_scale 0.667, inference_noise_scale_dp 0.8)
+# so synthesis reproduces the audio heard during training. The deploy script
+# overrode these (1.3 / 1.0) — that is why it sounded different.
+# Tune one voice here without affecting the others.
 _VOICE_TUNING = {
-    "f_mfd_female": {"length_scale": 1.05, "noise_scale": 0.667, "noise_scale_dp": 1.3},  # Sita
-    "f_nepf_0546":  {"length_scale": 1.05, "noise_scale": 0.667, "noise_scale_dp": 1.3},  # Gita
-    "m_chitwan":    {"length_scale": 1.05, "noise_scale": 0.667, "noise_scale_dp": 1.3},  # Bibek
-    "m_cv_a":       {"length_scale": 1.05, "noise_scale": 0.667, "noise_scale_dp": 1.3},  # Prakash
+    "f_mfd_female": {"length_scale": 1.0, "noise_scale": 0.667, "noise_scale_dp": 0.8},  # Sita
+    "f_nepf_0546":  {"length_scale": 1.0, "noise_scale": 0.667, "noise_scale_dp": 0.8},  # Gita
+    "m_chitwan":    {"length_scale": 1.0, "noise_scale": 0.667, "noise_scale_dp": 0.8},  # Bibek
+    "m_cv_a":       {"length_scale": 1.0, "noise_scale": 0.667, "noise_scale_dp": 0.8},  # Prakash
 }
-_DEFAULT_TUNING = {"length_scale": 1.05, "noise_scale": 0.667, "noise_scale_dp": 1.3}
+_DEFAULT_TUNING = {"length_scale": 1.0, "noise_scale": 0.667, "noise_scale_dp": 0.8}
 
 DEFAULT_SENTENCE_PAUSE = 0.35   # silence inserted between sentences at । ॥ ! ?
 DEFAULT_VOICE = "Sita"          # approved default female voice
