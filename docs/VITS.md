@@ -81,7 +81,7 @@ The multi-speaker model is driven directly through Coqui's `synthesis()` with th
 trained speaker id. Per request:
 	1.	Normalization: Acronyms → Nepali, digits → words, nukta cleanup, sanitize to the 83-token Devanagari set.
 	2.	Sentence Stitching: Text is split on । ॥ ! ? and each sentence is synthesized separately, then joined with 0.35 s of silence — the duration predictor under-learned internal pauses.
-	3.	Inference Defaults: length_scale 1.3 (natural pace), noise_scale 0.667, noise_scale_dp 1.0. RNG is pinned (seed 1337) so a given (text, voice) renders consistently.
+	3.	Inference Tuning: per-voice — `_VOICE_TUNING` in `vits.py` holds length_scale / noise_scale / noise_scale_dp for each speaker, so one voice can be retuned without affecting the others. RNG is pinned (seed 1337) so a given (text, voice) renders consistently.
 	4.	Peak Normalization: Output is peak-normalized to 0.95 to prevent clipping after concatenation. Optional pitch shift (librosa) and tempo (length_scale) honour UI controls.
 
 ⸻

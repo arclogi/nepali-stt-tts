@@ -28,13 +28,19 @@ from api.ml.base import TTSProvider, clear_device_cache
 
 logger = logging.getLogger(__name__)
 
-# Inference defaults for the multi-speaker Nepali VITS model.
-# length_scale lowered from 1.3 and noise_scale_dp raised from 1.0 after voice
-# feedback that synthesis sounded slow and robotic — faster pace, more natural
-# (less uniform) phoneme cadence.
-DEFAULT_LENGTH_SCALE = 1.15     # >1.0 = slower; lower = faster pace
-DEFAULT_NOISE_SCALE = 0.667     # timbre randomness — leave at the trained default
-DEFAULT_NOISE_SCALE_DP = 1.2    # duration-predictor randomness — higher = less robotic cadence
+# Per-voice inference tuning, keyed by the model's internal speaker id.
+#   length_scale   — >1.0 = slower; lower = faster pace
+#   noise_scale    — timbre randomness; leave at the trained default 0.667
+#   noise_scale_dp — duration-predictor randomness; higher = less robotic cadence
+# Tune a single voice here without affecting the others.
+_VOICE_TUNING = {
+    "f_mfd_female": {"length_scale": 1.05, "noise_scale": 0.667, "noise_scale_dp": 1.2},  # Sita
+    "f_nepf_0546":  {"length_scale": 1.15, "noise_scale": 0.667, "noise_scale_dp": 1.2},  # Gita
+    "m_chitwan":    {"length_scale": 1.15, "noise_scale": 0.667, "noise_scale_dp": 1.2},  # Bibek
+    "m_cv_a":       {"length_scale": 1.15, "noise_scale": 0.667, "noise_scale_dp": 1.2},  # Prakash
+}
+_DEFAULT_TUNING = {"length_scale": 1.15, "noise_scale": 0.667, "noise_scale_dp": 1.2}
+
 DEFAULT_SENTENCE_PAUSE = 0.35   # seconds of silence inserted at । ॥ ! ?
 DEFAULT_VOICE = "Sita"          # approved default female voice
 SYNTH_SEED = 1337               # pinned so a given (text, voice) renders consistently
@@ -217,14 +223,14 @@ class VITSProvider(TTSProvider):
         sanitized = "".join(c for c in text if c in self._allowed_chars)
         return re.sub(r"\s+", " ", sanitized).strip()
 
-    def _resolve_speaker(self, voice: Optional[str]) -> int:
-        """Map a friendly voice name / Nepali name / raw id to an embedding index."""
+    def _resolve_speaker(self, voice: Optional[str]) -> tuple[int, str]:
+        """Map a friendly voice name / Nepali name / raw id to (embedding index, speaker id)."""
         name = (voice or DEFAULT_VOICE).strip()
         sid = self._alias.get(name) or self._alias.get(name.lower())
         if sid is None:
             logger.warning("VITSProvider: unknown voice '%s' — falling back to %s", voice, DEFAULT_VOICE)
             sid = self._alias.get(DEFAULT_VOICE.lower())
-        return self.spk.name_to_id[sid]
+        return self.spk.name_to_id[sid], sid
 
     def _synth_chunk(self, text: str, sid: int, length_scale: float,
                      noise_scale: float, noise_scale_dp: float) -> np.ndarray:
@@ -266,17 +272,20 @@ class VITSProvider(TTSProvider):
                     "error": "Text contains no synthesizable Nepali characters."}
 
         try:
-            sid = self._resolve_speaker(voice)
+            sid, speaker_id = self._resolve_speaker(voice)
             # Pin RNG so a given (text, voice) renders the same audio every time.
             torch.manual_seed(SYNTH_SEED)
             np.random.seed(SYNTH_SEED)
             if torch.cuda.is_available():
                 torch.cuda.manual_seed_all(SYNTH_SEED)
 
-            # tempo > 1 speeds speech up (lower length_scale); < 1 slows it down.
-            length_scale = DEFAULT_LENGTH_SCALE / max(tempo, 0.25)
-            scales = dict(length_scale=length_scale, noise_scale=DEFAULT_NOISE_SCALE,
-                          noise_scale_dp=DEFAULT_NOISE_SCALE_DP)
+            # Per-voice tuning; tempo > 1 speeds speech up (lower length_scale).
+            tuning = _VOICE_TUNING.get(speaker_id, _DEFAULT_TUNING)
+            scales = dict(
+                length_scale=tuning["length_scale"] / max(tempo, 0.25),
+                noise_scale=tuning["noise_scale"],
+                noise_scale_dp=tuning["noise_scale_dp"],
+            )
 
             sents = _split_sentences(clean)
             gap = np.zeros(int(DEFAULT_SENTENCE_PAUSE * self.sample_rate), dtype=np.float32)
