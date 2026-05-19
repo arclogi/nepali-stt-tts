@@ -29,19 +29,17 @@ from api.ml.base import TTSProvider, clear_device_cache
 logger = logging.getLogger(__name__)
 
 # Per-voice inference tuning, keyed by the model's internal speaker id.
-# These are the deployment-validated values — length_scale 1.2-1.4 sounds
-# natural (lower is rushed/unnatural); noise_scale and noise_scale_dp stay at
-# the trained defaults. Tune a single voice here without affecting the others.
-#   length_scale   — >1.0 = slower; too low sounds rushed
-#   noise_scale    — timbre randomness; leave at 0.667
-#   noise_scale_dp — duration-predictor randomness; leave at 1.0 (higher = unstable cadence)
+#   length_scale   — speech pace; >1.0 = slower, <1.0 = faster (model native 1.0)
+#   noise_scale    — timbre variation; trained default 0.667
+#   noise_scale_dp — duration-predictor noise; higher = more varied, less robotic cadence
+# Tuned toward natural conversational pace. Tune one voice without the others.
 _VOICE_TUNING = {
-    "f_mfd_female": {"length_scale": 1.3, "noise_scale": 0.667, "noise_scale_dp": 1.0},  # Sita
-    "f_nepf_0546":  {"length_scale": 1.3, "noise_scale": 0.667, "noise_scale_dp": 1.0},  # Gita
-    "m_chitwan":    {"length_scale": 1.3, "noise_scale": 0.667, "noise_scale_dp": 1.0},  # Bibek
-    "m_cv_a":       {"length_scale": 1.3, "noise_scale": 0.667, "noise_scale_dp": 1.0},  # Prakash
+    "f_mfd_female": {"length_scale": 1.05, "noise_scale": 0.667, "noise_scale_dp": 1.3},  # Sita
+    "f_nepf_0546":  {"length_scale": 1.05, "noise_scale": 0.667, "noise_scale_dp": 1.3},  # Gita
+    "m_chitwan":    {"length_scale": 1.05, "noise_scale": 0.667, "noise_scale_dp": 1.3},  # Bibek
+    "m_cv_a":       {"length_scale": 1.05, "noise_scale": 0.667, "noise_scale_dp": 1.3},  # Prakash
 }
-_DEFAULT_TUNING = {"length_scale": 1.3, "noise_scale": 0.667, "noise_scale_dp": 1.0}
+_DEFAULT_TUNING = {"length_scale": 1.05, "noise_scale": 0.667, "noise_scale_dp": 1.3}
 
 DEFAULT_SENTENCE_PAUSE = 0.35   # silence inserted between sentences at । ॥ ! ?
 DEFAULT_VOICE = "Sita"          # approved default female voice
@@ -302,9 +300,11 @@ class VITSProvider(TTSProvider):
                     sr=self.sample_rate, n_steps=pitch, res_type="soxr_vhq",
                 )
 
+            # Clip-safety only — never boost; keep the model's natural level
+            # (an artificial loudness boost made the voice sound harsher).
             peak = float(np.max(np.abs(wav))) if wav.size else 0.0
-            if peak > 0:
-                wav = (wav / peak) * 0.95
+            if peak > 0.99:
+                wav = wav * (0.99 / peak)
 
             buf = io.BytesIO()
             sf.write(buf, wav, self.sample_rate, format="WAV", subtype="PCM_16")
