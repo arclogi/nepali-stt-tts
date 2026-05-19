@@ -50,8 +50,8 @@ const EQ_BARS = Array.from({ length: 20 }, (_, i) => {
   };
 });
 
-/* Voice-demo CTA — carbon-styled panel; plays a pre-rendered Sita-voice intro instantly. */
-const VoiceDemoButton = () => {
+/* Voice-demo strip — a section inside the hero card; plays a pre-rendered Sita intro. */
+const VoiceDemoStrip = () => {
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -67,7 +67,7 @@ const VoiceDemoButton = () => {
   };
 
   return (
-    <div className="mt-4">
+    <div className="border-b border-[#e0e0e0] p-6">
       <audio
         ref={audioRef}
         src="/gunj-intro.wav"
@@ -76,55 +76,44 @@ const VoiceDemoButton = () => {
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
       />
+      <div className="mb-3 flex items-center justify-between">
+        <span className="carbon-label">Voice demo</span>
+        <span className="carbon-label text-arclogi-primary">Sita · नेपाली</span>
+      </div>
       <button
         type="button"
         onClick={toggle}
         aria-label="Play Nepali voice demo"
         aria-pressed={playing}
-        className="group relative flex w-full items-stretch gap-0 overflow-hidden border border-[#e0e0e0] bg-white text-left transition-colors hover:border-arclogi-primary sm:w-auto"
+        className="group flex w-full items-center gap-3 text-left"
       >
-        {/* continuous top accent sweep */}
-        <motion.span
-          aria-hidden
-          className="pointer-events-none absolute left-0 top-0 z-20 h-0.5 bg-arclogi-primary"
-          animate={{ width: ['0%', '100%', '0%'] }}
-          transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-        />
-
         {/* play / pause — carbon square */}
-        <span className="relative z-10 flex w-12 flex-shrink-0 items-center justify-center bg-arclogi-primary text-white transition-colors group-hover:bg-[#0353e9]">
+        <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center bg-arclogi-primary text-white transition-colors group-hover:bg-[#0353e9]">
           {playing
             ? <Pause className="h-5 w-5 fill-current" />
             : <Play className="h-5 w-5 translate-x-[1px] fill-current" />}
         </span>
-
-        <span className="relative z-10 flex items-center gap-4 px-4 py-3.5">
-          {/* continuous equalizer */}
-          <span className="flex h-7 items-center gap-[3px]" aria-hidden>
-            {EQ_BARS.map((b, i) => (
-              <motion.span
-                key={i}
-                className="w-[3px] rounded-full bg-arclogi-primary"
-                animate={{ height: playing ? b.peakSeq : b.idleSeq }}
-                transition={{
-                  duration: playing ? b.dur * 0.6 : b.dur * 1.7,
-                  repeat: Infinity,
-                  ease: 'easeInOut',
-                  delay: b.delay,
-                }}
-              />
-            ))}
-          </span>
-
-          {/* label */}
-          <span className="flex flex-col">
-            <span className="text-sm font-semibold text-[#161616]">
-              {playing ? 'Playing — Gunj speaking' : 'Hear Gunj speak'}
-            </span>
-            <span className="carbon-label mt-0.5 text-arclogi-primary">Sita · Neural voice · नेपाली डेमो</span>
-          </span>
+        {/* continuous full-width equalizer */}
+        <span className="flex h-10 flex-1 items-center gap-[3px]" aria-hidden>
+          {EQ_BARS.map((b, i) => (
+            <motion.span
+              key={i}
+              className="flex-1 rounded-full bg-arclogi-primary"
+              animate={{ height: playing ? b.peakSeq : b.idleSeq }}
+              transition={{
+                duration: playing ? b.dur * 0.6 : b.dur * 1.7,
+                repeat: Infinity,
+                ease: 'easeInOut',
+                delay: b.delay,
+              }}
+            />
+          ))}
         </span>
       </button>
+      <div className="mt-3 flex justify-between font-mono text-sm text-[#525252]">
+        <span>{playing ? 'Playing — Gunj speaking' : 'Hear Gunj speak'}</span>
+        <span className="text-arclogi-primary">{playing ? 'live' : 'tap to play'}</span>
+      </div>
     </div>
   );
 };
@@ -157,7 +146,6 @@ const Home = () => {
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
-                <VoiceDemoButton />
               </div>
             </ScrollReveal>
 
@@ -173,6 +161,7 @@ const Home = () => {
                     <div className="carbon-label mt-2">Audio pipeline</div>
                   </div>
                 </div>
+                <VoiceDemoStrip />
                 <div className="p-6">
                   <div className="carbon-label mb-3">Runtime Surface</div>
                   <div className="space-y-3 font-mono text-sm text-[#525252]">
