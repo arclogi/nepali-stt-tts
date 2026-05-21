@@ -194,6 +194,13 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
                 </Link>
                 <span aria-hidden className="h-3 w-px bg-[#c6c6c6]" />
                 <Link
+                  to="/pricing"
+                  className="px-4 py-1 text-[#525252] transition-colors hover:text-arclogi-primary"
+                >
+                  Pricing
+                </Link>
+                <span aria-hidden className="h-3 w-px bg-[#c6c6c6]" />
+                <Link
                   to="/terms"
                   className="px-4 py-1 text-[#525252] transition-colors hover:text-arclogi-primary"
                 >

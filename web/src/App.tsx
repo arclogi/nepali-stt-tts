@@ -13,6 +13,7 @@ import Contact from './pages/Contact';
 import Signup from './pages/Signup';
 import AuthCallback from './pages/AuthCallback';
 import ApiDocs from './pages/ApiDocs';
+import Pricing from './pages/Pricing';
 import Privacy from './pages/Privacy';
 import Terms from './pages/Terms';
 import { Layout } from './layouts/Layout';
@@ -120,6 +121,7 @@ function App() {
               <Route path="/signup" element={<Signup />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/api-docs" element={<ApiDocs />} />
+              <Route path="/pricing" element={<Pricing />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
             </Routes>
