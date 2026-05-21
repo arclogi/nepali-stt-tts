@@ -7,12 +7,14 @@ import {
   Building2,
   Calculator,
   Check,
+  ExternalLink,
   Headphones,
   Layers,
   Mic,
   Rocket,
   ShieldCheck,
   TerminalSquare,
+  Volume2,
   Wallet,
   Zap,
 } from 'lucide-react';
@@ -21,7 +23,7 @@ import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../compo
 type Billing = 'monthly' | 'annual';
 
 type Tier = {
-  id: 'builder' | 'scale' | 'enterprise';
+  id: 'starter' | 'builder' | 'scale' | 'enterprise';
   name: string;
   tagline: string;
   icon: LucideIcon;
@@ -35,24 +37,56 @@ type Tier = {
   meterTags: { label: string; value: string }[];
 };
 
+// Tiers are anchored to real published competitor prices — see BENCHMARKS
+// below. ASR rate (NPR/min) sits between Sarvam AI's ₹0.50/min (Indic
+// generic) and Google Cloud Speech-to-Text's $0.016/min (~NPR 2.13).
+// TTS rate (NPR/1k chars) sits close to Google Cloud TTS Standard
+// ($4/M chars ≈ NPR 0.53/1k) while staying well below WaveNet/ElevenLabs
+// premium voices. Monthly bundles discount the unit rate by 25–35%.
 const TIERS: Tier[] = [
+  {
+    id: 'starter',
+    name: 'Starter',
+    tagline: 'Try us with NPR 500 free credit.',
+    icon: TerminalSquare,
+    priceMonthly: 0,
+    priceAnnual: 0,
+    priceUnit: 'pay-as-you-go · NPR',
+    cta: { label: 'Sign up free', to: '/signup' },
+    audience: 'Hobby projects and POCs',
+    features: [
+      { label: 'NPR 500 free credit on signup', sublabel: 'matches Sarvam AI\'s ₹1,000 trial' },
+      { label: 'ASR: NPR 1.50 / minute', sublabel: 'rounded up per second after VAD' },
+      { label: 'TTS: NPR 0.60 / 1,000 characters', sublabel: 'all 4 voices, same rate' },
+      { label: 'All 4 trained voices', sublabel: 'Sita · Gita · Bibek · Prakash' },
+      { label: 'No monthly commitment' },
+      { label: 'Community support (Discord)' },
+    ],
+    meterTags: [
+      { label: 'Free credit', value: 'NPR 500' },
+      { label: 'Concurrency', value: '2' },
+      { label: 'Retention', value: '7 d' },
+    ],
+  },
   {
     id: 'builder',
     name: 'Builder',
     tagline: 'Wire Gunj into a real product.',
-    icon: TerminalSquare,
-    priceMonthly: 4900,
-    priceAnnual: 4200,
-    priceUnit: 'NPR / month',
+    icon: Rocket,
+    priceMonthly: 4500,
+    priceAnnual: 3900,
+    priceUnit: 'NPR / month · bundle',
     cta: { label: 'Start Builder', to: '/signup' },
     audience: 'Solo founders and small product teams',
+    highlight: true,
     features: [
-      { label: '10,000 TTS requests / month', sublabel: 'or equivalent ASR seconds' },
-      { label: '5 ASR concurrency', sublabel: 'parallel jobs per token' },
-      { label: 'All 4 trained voices', sublabel: 'Sita · Gita · Bibek · Prakash' },
+      { label: '3,000 ASR minutes / month', sublabel: 'effective NPR 1.10/min (−27%)' },
+      { label: '5M TTS characters / month', sublabel: 'effective NPR 0.45/1k chars (−25%)' },
+      { label: 'Overage at pay-as-you-go rates' },
+      { label: '5 concurrent jobs per token' },
       { label: 'Signed-URL audio downloads' },
       { label: 'Private workspace + audit log' },
-      { label: '30-day history retention' },
+      { label: '30-day result retention' },
       { label: 'Email support, 1 business day' },
     ],
     meterTags: [
@@ -65,22 +99,21 @@ const TIERS: Tier[] = [
     id: 'scale',
     name: 'Scale',
     tagline: 'Production traffic with an SLA.',
-    icon: Rocket,
-    priceMonthly: 24900,
-    priceAnnual: 21900,
-    priceUnit: 'NPR / month',
+    icon: Zap,
+    priceMonthly: 24000,
+    priceAnnual: 20800,
+    priceUnit: 'NPR / month · bundle',
     cta: { label: 'Start Scale', to: '/signup' },
     audience: 'Teams shipping to thousands of users',
-    highlight: true,
     features: [
-      { label: '100,000 TTS requests / month', sublabel: 'overage at NPR 0.30 / req' },
-      { label: '500,000 ASR seconds / month', sublabel: 'overage at NPR 0.15 / sec' },
+      { label: '20,000 ASR minutes / month', sublabel: 'effective NPR 0.90/min (−40%)' },
+      { label: '50M TTS characters / month', sublabel: 'effective NPR 0.38/1k chars (−37%)' },
       { label: '20 ASR · 10 TTS concurrency' },
-      { label: 'Streaming TTS (chunked WAV)' },
       { label: 'Webhook callbacks on job complete' },
       { label: 'Custom voice clone (1 voice, on request)' },
       { label: '99.5% uptime SLA + status page' },
       { label: 'Priority queue lane' },
+      { label: 'Email support, 4 hours' },
     ],
     meterTags: [
       { label: 'Concurrency', value: '20 / 10' },
@@ -99,14 +132,14 @@ const TIERS: Tier[] = [
     cta: { label: 'Talk to sales', to: '/contact' },
     audience: 'Banks, telcos, gov, regulated industries',
     features: [
-      { label: 'Unlimited volume', sublabel: 'committed-use pricing' },
-      { label: 'Dedicated GPU/CPU pool', sublabel: 'no shared-tenant noise' },
+      { label: 'Committed-use pricing', sublabel: 'quoted against your forecast volume' },
+      { label: 'Dedicated CPU/GPU pool', sublabel: 'no shared-tenant noise' },
       { label: 'On-prem or VPC deployment' },
       { label: 'Custom voices trained on your corpus' },
       { label: 'Data residency in Nepal' },
       { label: 'Single sign-on (SAML / OIDC)' },
       { label: '99.9% uptime SLA + named TAM' },
-      { label: 'Signed MSA + DPA + SCC' },
+      { label: 'Signed MSA + DPA' },
     ],
     meterTags: [
       { label: 'Concurrency', value: 'Custom' },
@@ -116,73 +149,99 @@ const TIERS: Tier[] = [
   },
 ];
 
-const COMPARE_ROWS: { group: string; rows: { feature: string; values: [string, string, string] }[] }[] = [
+// Real, cited competitor prices. The Gunj rates we publish above were set
+// by anchoring against these — keep this table in sync if competitors
+// change so the comparison stays honest. USD/INR → NPR uses approximate
+// 2026 retail rates: 1 USD ≈ NPR 133, 1 INR ≈ NPR 1.60.
+const BENCHMARKS: {
+  vendor: string;
+  product: string;
+  language: string;
+  asrPrice: string;
+  ttsPrice: string;
+  notes: string;
+  source: string;
+}[] = [
   {
-    group: 'Quotas',
-    rows: [
-      { feature: 'TTS requests / month', values: ['10,000', '100,000', 'Custom'] },
-      { feature: 'ASR seconds / month', values: ['50,000', '500,000', 'Custom'] },
-      { feature: 'ASR concurrency', values: ['5', '20', 'Custom'] },
-      { feature: 'TTS concurrency', values: ['3', '10', 'Custom'] },
-      { feature: 'Max audio length (ASR)', values: ['180 s', '180 s', 'Negotiable'] },
-      { feature: 'Max characters (TTS)', values: ['2,000', '4,000', 'Custom'] },
-    ],
+    vendor: 'Gunj',
+    product: 'Nepali ASR + TTS',
+    language: 'Nepali only',
+    asrPrice: 'NPR 1.50 / min',
+    ttsPrice: 'NPR 0.60 / 1k chars',
+    notes: 'Specialized Nepali model; NPR 500 free credit',
+    source: 'this page',
   },
   {
-    group: 'Voices & models',
-    rows: [
-      { feature: 'Sita · Gita · Bibek · Prakash', values: ['Yes', 'Yes', 'Yes'] },
-      { feature: 'Custom voice clone', values: ['No', '1 voice', 'Unlimited'] },
-      { feature: 'Streaming TTS', values: ['No', 'Yes', 'Yes'] },
-      { feature: 'Domain-tuned ASR LM', values: ['No', 'On request', 'Yes'] },
-    ],
+    vendor: 'Sarvam AI',
+    product: 'Saarika ASR / Bulbul TTS',
+    language: 'Indic (incl. Nepali via multilingual)',
+    asrPrice: '~NPR 0.80 / min',
+    ttsPrice: 'Plan-based, contact',
+    notes: '₹30/hr ASR · ₹1,000 free credit on signup',
+    source: 'sarvam.ai/api-pricing',
   },
   {
-    group: 'Platform & security',
-    rows: [
-      { feature: 'JWT auth + revocable jti', values: ['Yes', 'Yes', 'Yes'] },
-      { feature: '2FA (TOTP)', values: ['Yes', 'Yes', 'Yes'] },
-      { feature: 'SSO (SAML / OIDC)', values: ['—', 'Add-on', 'Included'] },
-      { feature: 'Audit log', values: ['30 d', '90 d', 'Custom'] },
-      { feature: 'Data residency (Nepal)', values: ['Shared', 'Shared', 'Dedicated'] },
-      { feature: 'On-prem / air-gapped', values: ['—', '—', 'Yes'] },
-    ],
+    vendor: 'Google Cloud',
+    product: 'Speech-to-Text v2 / Text-to-Speech',
+    language: '125+ languages incl. Nepali',
+    asrPrice: '~NPR 2.13 / min',
+    ttsPrice: '~NPR 0.53 / 1k (Standard)',
+    notes: '$0.016/min ASR · $4/M chars TTS Standard · 60 min/4M chars free',
+    source: 'cloud.google.com/speech-to-text/pricing',
   },
   {
-    group: 'Support & legal',
-    rows: [
-      { feature: 'Support channel', values: ['Email', 'Email + priority', 'Named TAM + 24×7'] },
-      { feature: 'First-response SLA', values: ['1 business day', '4 hours', '1 hour'] },
-      { feature: 'Uptime SLA', values: ['99.0%', '99.5%', '99.9%'] },
-      { feature: 'MSA / DPA / SCC', values: ['Click-through', 'Counter-signed', 'Counter-signed'] },
-    ],
+    vendor: 'Microsoft Azure',
+    product: 'Cognitive Services Speech',
+    language: '100+ languages incl. Nepali',
+    asrPrice: '~NPR 2.22 / min',
+    ttsPrice: '~NPR 2.13 / 1k (Neural)',
+    notes: '$1/hr real-time · $16/M chars Neural · 5h/0.5M chars free',
+    source: 'azure.microsoft.com/en-us/pricing/details/speech',
+  },
+  {
+    vendor: 'ElevenLabs',
+    product: 'Multilingual v2 / Flash',
+    language: '29+ languages, Nepali via multilingual',
+    asrPrice: 'N/A',
+    ttsPrice: '~NPR 22 / 1k (Starter)',
+    notes: '$5/mo for 30k credits · 1 credit ≈ 1 char on v2',
+    source: 'elevenlabs.io/pricing',
+  },
+  {
+    vendor: 'Paaila Technology',
+    product: 'Nepali ASR / TTS API',
+    language: 'Nepali only',
+    asrPrice: 'Not published',
+    ttsPrice: 'Not published',
+    notes: 'Pages say "coming real soon" · contact for quote',
+    source: 'paailatechnology.com/ai',
   },
 ];
 
 const FAQS: { q: string; a: string }[] = [
   {
-    q: 'How is a request counted?',
-    a: 'One TTS request = one POST /tts/synthesize call regardless of returned audio length. One ASR request = one POST /asr/transcribe call; the upstream ASR seconds counter is debited by the decoded length of the submitted audio (after VAD trimming, rounded up to the nearest second).',
+    q: 'How is one ASR minute counted?',
+    a: 'The decoded length of the audio you submit (after voice-activity-detection trimming) is rounded up to the nearest second. We bill by the second on usage, by the minute on bundles — there is no fractional rounding on either path.',
   },
   {
-    q: 'What happens when I exceed my plan?',
-    a: 'Builder hard-caps at the monthly quota and returns 429 until the next cycle. Scale auto-bills overage at the per-unit rate listed in your tier. Enterprise is on committed-use — overage is folded into the next contract cycle.',
+    q: 'How is one TTS character counted?',
+    a: 'Plain Unicode codepoint count of the text payload, including spaces and punctuation. Devanagari conjuncts count by their codepoints, not visual glyphs, which matches every other provider (Google, Azure, ElevenLabs).',
   },
   {
-    q: 'Are the four voices the same on every tier?',
-    a: 'Yes. Sita, Gita, Bibek, and Prakash are the same multi-speaker VITS checkpoint (arclogi-vits-v1) on every tier. Scale and Enterprise additionally get streaming TTS and custom-voice training.',
+    q: 'What happens when I run past a monthly bundle?',
+    a: 'Builder and Scale auto-fall-through to pay-as-you-go rates on overage — you never get a hard 429 mid-traffic, but the overage line shows up on the next invoice. If you want a hard cap instead, switch it on per-token from the workspace.',
+  },
+  {
+    q: 'Why is Gunj cheaper than Google or Azure?',
+    a: 'Because we only do Nepali, and we run on the same infrastructure as your users. We do not need to amortize a 100-language platform, and we save you a lot of cross-border egress. Sarvam AI underprices us slightly on raw INR rates, but its Nepali quality is multilingual-generic — our model is trained on Nepali audio end-to-end.',
   },
   {
     q: 'Do you offer student or open-source discounts?',
-    a: 'Yes — verified students get Builder at 50% off for 12 months. Open-source projects with a public repo and an MIT/Apache/BSD license can apply for free Builder credits. Email support@arclogi.com to enroll.',
+    a: 'Yes. Verified .edu.np students get Builder at 50% off for 12 months. Open-source projects with an MIT/Apache/BSD license on a public repo can apply for free Builder credits. Email support@arclogi.com to enroll.',
   },
   {
     q: 'How do I pay from Nepal?',
-    a: 'Builder and Scale accept eSewa, Khalti, and direct bank transfer (NIBL, NMB, Standard Chartered NP). International cards are accepted for both NPR and USD invoicing. Enterprise is invoiced quarterly or annually against a PO.',
-  },
-  {
-    q: 'Can I migrate up or down?',
-    a: 'Yes — upgrades take effect immediately and are pro-rated. Downgrades take effect at the start of the next billing cycle so we never strand a request mid-month.',
+    a: 'eSewa, Khalti, and direct bank transfer (NIBL, NMB, Standard Chartered NP) for all NPR invoicing. International cards are accepted in both NPR and USD. Enterprise is invoiced quarterly or annually against a PO.',
   },
 ];
 
@@ -202,23 +261,24 @@ const Pricing = () => {
         <NeuralGrid />
         <NoiseTexture />
 
-        {/* Hero — mirrors Home/ApiDocs hero structure */}
+        {/* Hero */}
         <section className="relative border-b border-[#e0e0e0] bg-white py-12 md:py-16">
           <div className="carbon-container">
             <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
               <ScrollReveal y={12} className="lg:col-span-8">
                 <div className="carbon-label mb-6 text-arclogi-primary">API Pricing · NPR</div>
                 <h1 className="carbon-display text-4xl md:text-5xl">
-                  Predictable pricing for Nepali speech.
+                  Honest, market-anchored pricing for Nepali speech.
                 </h1>
                 <p className="carbon-body carbon-readable mt-6">
-                  Three tiers. One inference grid. Builder runs production for small teams,
-                  Scale carries an SLA, Enterprise is on-prem, dedicated, or co-developed.
-                  Try the voices first on the{' '}
-                  <Link to="/" className="text-arclogi-primary underline-offset-4 hover:underline">
-                    landing page
-                  </Link>{' '}
-                  — same checkpoint you'd hit in production.
+                  Usage-based by default, monthly bundles if you want a discount. Rates were set by
+                  benchmarking real, published competitor prices — Sarvam AI, Google Cloud, Azure,
+                  ElevenLabs — and pitching slightly below Google / Azure while keeping us
+                  sustainable as a Nepali-only service. See the{' '}
+                  <a href="#benchmarks" className="text-arclogi-primary underline-offset-4 hover:underline">
+                    benchmark table
+                  </a>{' '}
+                  below for sources.
                 </p>
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                   <a href="#tiers" className="carbon-button">
@@ -236,9 +296,9 @@ const Pricing = () => {
                 <div className="border border-[#e0e0e0] bg-[#f4f4f4] p-5 md:p-6">
                   <div className="flex items-center gap-2.5">
                     <div className="flex h-9 w-9 items-center justify-center bg-white text-arclogi-primary">
-                      <Wallet className="h-4.5 w-4.5" />
+                      <Wallet className="h-4 w-4" />
                     </div>
-                    <div className="carbon-label">Billing cadence</div>
+                    <div className="carbon-label">Billing cadence (bundles)</div>
                   </div>
                   <div
                     role="tablist"
@@ -277,12 +337,12 @@ const Pricing = () => {
                             : 'border-[#24a148] text-[#24a148]'
                         }`}
                       >
-                        −14%
+                        −13%
                       </span>
                     </button>
                   </div>
                   <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.32px] text-[#6f6f6f]">
-                    Annual is billed up front · prorations land on the next invoice
+                    Starter is always pay-as-you-go · annual bundles pre-pay 12 months at once
                   </p>
                 </div>
               </ScrollReveal>
@@ -290,23 +350,24 @@ const Pricing = () => {
           </div>
         </section>
 
-        {/* Tier cards — same grid+pixel-gap pattern Home uses for tiles */}
+        {/* Tier cards */}
         <section id="tiers" className="bg-white py-12 md:py-16">
           <div className="carbon-container">
             <div className="mb-8 grid gap-4 md:grid-cols-12 md:items-end">
               <div className="md:col-span-7">
                 <div className="carbon-label mb-3">Pick a tier</div>
                 <h2 className="carbon-heading text-3xl md:text-4xl">
-                  Three plans. No hidden seats, no per-voice fees.
+                  One model, four tiers. No per-voice fees.
                 </h2>
               </div>
               <p className="carbon-body md:col-span-5">
-                Every tier hits the same model checkpoint. You're buying quota, concurrency,
-                support response time, and contractual guarantees — not feature gates.
+                Every tier hits the same model checkpoint (Wav2Vec2 MMS-300M for ASR,
+                arclogi-vits-v1 for TTS). You're buying quota, concurrency, support
+                response time, and contractual guarantees — not feature gates.
               </p>
             </div>
 
-            <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-3">
+            <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2 lg:grid-cols-4">
               {TIERS.map((tier) => (
                 <TierCard key={tier.id} tier={tier} billing={billing} />
               ))}
@@ -317,76 +378,88 @@ const Pricing = () => {
           </div>
         </section>
 
-        {/* Comparison table — uses the same `carbon-band` light-grey backdrop Home uses */}
-        <section className="carbon-band border-y border-[#e0e0e0] py-12 md:py-16">
+        {/* Benchmark table — what makes this page credible */}
+        <section id="benchmarks" className="carbon-band border-y border-[#e0e0e0] py-12 md:py-16">
           <div className="carbon-container">
             <ScrollReveal>
               <div className="mb-8 grid gap-4 md:grid-cols-12 md:items-end">
                 <div className="md:col-span-7">
-                  <div className="carbon-label mb-3">Feature matrix</div>
+                  <div className="carbon-label mb-3">Benchmarks · May 2026</div>
                   <h2 className="carbon-heading text-3xl md:text-4xl">
-                    Every limit, line by line.
+                    How our rates compare to what's actually for sale today.
                   </h2>
                 </div>
                 <p className="carbon-body md:col-span-5">
-                  Numbers are identical for monthly and annual billing — the cadence only
-                  changes the invoice, not the quota.
+                  Every number below is from a vendor's public pricing page on the date this
+                  snapshot was taken. USD/INR is converted to NPR at approximate 2026 retail
+                  rates (1 USD ≈ NPR 133, 1 INR ≈ NPR 1.60). Click any source to verify.
                 </p>
               </div>
 
-              <div className="border border-[#e0e0e0] bg-white">
-                {/* Header row */}
-                <div className="grid grid-cols-2 gap-px border-b border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-4">
-                  <div className="bg-white p-4 font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-[#525252]">
-                    Feature
-                  </div>
-                  {TIERS.map((t) => (
-                    <div
-                      key={t.id}
-                      className={`bg-white p-4 font-mono text-[11px] font-semibold uppercase tracking-[0.32px] ${
-                        t.highlight ? 'text-arclogi-primary' : 'text-[#525252]'
-                      }`}
-                    >
-                      {t.name}
-                    </div>
-                  ))}
-                </div>
-
-                {COMPARE_ROWS.map((g) => (
-                  <div key={g.group}>
-                    <div className="border-b border-[#e0e0e0] bg-[#f4f4f4] px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.32px] text-[#161616]">
-                      {g.group}
-                    </div>
-                    {g.rows.map((r) => (
-                      <div
-                        key={r.feature}
-                        className="grid grid-cols-2 gap-px border-b border-[#e0e0e0] bg-[#e0e0e0] last:border-b-0 md:grid-cols-4"
-                      >
-                        <div className="bg-white px-4 py-3 text-sm text-[#161616]">{r.feature}</div>
-                        {r.values.map((v, i) => (
-                          <div
-                            key={`${r.feature}-${i}`}
-                            className={`bg-white px-4 py-3 text-sm ${
-                              TIERS[i].highlight ? 'text-[#161616]' : 'text-[#525252]'
-                            }`}
-                          >
-                            {v === 'Yes' ? (
-                              <span className="inline-flex items-center gap-1.5 font-medium text-[#24a148]">
-                                <Check className="h-3.5 w-3.5" />
-                                Yes
+              <div className="overflow-x-auto border border-[#e0e0e0] bg-white">
+                <table className="w-full min-w-[820px] text-sm">
+                  <thead>
+                    <tr className="border-b border-[#e0e0e0] bg-[#f4f4f4] text-left font-mono text-[11px] uppercase tracking-[0.32px] text-[#525252]">
+                      <th className="px-4 py-3">Vendor · Product</th>
+                      <th className="px-4 py-3">Language scope</th>
+                      <th className="px-4 py-3">ASR price</th>
+                      <th className="px-4 py-3">TTS price</th>
+                      <th className="px-4 py-3">Notes</th>
+                      <th className="px-4 py-3">Source</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {BENCHMARKS.map((b, i) => {
+                      const isGunj = b.vendor === 'Gunj';
+                      return (
+                        <tr
+                          key={`${b.vendor}-${i}`}
+                          className={`border-b border-[#e0e0e0] last:border-b-0 ${
+                            isGunj ? 'bg-[#edf5ff]' : 'bg-white'
+                          }`}
+                        >
+                          <td className="px-4 py-3 align-top">
+                            <div className={`font-semibold ${isGunj ? 'text-arclogi-primary' : 'text-[#161616]'}`}>
+                              {b.vendor}
+                            </div>
+                            <div className="font-mono text-[11px] uppercase tracking-[0.32px] text-[#6f6f6f]">
+                              {b.product}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 align-top text-[#525252]">{b.language}</td>
+                          <td className="px-4 py-3 align-top font-mono text-[#161616]">{b.asrPrice}</td>
+                          <td className="px-4 py-3 align-top font-mono text-[#161616]">{b.ttsPrice}</td>
+                          <td className="px-4 py-3 align-top text-[#525252]">{b.notes}</td>
+                          <td className="px-4 py-3 align-top">
+                            {b.source === 'this page' ? (
+                              <span className="font-mono text-[11px] uppercase tracking-[0.32px] text-[#6f6f6f]">
+                                this page
                               </span>
-                            ) : v === 'No' || v === '—' ? (
-                              <span className="text-[#a8a8a8]">—</span>
                             ) : (
-                              v
+                              <a
+                                href={`https://${b.source.replace(/^https?:\/\//, '')}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 font-mono text-xs text-arclogi-primary underline-offset-4 hover:underline"
+                              >
+                                {b.source}
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
                             )}
-                          </div>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                ))}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
+
+              <p className="mt-4 text-xs leading-6 text-[#6f6f6f]">
+                ASR/TTS prices are not directly comparable across vendors — billing units differ
+                (per-second, per-minute, per-hour, per-character, per-credit), and Nepali quality
+                varies dramatically between Nepali-specialized models and multilingual catch-alls.
+                Treat this table as a sanity check on order-of-magnitude, not a like-for-like.
+              </p>
             </ScrollReveal>
           </div>
         </section>
@@ -434,7 +507,7 @@ const Pricing = () => {
           </div>
         </section>
 
-        {/* Dark CTA strip — identical structure to ApiDocs */}
+        {/* Dark CTA strip */}
         <section className="carbon-dark py-12 md:py-16">
           <div className="carbon-container">
             <div className="mb-8 grid gap-4 md:grid-cols-12 md:items-end">
@@ -445,8 +518,8 @@ const Pricing = () => {
                 </h2>
               </div>
               <p className="text-base leading-7 text-[#c6c6c6] md:col-span-5">
-                The hero card on the landing page plays unedited samples from the same
-                checkpoint you'd hit in production. No bait-and-switch.
+                The landing page plays unedited samples from the same checkpoint you'd hit in
+                production. No bait-and-switch.
               </p>
             </div>
 
@@ -480,16 +553,16 @@ const Pricing = () => {
                 </div>
               </Link>
               <Link
-                to="/api-docs"
+                to="/tokens"
                 className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]"
               >
                 <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff]">
-                  <Layers className="h-5 w-5" />
+                  <Volume2 className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold text-white">Read the API docs</h3>
+                  <h3 className="text-base font-semibold text-white">Mint an API token</h3>
                   <p className="mt-1 text-sm leading-6 text-[#c6c6c6]">
-                    Endpoints, auth, examples, error matrix.
+                    Generate a scoped key for your backend.
                   </p>
                 </div>
               </Link>
@@ -519,6 +592,7 @@ const TierCard = ({ tier, billing }: { tier: Tier; billing: Billing }) => {
   const Icon = tier.icon;
   const price = billing === 'monthly' ? tier.priceMonthly : tier.priceAnnual;
   const showPrice = price !== null;
+  const isFree = showPrice && price === 0;
   const isAnnualSaving =
     billing === 'annual' &&
     tier.priceAnnual !== null &&
@@ -560,26 +634,37 @@ const TierCard = ({ tier, billing }: { tier: Tier; billing: Billing }) => {
 
       <div className="mt-5 border-b border-[#e0e0e0] pb-5">
         {showPrice ? (
-          <>
-            <div className="flex items-baseline gap-1.5">
-              <span className="font-mono text-[14px] text-[#525252]">NPR</span>
-              <span className="font-mono text-[34px] font-semibold leading-none text-[#161616]">
-                {formatNpr(price as number)}
-              </span>
-            </div>
-            <div className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.32px] text-[#6f6f6f]">
-              {tier.priceUnit}
-            </div>
-            {isAnnualSaving && (
-              <div className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.32px] text-[#24a148]">
-                Saves NPR{' '}
-                {formatNpr(
-                  ((tier.priceMonthly as number) - (tier.priceAnnual as number)) * 12
-                )}{' '}
-                / year
+          isFree ? (
+            <>
+              <div className="font-mono text-[28px] font-semibold leading-none text-[#161616]">
+                Free
               </div>
-            )}
-          </>
+              <div className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.32px] text-[#6f6f6f]">
+                {tier.priceUnit}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-mono text-[14px] text-[#525252]">NPR</span>
+                <span className="font-mono text-[34px] font-semibold leading-none text-[#161616]">
+                  {formatNpr(price as number)}
+                </span>
+              </div>
+              <div className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.32px] text-[#6f6f6f]">
+                {tier.priceUnit}
+              </div>
+              {isAnnualSaving && (
+                <div className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.32px] text-[#24a148]">
+                  Saves NPR{' '}
+                  {formatNpr(
+                    ((tier.priceMonthly as number) - (tier.priceAnnual as number)) * 12
+                  )}{' '}
+                  / year
+                </div>
+              )}
+            </>
+          )
         ) : (
           <>
             <div className="font-mono text-[28px] font-semibold leading-none text-[#161616]">
@@ -639,7 +724,7 @@ const TierCard = ({ tier, billing }: { tier: Tier; billing: Billing }) => {
         <div className="mt-5 flex items-start gap-2 border border-[#0caadc] bg-[#edf5ff] p-3">
           <ShieldCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-arclogi-primary" />
           <p className="text-xs leading-5 text-[#161616]">
-            Includes a counter-signed DPA + SCC for cross-border processing.
+            Includes a counter-signed DPA for cross-border processing on request.
           </p>
         </div>
       )}
@@ -648,7 +733,7 @@ const TierCard = ({ tier, billing }: { tier: Tier; billing: Billing }) => {
         <div className="mt-5 flex items-start gap-2 border border-[#393939] bg-[#161616] p-3">
           <Zap className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#78a9ff]" />
           <p className="text-xs leading-5 text-white">
-            Average turnaround on a signed MSA + DPA + first inference call: 14 business days.
+            Average turnaround on a signed MSA + first inference call: 14 business days.
           </p>
         </div>
       )}

@@ -27,6 +27,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
   const navLinks = [
     { name: 'Home', path: '/' },
     { name: 'Workspace', path: '/dashboard' },
+    ...(token ? [{ name: 'Tokens', path: '/tokens' }] : []),
     { name: 'Pricing', path: '/pricing' },
     { name: 'Contact', path: '/contact' },
   ];

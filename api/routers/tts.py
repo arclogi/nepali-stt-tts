@@ -33,9 +33,16 @@ async def synthesize_text(request: Request, data: SynthesizeRequest):
     # 1. Identity Verification Layer
     auth_header = request.headers.get("Authorization")
     user_identity = "anonymous"
-    
+
     if auth_header and auth_header.startswith("Bearer "):
         user = await get_current_user(request)
+        # API tokens are service-scoped; reject if minted for ASR-only.
+        token_service = user.get("_api_token_service")
+        if token_service and token_service not in ("tts", "both"):
+            raise HTTPException(
+                status_code=403,
+                detail="This API token is scoped to ASR only. Mint a new one with service=tts.",
+            )
         user_identity = user["email"]
 
     if user_identity == "anonymous":

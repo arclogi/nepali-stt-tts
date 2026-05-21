@@ -36,6 +36,8 @@ services:
              /opt/venv/bin/python scripts/migrate_mlops.py
              /opt/venv/bin/python scripts/migrate_mlops_v2.py
              /opt/venv/bin/python scripts/migrate_user_history.py
+             /opt/venv/bin/python scripts/migrate_tts_multispeaker.py
+             /opt/venv/bin/python scripts/migrate_api_tokens.py
              /opt/venv/bin/python scripts/seed_models.py || echo 'seed_models.py failed — likely missing weights; /ready will return 503 until they are placed'"
     volumes:
       - "./api:/app/api"

@@ -11,7 +11,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.openapi.utils import get_openapi
 from jose import jwt, JWTError
 
-from api.routers import asr, tts, admin, auth, training, mlops, google_auth
+from api.routers import asr, tts, admin, auth, training, mlops, google_auth, tokens
 from api.routers.admin import get_real_ip, limiter
 from api.services import asr_service, tts_service, telemetry_service
 from api.utils.config import settings
@@ -387,6 +387,7 @@ app.include_router(auth.router, prefix=f"{API_V1_PREFIX}/auth", tags=["Auth v1"]
 app.include_router(google_auth.router, prefix=f"{API_V1_PREFIX}/auth", tags=["Google Auth v1"])
 app.include_router(training.router, prefix=f"{API_V1_PREFIX}/training", tags=["Training v1"])
 app.include_router(mlops.router, prefix=f"{API_V1_PREFIX}/mlops", tags=["MLOps v1"])
+app.include_router(tokens.router, prefix=f"{API_V1_PREFIX}/tokens", tags=["API Tokens v1"])
 
 
 @app.middleware("http")

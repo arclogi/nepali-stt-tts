@@ -118,11 +118,18 @@ async def get_current_user(request: Request):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
     token = auth_header.split(" ")[1]
-    
+
+    # `gunj_<service>_<secret>` is a user-minted API key (see NST-107). It
+    # bypasses the JWT path entirely — the row in api_tokens IS the auth
+    # record. Quota is debited atomically here so callers don't have to
+    # remember to do it from every endpoint.
+    if token.startswith("gunj_"):
+        return _resolve_api_token(token)
+
     # Check if token is blacklisted
     if LaboratorySecurity.is_token_blacklisted(token):
         raise HTTPException(status_code=401, detail="Session revoked. Please login again.")
-    
+
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         email: str = payload.get("sub")
@@ -138,6 +145,72 @@ async def get_current_user(request: Request):
         return dict(user)
     except JWTError:
         raise HTTPException(status_code=401, detail="Session expired")
+
+
+def _resolve_api_token(token: str) -> dict:
+    """Validate a `gunj_*` API token and debit one quota unit.
+
+    Returns a synthetic user dict shaped like a row from the users table so
+    downstream code (ASR/TTS routers) can treat both auth paths uniformly.
+    Extra `_api_token_*` fields let service-specific routes enforce the
+    per-token service binding without re-parsing the token string.
+    """
+    import hashlib as _hashlib
+    from datetime import datetime as _dt
+
+    token_hash = _hashlib.sha256(token.encode("utf-8")).hexdigest()
+    with get_db_connection() as conn:
+        row = conn.execute(
+            "SELECT * FROM api_tokens WHERE token_hash = ?",
+            (token_hash,),
+        ).fetchone()
+
+        if row is None:
+            raise HTTPException(status_code=401, detail="Invalid API token.")
+
+        t = dict(row)
+        if t["revoked"]:
+            raise HTTPException(status_code=401, detail="API token revoked.")
+        try:
+            if _dt.fromisoformat(str(t["expires_at"])) < _dt.utcnow():
+                raise HTTPException(status_code=401, detail="API token expired.")
+        except ValueError:
+            # Bad row — treat as invalid rather than 500.
+            raise HTTPException(status_code=401, detail="Invalid API token.")
+        if t["quota_used"] >= t["quota_total"]:
+            raise HTTPException(status_code=429, detail="API token quota exhausted.")
+
+        # Atomically debit one unit and record last-used. Only update if
+        # there's still headroom, so two simultaneous calls can't overspend.
+        cur = conn.execute(
+            """
+            UPDATE api_tokens
+               SET quota_used   = quota_used + 1,
+                   last_used_at = ?
+             WHERE id = ?
+               AND quota_used < quota_total
+               AND revoked = 0
+            """,
+            (_dt.utcnow().isoformat(timespec="seconds"), t["id"]),
+        )
+        conn.commit()
+        if cur.rowcount != 1:
+            # Lost the race to another concurrent call.
+            raise HTTPException(status_code=429, detail="API token quota exhausted.")
+
+        # Also load the owning user so role checks etc. keep working.
+        user_row = conn.execute(
+            "SELECT * FROM users WHERE email = ?", (t["user_email"],)
+        ).fetchone()
+
+    if user_row is None or not user_row["is_active"]:
+        raise HTTPException(status_code=401, detail="Token owner inactive.")
+
+    user = dict(user_row)
+    user["_api_token_id"] = t["id"]
+    user["_api_token_service"] = t["service"]
+    user["_api_token_name"] = t["name"]
+    return user
 
 def check_role(required_roles: List[str]):
     async def role_checker(user: dict = Depends(get_current_user)):

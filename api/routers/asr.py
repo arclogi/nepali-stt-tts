@@ -118,6 +118,13 @@ async def transcribe_audio(request: Request, file: UploadFile = File(...)):
 
     if auth_header and auth_header.startswith("Bearer "):
         user = await get_current_user(request)
+        # API tokens are service-scoped; reject if minted for TTS-only.
+        token_service = user.get("_api_token_service")
+        if token_service and token_service not in ("asr", "both"):
+            raise HTTPException(
+                status_code=403,
+                detail="This API token is scoped to TTS only. Mint a new one with service=asr.",
+            )
         user_identity = user["email"]
 
     if user_identity == "anonymous":

@@ -14,6 +14,7 @@ import Signup from './pages/Signup';
 import AuthCallback from './pages/AuthCallback';
 import ApiDocs from './pages/ApiDocs';
 import Pricing from './pages/Pricing';
+import Tokens from './pages/Tokens';
 import Privacy from './pages/Privacy';
 import Terms from './pages/Terms';
 import { Layout } from './layouts/Layout';
@@ -122,6 +123,14 @@ function App() {
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/api-docs" element={<ApiDocs />} />
               <Route path="/pricing" element={<Pricing />} />
+              <Route
+                path="/tokens"
+                element={
+                  <ProtectedRoute>
+                    <Tokens />
+                  </ProtectedRoute>
+                }
+              />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
             </Routes>
