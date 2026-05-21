@@ -4,6 +4,7 @@ from typing import Optional
 from api.routers.admin import load_system_settings, get_current_user, get_real_ip
 from api.services.telemetry_service import redis_client
 from api.celery_worker import tts_synthesize_task
+from api.utils.credits import debit_credit, ensure_anonymous_call
 import logging
 import base64
 
@@ -47,21 +48,12 @@ async def synthesize_text(request: Request, data: SynthesizeRequest):
                 detail="This API token is scoped to ASR only. Mint a new one with service=tts.",
             )
         user_identity = user["email"]
+        # NST-110: debit one TTS credit per authenticated call.
+        debit_credit(user_identity, "tts")
 
     if user_identity == "anonymous":
-        # Audit H11: atomic INCR-first + fail-closed on Redis error.
-        client_ip = get_real_ip(request)
-        usage_key = f"guest_usage:tts:{client_ip}"
-        new_count = redis_client.incr(usage_key)
-        if new_count is None:
-            raise HTTPException(status_code=503, detail="Rate limit service unavailable; retry shortly.")
-        if new_count == 1:
-            redis_client.expire(usage_key, 7200)
-        if new_count > 25:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Guest limit reached. Establish a laboratory identity (@arclogi.com) for unlimited access.",
-            )
+        # Anonymous TTS quota: 1 call per IP per 24 h.
+        ensure_anonymous_call(get_real_ip(request), "tts")
 
     if not data.text:
         raise HTTPException(status_code=400, detail="Text is required.")

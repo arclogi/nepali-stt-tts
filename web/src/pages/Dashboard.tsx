@@ -23,6 +23,23 @@ interface QueueItem {
   addedAt: number;
 }
 
+interface ServiceCredits {
+  used: number;
+  total: number;
+  remaining: number;
+}
+
+interface BillingSnapshot {
+  tier: 'free' | 'builder' | 'scale' | 'enterprise' | string;
+  role: string;
+  can_mint_tokens: boolean;
+  paid_tiers: string[];
+  asr: ServiceCredits;
+  tts: ServiceCredits;
+  period_started_at: string;
+  period_ends_at: string;
+}
+
 // ── API-token card (NST-107) ──────────────────────────────────────────────
 // One card per service. The user pastes a `gunj_<service>_<secret>` key
 // minted on /tokens; we stash it in localStorage (per service) and use it
@@ -157,6 +174,107 @@ const ApiTokenCard = ({
   );
 };
 
+// ── Credit badge (NST-110) ────────────────────────────────────────────────
+// Shows the signed-in user's remaining credits for the active workspace
+// service plus a discreet "upgrade" link when usage crosses 75%. The
+// component is fed by /tokens/billing — the same source of truth the
+// backend uses for the gate — so the visible counter and the actual
+// quota can never disagree.
+const CreditBadge = ({
+  billing,
+  service,
+}: {
+  billing: BillingSnapshot;
+  service: 'asr' | 'tts';
+}) => {
+  const credits = service === 'asr' ? billing.asr : billing.tts;
+  const used = credits.used;
+  const total = credits.total;
+  const remaining = credits.remaining;
+  const pct = total === 0 ? 100 : Math.min(100, (used / total) * 100);
+  const overConsumed = remaining === 0;
+  const lowOnCredits = !overConsumed && pct >= 75;
+  const resetAt = billing.period_ends_at ? new Date(billing.period_ends_at) : null;
+  const resetLabel = resetAt && !Number.isNaN(resetAt.getTime())
+    ? resetAt.toLocaleDateString(undefined, { month: 'short', day: '2-digit' })
+    : null;
+  const tier = billing.tier.toUpperCase();
+  const formatN = (n: number) => new Intl.NumberFormat('en-IN').format(n);
+
+  return (
+    <div className="carbon-card mb-3 p-3 md:px-4 md:py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className={clsx(
+            'flex h-9 w-9 flex-shrink-0 items-center justify-center transition-colors',
+            overConsumed ? 'bg-[#fff1f1] text-[#da1e28]' : 'bg-[#edf5ff] text-arclogi-primary',
+          )}>
+            <Zap className="h-4 w-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-baseline gap-1.5">
+              <span className="font-mono text-sm font-semibold text-[#161616]">
+                {formatN(remaining)}
+              </span>
+              <span className="font-mono text-[10px] uppercase tracking-[0.32px] text-[#6f6f6f]">
+                of {formatN(total)} {service.toUpperCase()} credits left
+              </span>
+            </div>
+            <div className="mt-1 flex items-center gap-2 text-[10px] uppercase tracking-[0.32px] text-[#6f6f6f]">
+              <span className={clsx(
+                'border px-1.5 py-0.5 font-mono font-semibold',
+                billing.tier === 'free'
+                  ? 'border-[#8d8d8d] text-[#525252]'
+                  : 'border-arclogi-primary text-arclogi-primary',
+              )}>
+                {tier}
+              </span>
+              {resetLabel && (
+                <span className="font-mono">resets {resetLabel}</span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Bar + upgrade link */}
+        <div className="flex items-center gap-3 ml-auto">
+          <div className="hidden sm:block w-32 h-1.5 bg-[#e0e0e0]">
+            <div
+              className={clsx(
+                'h-1.5 transition-all',
+                overConsumed ? 'bg-[#da1e28]' : lowOnCredits ? 'bg-[#f1c21b]' : 'bg-arclogi-primary',
+              )}
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+          {(billing.tier === 'free' || overConsumed || lowOnCredits) && (
+            <Link
+              to="/pricing"
+              className="inline-flex items-center gap-1 border border-arclogi-primary bg-white px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.32px] text-arclogi-primary transition-colors hover:bg-arclogi-primary hover:text-white"
+            >
+              Upgrade
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {overConsumed && (
+        <div className="mt-2 flex items-start gap-2 border border-[#da1e28] bg-[#fff1f1] p-2 text-[11px] text-[#161616]">
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-[#da1e28]" />
+          <span>
+            You're out of {service.toUpperCase()} credits for this period.
+            {' '}
+            {billing.tier === 'free'
+              ? <>Upgrade to <strong>Builder</strong> for 3,000 ASR / 5,000 TTS credits per month, or wait until your monthly grant refreshes.</>
+              : <>Wait for the period to refresh on <strong>{resetLabel}</strong> or upgrade to a higher tier.</>}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const MaintenanceView = ({ type }: { type: 'ASR' | 'TTS' }) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
@@ -269,6 +387,30 @@ const Dashboard = () => {
     const jwt = localStorage.getItem('arclogi_token');
     return jwt ? { Authorization: `Bearer ${jwt}` } : undefined;
   }, [asrApiToken, ttsApiToken]);
+
+  // ── Billing + credits (NST-110) ────────────────────────────────────────
+  // The workspace fetches /tokens/billing once on mount. It gives us
+  // the user's tier (free vs paid), their remaining ASR/TTS credits this
+  // period, and the can_mint_tokens flag we use to hide the API-token card
+  // from non-paid users. We re-fetch after each successful submission so
+  // the badge stays current without polling.
+  const [billing, setBilling] = useState<BillingSnapshot | null>(null);
+  const refreshBilling = useCallback(async () => {
+    const jwt = localStorage.getItem('arclogi_token');
+    if (!jwt) {
+      setBilling(null);
+      return;
+    }
+    try {
+      const { data } = await axios.get<BillingSnapshot>(`${API_BASE_URL}/tokens/billing`, {
+        headers: { Authorization: `Bearer ${jwt}` },
+      });
+      setBilling(data);
+    } catch {
+      setBilling(null);
+    }
+  }, []);
+  useEffect(() => { refreshBilling(); }, [refreshBilling]);
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<DashboardResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -471,7 +613,7 @@ const Dashboard = () => {
               ...(auth || {}),
             },
           });
-          if (response.data.job_id) pollTaskStatus(response.data.job_id, 'asr');
+          if (response.data.job_id) { pollTaskStatus(response.data.job_id, 'asr'); refreshBilling(); }
         } catch (err) {
           if (axios.isAxiosError(err)) setError(err.response?.data?.detail || "An error occurred.");
           else setError("An unexpected error occurred.");
@@ -691,7 +833,7 @@ const Dashboard = () => {
       const response = await axios.post(`${API_BASE_URL}/tts/synthesize`, { text: ttsText, voice: selectedVoice, tempo: 1.0, pitch: 0.0 }, {
         headers: auth,
       });
-      if (response.data.job_id) pollTaskStatus(response.data.job_id, 'tts');
+      if (response.data.job_id) { pollTaskStatus(response.data.job_id, 'tts'); refreshBilling(); }
     } catch (err) {
       if (axios.isAxiosError(err)) setError(err.response?.data?.detail || "An error occurred during synthesis.");
       else setError("An unexpected error occurred.");
@@ -845,7 +987,13 @@ const Dashboard = () => {
               ) : (
                 <motion.div key="asr" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }}>
 
-                  <ApiTokenCard service="asr" token={asrApiToken} onChange={setAsrApiToken} />
+                  {/* NST-110: only paid users see the API-token entry area.
+                      Free + anonymous get the workspace UI without the
+                      server-side-integration controls. */}
+                  {billing?.can_mint_tokens && (
+                    <ApiTokenCard service="asr" token={asrApiToken} onChange={setAsrApiToken} />
+                  )}
+                  {billing && <CreditBadge billing={billing} service="asr" />}
 
                   {/* Step 1+2: Upload & Transcribe — side by side */}
                   <div className="carbon-card mb-3 p-5 md:p-6">
@@ -1043,7 +1191,10 @@ const Dashboard = () => {
               ) : (
                 <motion.div key="tts" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }}>
 
-                  <ApiTokenCard service="tts" token={ttsApiToken} onChange={setTtsApiToken} />
+                  {billing?.can_mint_tokens && (
+                    <ApiTokenCard service="tts" token={ttsApiToken} onChange={setTtsApiToken} />
+                  )}
+                  {billing && <CreditBadge billing={billing} service="tts" />}
 
                   {/* Step 1: Voice Selection */}
                   <div className="carbon-card mb-3 px-5 py-4 md:px-6">

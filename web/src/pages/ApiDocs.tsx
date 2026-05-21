@@ -49,7 +49,10 @@ const errorCodes = [
 
 const limits = [
   ['Max File Size (ASR)', '50 MB per transmission'],
-  ['Anonymous Guest Quota', '25 requests / IPv4 / 2 hours'],
+  ['Anonymous Quota', '1 ASR + 1 TTS / IP / 24 hours'],
+  ['Free monthly grant', '5 ASR + 5 TTS calls (resets every 30 days)'],
+  ['Builder monthly grant', '3,000 ASR + 5,000 TTS calls'],
+  ['Scale monthly grant', '20,000 ASR + 50,000 TTS calls'],
   ['Permitted Codecs', 'audio/wav, audio/mpeg, audio/flac, audio/ogg'],
   ['Text Cap (TTS)', '2,000 Unicode characters per payload'],
   ['Concurrency Cap', '8 parallel jobs per authenticated account'],
@@ -272,8 +275,15 @@ const ApiDocs = () => {
                   <h4 className="mt-2 font-semibold text-[#161616]">Success (200 OK)</h4>
                   <CodeBlock
                     language="JSON"
-                    code={`{\n  "tier": "builder",\n  "role": "staff",\n  "can_mint_tokens": true,\n  "paid_tiers": ["builder","enterprise","scale"]\n}`}
+                    code={`{\n  "tier": "builder",\n  "role": "staff",\n  "can_mint_tokens": true,\n  "paid_tiers": ["builder","enterprise","scale"],\n  "asr": { "used": 137, "total": 3000, "remaining": 2863 },\n  "tts": { "used": 4012, "total": 5000, "remaining": 988 },\n  "period_started_at": "2026-05-01T00:00:00+00:00",\n  "period_ends_at":   "2026-05-31T00:00:00+00:00"\n}`}
                   />
+                  <p className="mt-3 text-xs leading-5 text-[#525252]">
+                    The workspace credit badge and the gate on{' '}
+                    <code className="font-mono text-arclogi-primary">/asr/transcribe</code> /{' '}
+                    <code className="font-mono text-arclogi-primary">/tts/synthesize</code> both
+                    read from this endpoint, so they can never disagree on whether a call is
+                    allowed. The 30-day window refreshes lazily on first request after rollover.
+                  </p>
                 </Endpoint>
 
                 <Endpoint

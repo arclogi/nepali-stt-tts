@@ -2,6 +2,7 @@ from fastapi import APIRouter, File, UploadFile, HTTPException, Request, Respons
 from api.routers.admin import load_system_settings, get_current_user, get_real_ip
 from api.services.telemetry_service import redis_client, telemetry_service
 from api.celery_worker import asr_transcribe_task
+from api.utils.credits import debit_credit, ensure_anonymous_call
 import logging
 import base64
 import time
@@ -126,25 +127,16 @@ async def transcribe_audio(request: Request, file: UploadFile = File(...)):
                 detail="This API token is scoped to TTS only. Mint a new one with service=asr.",
             )
         user_identity = user["email"]
+        # NST-110: every authenticated call (whether by JWT or by API
+        # token) debits one credit from the user's monthly grant. The
+        # debit is atomic and tier-driven — see api.utils.credits.
+        debit_credit(user_identity, "asr")
 
     if user_identity == "anonymous":
-        # Guest Limit: 25 requests per IP per session (2 hour TTL).
-        # Audit H11: previously GET-then-INCR raced (100 concurrent reads
-        # all see 24, all pass), and any Redis error swallowed to 0 which
-        # effectively disabled the limiter. Now INCR-first, set TTL only
-        # on creation, and fail closed (503) if Redis is unreachable.
-        client_ip = get_real_ip(request)
-        usage_key = f"guest_usage:asr:{client_ip}"
-        new_count = redis_client.incr(usage_key)
-        if new_count is None:
-            raise HTTPException(status_code=503, detail="Rate limit service unavailable; retry shortly.")
-        if new_count == 1:
-            redis_client.expire(usage_key, 7200)
-        if new_count > 25:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Guest limit reached. Establish a laboratory identity (@arclogi.com) for unlimited access.",
-            )
+        # Anonymous quota: 1 ASR call per IP per 24 h. Was 25 / 2h.
+        # The strict "one try" mirrors how big platforms expose a demo
+        # without giving away free integration capacity.
+        ensure_anonymous_call(get_real_ip(request), "asr")
 
     # 2. File Validation - Read contents first
     contents = await file.read()
@@ -224,25 +216,14 @@ async def export_srt(data: ExportSRTRequest, request: Request):
     if not settings_data.get("asr_enabled", True):
         raise HTTPException(status_code=503, detail="ASR Engine is currently disabled by administrator.")
 
-    # 1. Auth gate: authenticated tokens pass directly; guests share the same
-    #    quota bucket as /asr/transcribe so attacker can't sidestep it.
+    # 1. Auth gate: authenticated callers debit one ASR credit; guests
+    #    share the same strict 1-call/24h anonymous limit as /transcribe.
     auth_header = request.headers.get("Authorization")
     if auth_header and auth_header.startswith("Bearer "):
-        # get_current_user raises 401 on bad tokens, which is what we want.
-        await get_current_user(request)
+        user = await get_current_user(request)
+        debit_credit(user["email"], "asr")
     else:
-        client_ip = get_real_ip(request)
-        usage_key = f"guest_usage:asr:{client_ip}"
-        new_count = redis_client.incr(usage_key)
-        if new_count is None:
-            raise HTTPException(status_code=503, detail="Rate limit service unavailable; retry shortly.")
-        if new_count == 1:
-            redis_client.expire(usage_key, 7200)
-        if new_count > 25:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Guest limit reached. Establish a laboratory identity for SRT export.",
-            )
+        ensure_anonymous_call(get_real_ip(request), "asr")
 
     if not data.transcription:
         raise HTTPException(status_code=400, detail="Transcription text is required.")

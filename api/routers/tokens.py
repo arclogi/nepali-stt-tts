@@ -262,25 +262,45 @@ async def revoke_token(token_id: int, user: dict = Depends(get_current_user)) ->
         conn.commit()
 
 
+class ServiceCredits(BaseModel):
+    used: int
+    total: int
+    remaining: int
+
+
 class BillingInfo(BaseModel):
-    """What the Tokens UI needs to decide between the upsell card and the
-    real generate-token form."""
+    """What the Tokens UI + workspace credit badge need to decide between
+    the upsell card, the generate-token form, and the per-service credit
+    counters. One endpoint, one source of truth — the workspace and the
+    gate can't disagree on whether a call is allowed."""
     tier: str
     role: str
     can_mint_tokens: bool
     paid_tiers: list[str]
+    asr: ServiceCredits
+    tts: ServiceCredits
+    period_started_at: str
+    period_ends_at: str
 
 
 @router.get("/billing", response_model=BillingInfo)
 async def get_billing_info(user: dict = Depends(get_current_user)) -> BillingInfo:
+    from api.utils.credits import credit_summary  # local import to keep cold-start lean
+
     role = (user.get("role") or "").lower()
     tier = (user.get("tier") or "free").lower()
     can_mint = role == "super_admin" or tier in _PAID_TIERS
+
+    state = credit_summary(user["email"])
     return BillingInfo(
         tier=tier,
         role=role,
         can_mint_tokens=can_mint,
         paid_tiers=sorted(_PAID_TIERS),
+        asr=ServiceCredits(used=state.asr_used, total=state.asr_total, remaining=state.asr_remaining()),
+        tts=ServiceCredits(used=state.tts_used, total=state.tts_total, remaining=state.tts_remaining()),
+        period_started_at=state.period_started_at.isoformat(),
+        period_ends_at=state.period_ends_at.isoformat(),
     )
 
 

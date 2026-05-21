@@ -228,7 +228,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'What happens when I run past a monthly bundle?',
-    a: 'Builder and Scale auto-fall-through to pay-as-you-go rates on overage — you never get a hard 429 mid-traffic, but the overage line shows up on the next invoice. If you want a hard cap instead, switch it on per-token from the workspace.',
+    a: 'Each authenticated call debits one credit from your monthly grant — Free gets 5 ASR + 5 TTS, Builder 3,000 + 5,000, Scale 20,000 + 50,000, Enterprise effectively unlimited. The atomic counter rolls over every 30 days. When you hit zero you get a 429 telling you the next refresh date plus an upgrade link. Anonymous callers (no sign-in) get exactly one ASR and one TTS call per IP per 24 hours.',
   },
   {
     q: 'Why is Gunj cheaper than Google or Azure?',
