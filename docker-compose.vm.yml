@@ -41,7 +41,10 @@ services:
 
   backend:
     image: nepali-stt-tts-backend:latest
-    command: ["/opt/venv/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers", "--forwarded-allow-ips", "*"]
+    # --no-proxy-headers: api.routers.admin._get_real_ip enforces the
+    # trusted-proxy gate itself. Letting uvicorn rewrite request.client.host
+    # from XFF would defeat that gate by hiding the actual TCP peer.
+    command: ["/opt/venv/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--no-proxy-headers"]
     # Source mounts are :ro on purpose (audit H22). A container RCE then
     # cannot rewrite the source on the host. Only the database mount is RW
     # since the backend writes user/audit data.
