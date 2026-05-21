@@ -9,7 +9,6 @@ import {
   Check,
   ExternalLink,
   Headphones,
-  Layers,
   Mic,
   Rocket,
   ShieldCheck,
@@ -248,8 +247,24 @@ const FAQS: { q: string; a: string }[] = [
 const formatNpr = (n: number) =>
   new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(n);
 
+/** Compute the headline annual-discount percentage across every paid tier.
+ *
+ * We round DOWN to the nearest integer so the toggle badge never claims a
+ * bigger discount than the cheapest tier actually offers. If tiers ever
+ * drift to different percentages, this picks the smallest one — keeping
+ * the promise honest.
+ */
+const computeAnnualDiscountPct = (tiers: Tier[]): number => {
+  const pcts = tiers
+    .filter((t) => t.priceMonthly && t.priceAnnual && t.priceAnnual < t.priceMonthly)
+    .map((t) => 1 - (t.priceAnnual as number) / (t.priceMonthly as number));
+  if (pcts.length === 0) return 0;
+  return Math.floor(Math.min(...pcts) * 100);
+};
+
 const Pricing = () => {
   const [billing, setBilling] = useState<Billing>('annual');
+  const annualDiscountPct = computeAnnualDiscountPct(TIERS);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -261,44 +276,64 @@ const Pricing = () => {
         <NeuralGrid />
         <NoiseTexture />
 
-        {/* Hero */}
-        <section className="relative border-b border-[#e0e0e0] bg-white py-12 md:py-16">
+        {/* Hero — short intro, "Pick a tier" headline up-front per request */}
+        <section id="tiers" className="relative border-b border-[#e0e0e0] bg-white pt-12 md:pt-16 pb-6">
           <div className="carbon-container">
-            <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
-              <ScrollReveal y={12} className="lg:col-span-8">
-                <div className="carbon-label mb-6 text-arclogi-primary">API Pricing · NPR</div>
-                <h1 className="carbon-display text-4xl md:text-5xl">
-                  Honest, market-anchored pricing for Nepali speech.
+            <div className="grid gap-10 lg:grid-cols-12">
+              <ScrollReveal y={12} className="lg:col-span-7">
+                <div className="carbon-label mb-4 text-arclogi-primary">Pick a tier · NPR pricing</div>
+                <h1 className="carbon-display text-4xl md:text-5xl leading-[1.05]">
+                  One model, four tiers.
+                  <span className="block text-[#525252]">No per-voice fees.</span>
                 </h1>
                 <p className="carbon-body carbon-readable mt-6">
-                  Usage-based by default, monthly bundles if you want a discount. Rates were set by
-                  benchmarking real, published competitor prices — Sarvam AI, Google Cloud, Azure,
-                  ElevenLabs — and pitching slightly below Google / Azure while keeping us
-                  sustainable as a Nepali-only service. See the{' '}
+                  Every tier hits the same model checkpoint (Wav2Vec2 MMS-300M for ASR,
+                  arclogi-vits-v1 for TTS). You're buying quota, concurrency, support response
+                  time, and contractual guarantees — not feature gates. Rates were set by
+                  benchmarking real, published competitor prices (Sarvam AI, Google Cloud, Azure,
+                  ElevenLabs) — see the{' '}
                   <a href="#benchmarks" className="text-arclogi-primary underline-offset-4 hover:underline">
                     benchmark table
                   </a>{' '}
-                  below for sources.
+                  below.
                 </p>
-                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                  <a href="#tiers" className="carbon-button">
-                    Compare tiers
-                    <ArrowRight className="h-4 w-4" />
-                  </a>
-                  <Link to="/api-docs" className="carbon-button-ghost">
-                    <Layers className="h-4 w-4" />
-                    API docs
-                  </Link>
+
+                <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.32px] text-[#525252]">
+                    <Check className="h-3.5 w-3.5 text-[#24a148]" />
+                    Annual saves up to {annualDiscountPct}%
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.32px] text-[#525252]">
+                    <Check className="h-3.5 w-3.5 text-[#24a148]" />
+                    All voices on every tier
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.32px] text-[#525252]">
+                    <Check className="h-3.5 w-3.5 text-[#24a148]" />
+                    NPR 500 free credit
+                  </span>
                 </div>
               </ScrollReveal>
 
-              <ScrollReveal delay={0.08} y={12} className="lg:col-span-4">
+              {/* Billing toggle moved into a tight card aligned to the hero */}
+              <ScrollReveal delay={0.08} y={12} className="lg:col-span-5">
                 <div className="border border-[#e0e0e0] bg-[#f4f4f4] p-5 md:p-6">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center bg-white text-arclogi-primary">
-                      <Wallet className="h-4 w-4" />
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-9 w-9 items-center justify-center bg-white text-arclogi-primary">
+                        <Wallet className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <div className="carbon-label">Billing cadence</div>
+                        <div className="font-mono text-[10px] uppercase tracking-[0.32px] text-[#6f6f6f]">
+                          for Builder · Scale bundles
+                        </div>
+                      </div>
                     </div>
-                    <div className="carbon-label">Billing cadence (bundles)</div>
+                    {annualDiscountPct > 0 && (
+                      <span className="border border-[#24a148] px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.32px] text-[#24a148]">
+                        Save {annualDiscountPct}%
+                      </span>
+                    )}
                   </div>
                   <div
                     role="tablist"
@@ -329,20 +364,25 @@ const Pricing = () => {
                           : 'bg-white text-[#161616] hover:bg-[#e8e8e8]'
                       }`}
                     >
-                      Annual
-                      <span
-                        className={`border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.32px] ${
-                          billing === 'annual'
-                            ? 'border-white/40 text-white'
-                            : 'border-[#24a148] text-[#24a148]'
-                        }`}
-                      >
-                        −13%
-                      </span>
+                      Annual · billed yearly
+                      {annualDiscountPct > 0 && (
+                        <span
+                          className={`border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.32px] ${
+                            billing === 'annual'
+                              ? 'border-white/40 text-white'
+                              : 'border-[#24a148] text-[#24a148]'
+                          }`}
+                        >
+                          −{annualDiscountPct}%
+                        </span>
+                      )}
                     </button>
                   </div>
-                  <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.32px] text-[#6f6f6f]">
-                    Starter is always pay-as-you-go · annual bundles pre-pay 12 months at once
+                  <p className="mt-3 text-[11px] leading-5 text-[#525252]">
+                    <strong className="text-[#161616]">Starter</strong> is always pay-as-you-go (no
+                    monthly commitment). <strong className="text-[#161616]">Annual</strong>{' '}
+                    pre-pays 12 months at once; the per-month rate shown on the cards is the
+                    effective monthly cost after the discount.
                   </p>
                 </div>
               </ScrollReveal>
@@ -351,22 +391,8 @@ const Pricing = () => {
         </section>
 
         {/* Tier cards */}
-        <section id="tiers" className="bg-white py-12 md:py-16">
+        <section className="bg-white py-10 md:py-14">
           <div className="carbon-container">
-            <div className="mb-8 grid gap-4 md:grid-cols-12 md:items-end">
-              <div className="md:col-span-7">
-                <div className="carbon-label mb-3">Pick a tier</div>
-                <h2 className="carbon-heading text-3xl md:text-4xl">
-                  One model, four tiers. No per-voice fees.
-                </h2>
-              </div>
-              <p className="carbon-body md:col-span-5">
-                Every tier hits the same model checkpoint (Wav2Vec2 MMS-300M for ASR,
-                arclogi-vits-v1 for TTS). You're buying quota, concurrency, support
-                response time, and contractual guarantees — not feature gates.
-              </p>
-            </div>
-
             <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2 lg:grid-cols-4">
               {TIERS.map((tier) => (
                 <TierCard key={tier.id} tier={tier} billing={billing} />
@@ -590,14 +616,34 @@ const Pricing = () => {
 
 const TierCard = ({ tier, billing }: { tier: Tier; billing: Billing }) => {
   const Icon = tier.icon;
+  // Both modes display the effective per-month rate as the headline number
+  // so the columns are visually comparable. Annual mode also surfaces the
+  // total invoice and the yearly saving below.
   const price = billing === 'monthly' ? tier.priceMonthly : tier.priceAnnual;
   const showPrice = price !== null;
   const isFree = showPrice && price === 0;
-  const isAnnualSaving =
+  const isAnnualBundle =
     billing === 'annual' &&
     tier.priceAnnual !== null &&
     tier.priceMonthly !== null &&
-    tier.priceAnnual < tier.priceMonthly;
+    tier.priceAnnual >= 0;
+  const monthlyTotalPerYear =
+    tier.priceMonthly !== null ? (tier.priceMonthly as number) * 12 : null;
+  const annualTotal =
+    tier.priceAnnual !== null ? (tier.priceAnnual as number) * 12 : null;
+  const yearlySavings =
+    tier.priceMonthly !== null && tier.priceAnnual !== null
+      ? Math.max(0, ((tier.priceMonthly as number) - (tier.priceAnnual as number)) * 12)
+      : 0;
+  // Price unit string is mode-dependent so users can distinguish
+  // "NPR / month (billed monthly)" from "NPR / month (billed annually)".
+  let unitLabel = tier.priceUnit;
+  if (showPrice && !isFree) {
+    unitLabel =
+      billing === 'monthly'
+        ? 'NPR / month · billed monthly'
+        : 'NPR / month · billed annually';
+  }
 
   return (
     <div
@@ -652,15 +698,25 @@ const TierCard = ({ tier, billing }: { tier: Tier; billing: Billing }) => {
                 </span>
               </div>
               <div className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.32px] text-[#6f6f6f]">
-                {tier.priceUnit}
+                {unitLabel}
               </div>
-              {isAnnualSaving && (
-                <div className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.32px] text-[#24a148]">
-                  Saves NPR{' '}
-                  {formatNpr(
-                    ((tier.priceMonthly as number) - (tier.priceAnnual as number)) * 12
-                  )}{' '}
-                  / year
+              {/* Annual breakdown: surface the actual yearly invoice and the
+                  saving against month-by-month billing. */}
+              {isAnnualBundle && annualTotal !== null && monthlyTotalPerYear !== null && (
+                <div className="mt-3 space-y-1">
+                  <div className="font-mono text-[11px] text-[#161616]">
+                    <span className="text-[#525252]">Charged once /year:</span>{' '}
+                    <span className="font-semibold">NPR {formatNpr(annualTotal)}</span>
+                  </div>
+                  <div className="font-mono text-[11px] text-[#6f6f6f]">
+                    <span className="line-through">NPR {formatNpr(monthlyTotalPerYear)}</span>{' '}
+                    at month-by-month
+                  </div>
+                  {yearlySavings > 0 && (
+                    <div className="font-mono text-[10px] uppercase tracking-[0.32px] text-[#24a148]">
+                      Saves NPR {formatNpr(yearlySavings)} / year
+                    </div>
+                  )}
                 </div>
               )}
             </>

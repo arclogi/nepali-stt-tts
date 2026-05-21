@@ -31,12 +31,13 @@ const tocSections = [
   { id: 'overview', label: '01', title: 'Overview' },
   { id: 'base-url', label: '02', title: 'Base URL' },
   { id: 'authentication', label: '03', title: 'Auth' },
-  { id: 'endpoints', label: '04', title: 'Endpoints' },
-  { id: 'examples', label: '05', title: 'Examples' },
-  { id: 'errors', label: '06', title: 'Errors' },
-  { id: 'limits', label: '07', title: 'Limits' },
-  { id: 'workflow', label: '08', title: 'Workflow' },
-  { id: 'support', label: '09', title: 'Support' },
+  { id: 'tokens', label: '04', title: 'API Tokens' },
+  { id: 'endpoints', label: '05', title: 'Endpoints' },
+  { id: 'examples', label: '06', title: 'Examples' },
+  { id: 'errors', label: '07', title: 'Errors' },
+  { id: 'limits', label: '08', title: 'Limits' },
+  { id: 'workflow', label: '09', title: 'Workflow' },
+  { id: 'support', label: '10', title: 'Support' },
 ];
 
 const errorCodes = [
@@ -220,8 +221,143 @@ const ApiDocs = () => {
               </div>
             </ScrollReveal>
 
+            <ScrollReveal delay={0.12}>
+              <SectionHead id="tokens" label="04" icon={Key} title="API Tokens (premium)" />
+              <div className="space-y-6">
+                <div className="border border-[#e0e0e0] bg-white p-6 md:p-8">
+                  <p className="text-sm leading-7 text-[#525252]">
+                    Long-lived API tokens give server-side integrations a stable credential — no
+                    JWT refresh dance. Each token is bound to a service (ASR / TTS / both), carries
+                    a fixed call quota, and expires on a date you choose. <strong>Minting tokens
+                    requires a paid tier</strong> (Builder, Scale, or Enterprise); free accounts
+                    use the workspace + the guest quota.
+                  </p>
+                  <div className="mt-5 grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-3">
+                    <div className="bg-white p-4">
+                      <div className="carbon-label mb-2">Format</div>
+                      <code className="block break-all font-mono text-xs text-[#161616]">
+                        gunj_&lt;service&gt;_&lt;40-hex-chars&gt;
+                      </code>
+                      <p className="mt-2 text-xs leading-5 text-[#525252]">
+                        Service: <code className="font-mono text-arclogi-primary">asr</code>,{' '}
+                        <code className="font-mono text-arclogi-primary">tts</code>, or{' '}
+                        <code className="font-mono text-arclogi-primary">both</code>.
+                      </p>
+                    </div>
+                    <div className="bg-white p-4">
+                      <div className="carbon-label mb-2">Usage</div>
+                      <code className="block break-all font-mono text-xs text-[#161616]">
+                        Authorization: Bearer gunj_…
+                      </code>
+                      <p className="mt-2 text-xs leading-5 text-[#525252]">
+                        Send the token in the same Bearer header the JWT uses. Every call debits
+                        one unit from the token's quota.
+                      </p>
+                    </div>
+                    <div className="bg-white p-4">
+                      <div className="carbon-label mb-2">Lifecycle</div>
+                      <p className="text-xs leading-5 text-[#525252]">
+                        Plaintext is shown once at mint or rotate; we only store SHA-256 + a display
+                        prefix. Revoke from the dashboard and the key stops working within seconds.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <Endpoint
+                  method="GET"
+                  path="/tokens/billing"
+                  description="Inspect the caller's billing tier and whether they may mint tokens. Used by the workspace to switch between the upgrade prompt and the generation modal."
+                >
+                  <h4 className="mt-2 font-semibold text-[#161616]">Success (200 OK)</h4>
+                  <CodeBlock
+                    language="JSON"
+                    code={`{\n  "tier": "builder",\n  "role": "staff",\n  "can_mint_tokens": true,\n  "paid_tiers": ["builder","enterprise","scale"]\n}`}
+                  />
+                </Endpoint>
+
+                <Endpoint
+                  method="POST"
+                  path="/tokens"
+                  description="Mint a new API token. Requires a paid tier or super_admin. Plaintext is returned ONCE in the response — save it immediately."
+                >
+                  <h4 className="mt-2 font-semibold text-[#161616]">Request body</h4>
+                  <CodeBlock
+                    language="JSON"
+                    code={`{\n  "name": "mobile-backend-prod",\n  "service": "both",\n  "quota_total": 10000,\n  "expires_in_days": 90\n}`}
+                  />
+                  <div className="mt-4 grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2">
+                    <div className="bg-white p-4">
+                      <h4 className="font-semibold text-[#161616]">Success (201)</h4>
+                      <CodeBlock
+                        language="JSON"
+                        code={`{\n  "id": 42,\n  "name": "mobile-backend-prod",\n  "service": "both",\n  "token_prefix": "gunj_both_ab12cd...",\n  "token": "gunj_both_ab12cd34...",\n  "quota_total": 10000,\n  "quota_used": 0,\n  "quota_remaining": 10000,\n  "expires_at": "2026-08-19T00:00:00",\n  "revoked": false\n}`}
+                      />
+                    </div>
+                    <div className="bg-white p-4">
+                      <h4 className="font-semibold text-[#161616]">Free tier (402)</h4>
+                      <CodeBlock
+                        language="JSON"
+                        code={`{\n  "detail": {\n    "code": "tier_required",\n    "message": "API token minting requires a paid plan.",\n    "upgrade_to": "/pricing"\n  }\n}`}
+                      />
+                    </div>
+                  </div>
+                </Endpoint>
+
+                <Endpoint
+                  method="GET"
+                  path="/tokens"
+                  description="List every (non-deleted) token the caller owns, newest first. Returns the display prefix only — plaintext is never echoed back."
+                >
+                  <CodeBlock
+                    language="JSON"
+                    code={`[\n  {\n    "id": 42,\n    "name": "mobile-backend-prod",\n    "service": "both",\n    "token_prefix": "gunj_both_ab12cd...",\n    "quota_total": 10000,\n    "quota_used": 137,\n    "quota_remaining": 9863,\n    "created_at": "2026-05-21T14:22:00",\n    "expires_at": "2026-08-19T14:22:00",\n    "last_used_at": "2026-05-21T15:01:33",\n    "revoked": false,\n    "expired": false\n  }\n]`}
+                  />
+                </Endpoint>
+
+                <Endpoint
+                  method="POST"
+                  path="/tokens/{id}/regenerate"
+                  description="Rotate the secret on an existing token. Preserves the row's name, service, quota total, and expiry; resets quota_used to 0. The old secret stops working immediately."
+                >
+                  <p className="mt-2 text-xs leading-5 text-[#525252]">
+                    Refuses to regenerate revoked tokens — that preserves the audit trail when a
+                    key is killed because it leaked. Create a new one instead.
+                  </p>
+                </Endpoint>
+
+                <Endpoint
+                  method="DELETE"
+                  path="/tokens/{id}"
+                  description="Soft-revoke a token. The row stays for audit; subsequent calls bearing the key get 401."
+                >
+                  <CodeBlock language="HTTP" code={`HTTP/1.1 204 No Content`} />
+                </Endpoint>
+
+                <div className="border border-[#e0e0e0] bg-[#f4f4f4] p-5 md:p-6">
+                  <div className="carbon-label mb-3">Service binding · quota debit · scope</div>
+                  <ul className="space-y-2 text-sm leading-7 text-[#525252]">
+                    <li>
+                      An <code className="font-mono text-arclogi-primary">asr</code> token cannot
+                      call <code className="font-mono text-arclogi-primary">/tts/synthesize</code> (and
+                      vice-versa). Use <strong>both</strong> if you want one key for everything.
+                    </li>
+                    <li>
+                      Every authenticated inference call atomically debits one unit from the
+                      token's quota. When <code className="font-mono text-arclogi-primary">quota_remaining</code> hits 0 the next call returns{' '}
+                      <code className="font-mono text-arclogi-primary">429 quota_exhausted</code>.
+                    </li>
+                    <li>
+                      API tokens cannot reach admin / training / mlops endpoints — those require a
+                      session JWT. A leaked key minted for ASR cannot escalate to "promote a model".
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </ScrollReveal>
+
             <ScrollReveal delay={0.15}>
-              <SectionHead id="endpoints" label="04" icon={Settings2} title="Core Endpoints" />
+              <SectionHead id="endpoints" label="05" icon={Settings2} title="Core Endpoints" />
               <div className="space-y-6">
                 <Endpoint
                   method="POST"
@@ -283,7 +419,7 @@ const ApiDocs = () => {
             </ScrollReveal>
 
             <ScrollReveal delay={0.2}>
-              <SectionHead id="examples" label="05" icon={Code2} title="Code Examples" />
+              <SectionHead id="examples" label="06" icon={Code2} title="Code Examples" />
               <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2">
                 <div className="bg-white p-6 md:p-8">
                   <h4 className="font-semibold text-[#161616]">Python (Requests) — Synthesize TTS</h4>
@@ -310,7 +446,7 @@ const ApiDocs = () => {
             </ScrollReveal>
 
             <ScrollReveal delay={0.25}>
-              <SectionHead id="errors" label="06" icon={AlertCircle} title="Error Handling" />
+              <SectionHead id="errors" label="07" icon={AlertCircle} title="Error Handling" />
               <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] sm:grid-cols-2 xl:grid-cols-4">
                 {errorCodes.map((err) => (
                   <div key={err.code} className="bg-white p-5">
@@ -325,7 +461,7 @@ const ApiDocs = () => {
             </ScrollReveal>
 
             <ScrollReveal delay={0.3}>
-              <SectionHead id="limits" label="07" icon={ShieldCheck} title="Limits & Constraints" />
+              <SectionHead id="limits" label="08" icon={ShieldCheck} title="Limits & Constraints" />
               <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2 lg:grid-cols-3">
                 {limits.map(([label, value]) => (
                   <div key={label} className="bg-white p-5">
@@ -337,7 +473,7 @@ const ApiDocs = () => {
             </ScrollReveal>
 
             <ScrollReveal delay={0.35}>
-              <SectionHead id="workflow" label="08" icon={ActivitySquare} title="Asynchronous Workflow" />
+              <SectionHead id="workflow" label="09" icon={ActivitySquare} title="Asynchronous Workflow" />
               <div className="border border-[#e0e0e0] bg-white p-6 md:p-8">
                 <p className="mb-6 text-sm leading-7 text-[#525252]">
                   Inference is queued. Endpoints return a <code className="font-mono text-arclogi-primary">job_id</code> immediately, and clients poll the status endpoint until the job reports <code className="font-mono text-arclogi-primary">complete</code>.
@@ -358,7 +494,7 @@ const ApiDocs = () => {
             </ScrollReveal>
 
             <ScrollReveal delay={0.4}>
-              <SectionHead id="support" label="09" icon={HelpCircle} title="Support & Versioning" />
+              <SectionHead id="support" label="10" icon={HelpCircle} title="Support & Versioning" />
               <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2">
                 <div className="bg-white p-6 md:p-8">
                   <div className="carbon-label mb-3">Versioning Policy</div>

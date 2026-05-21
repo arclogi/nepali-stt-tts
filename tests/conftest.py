@@ -24,6 +24,7 @@ MIGRATION_SCRIPTS = (
     "scripts/migrate_user_history.py",
     "scripts/migrate_tts_multispeaker.py",
     "scripts/migrate_api_tokens.py",
+    "scripts/migrate_user_tier.py",
 )
 
 

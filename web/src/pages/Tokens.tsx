@@ -4,15 +4,18 @@ import axios, { AxiosError } from 'axios';
 import {
   AlertTriangle,
   ArrowRight,
+  BadgeCheck,
   Check,
   Copy,
   Eye,
   EyeOff,
   Key,
   Loader2,
+  Lock,
   Mic,
   Plus,
   RefreshCw,
+  Rocket,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -46,6 +49,20 @@ type TokenRow = {
 };
 
 type TokenCreated = TokenRow & { token: string };
+
+type BillingInfo = {
+  tier: 'free' | 'builder' | 'scale' | 'enterprise' | string;
+  role: string;
+  can_mint_tokens: boolean;
+  paid_tiers: string[];
+};
+
+const TIER_LABEL: Record<string, { name: string; tone: string }> = {
+  free: { name: 'Free · Demo', tone: 'border-[#8d8d8d] text-[#525252]' },
+  builder: { name: 'Builder', tone: 'border-arclogi-primary text-arclogi-primary' },
+  scale: { name: 'Scale', tone: 'border-[#0caadc] text-[#0043ce]' },
+  enterprise: { name: 'Enterprise', tone: 'border-[#24a148] text-[#24a148]' },
+};
 
 const PLANS: { id: string; label: string; quota: number; description: string }[] = [
   { id: 'starter', label: 'Starter', quota: 1_000, description: 'Quick trial · 1,000 calls' },
@@ -90,6 +107,7 @@ const daysBetween = (a: Date, b: Date) =>
 
 const Tokens = () => {
   const [tokens, setTokens] = useState<TokenRow[]>([]);
+  const [billing, setBilling] = useState<BillingInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
@@ -105,15 +123,17 @@ const Tokens = () => {
     setLoading(true);
     setError(null);
     try {
-      const { data } = await axios.get<TokenRow[]>(`${API_BASE_URL}/tokens`, {
-        headers: authHeaders,
-      });
-      setTokens(data);
+      const [tokensRes, billingRes] = await Promise.all([
+        axios.get<TokenRow[]>(`${API_BASE_URL}/tokens`, { headers: authHeaders }),
+        axios.get<BillingInfo>(`${API_BASE_URL}/tokens/billing`, { headers: authHeaders }),
+      ]);
+      setTokens(tokensRes.data);
+      setBilling(billingRes.data);
     } catch (err) {
       const message =
         (err as AxiosError<{ detail?: string }>)?.response?.data?.detail ||
         'Could not load API tokens. Make sure you are signed in.';
-      setError(message);
+      setError(typeof message === 'string' ? message : 'Could not load API tokens.');
     } finally {
       setLoading(false);
     }
@@ -122,6 +142,9 @@ const Tokens = () => {
   useEffect(() => {
     load();
   }, [load]);
+
+  const canMint = billing?.can_mint_tokens ?? false;
+  const tierMeta = TIER_LABEL[billing?.tier ?? 'free'] ?? TIER_LABEL.free;
 
   const handleCreate = async (payload: {
     name: string;
@@ -207,7 +230,17 @@ const Tokens = () => {
           <div className="carbon-container">
             <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
               <ScrollReveal y={12} className="lg:col-span-8">
-                <div className="carbon-label mb-6 text-arclogi-primary">API Tokens · Workspace</div>
+                <div className="mb-6 flex flex-wrap items-center gap-2">
+                  <span className="carbon-label text-arclogi-primary">API Tokens · Workspace</span>
+                  {billing && (
+                    <span
+                      className={`inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.32px] ${tierMeta.tone}`}
+                    >
+                      <BadgeCheck className="h-3 w-3" />
+                      {tierMeta.name}
+                    </span>
+                  )}
+                </div>
                 <h1 className="carbon-display text-4xl md:text-5xl">
                   Mint server-side API keys for ASR and TTS.
                 </h1>
@@ -220,13 +253,20 @@ const Tokens = () => {
                   header and you're live — no JWT refresh dance required.
                 </p>
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                  <button onClick={() => setShowCreate(true)} className="carbon-button">
-                    <Plus className="h-4 w-4" />
-                    Create new token
-                  </button>
-                  <Link to="/pricing" className="carbon-button-ghost">
-                    <Wallet className="h-4 w-4" />
-                    See pricing
+                  {canMint ? (
+                    <button onClick={() => setShowCreate(true)} className="carbon-button">
+                      <Plus className="h-4 w-4" />
+                      Create new token
+                    </button>
+                  ) : (
+                    <Link to="/pricing" className="carbon-button">
+                      <Rocket className="h-4 w-4" />
+                      Upgrade to mint tokens
+                    </Link>
+                  )}
+                  <Link to="/api-docs#tokens" className="carbon-button-ghost">
+                    <Key className="h-4 w-4" />
+                    How tokens work
                   </Link>
                 </div>
               </ScrollReveal>
@@ -254,6 +294,44 @@ const Tokens = () => {
           </div>
         </section>
 
+        {/* Free-tier upsell banner. Lives between the hero and the table so
+            it's the first thing free users see, but never blocks the page. */}
+        {billing && !canMint && (
+          <section className="border-b border-[#e0e0e0] bg-[#edf5ff] py-8 md:py-10">
+            <div className="carbon-container">
+              <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
+                <div className="lg:col-span-8">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-10 w-10 items-center justify-center bg-arclogi-primary text-white">
+                      <Lock className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="carbon-label text-arclogi-primary">Premium feature</div>
+                      <h2 className="carbon-heading text-2xl">
+                        Server-side API tokens are part of Builder, Scale, and Enterprise.
+                      </h2>
+                    </div>
+                  </div>
+                  <p className="carbon-body mt-3">
+                    Free accounts get full workspace access for ASR and TTS — same voices, same models,
+                    same quality. To wire Gunj into a server-side backend with a long-lived key, upgrade
+                    to a paid tier. Starting at <strong>NPR 3,900 / month</strong> (annual) or pay-as-you-go.
+                  </p>
+                </div>
+                <div className="lg:col-span-4 flex flex-col gap-2.5">
+                  <Link to="/pricing" className="carbon-button justify-center">
+                    <Wallet className="h-4 w-4" />
+                    See pricing &amp; upgrade
+                  </Link>
+                  <Link to="/api-docs#tokens" className="carbon-button-ghost justify-center">
+                    Read token docs first
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* Reveal modal — one-time plaintext */}
         {revealed && (
           <RevealModal
@@ -262,8 +340,8 @@ const Tokens = () => {
           />
         )}
 
-        {/* Create modal */}
-        {showCreate && (
+        {/* Create modal — only opens when canMint is true */}
+        {showCreate && canMint && (
           <CreateModal
             onClose={() => setShowCreate(false)}
             onSubmit={handleCreate}
@@ -304,7 +382,7 @@ const Tokens = () => {
                 Loading tokens...
               </div>
             ) : tokens.length === 0 ? (
-              <EmptyState onCreate={() => setShowCreate(true)} />
+              <EmptyState canMint={canMint} onCreate={() => setShowCreate(true)} />
             ) : (
               <div className="border border-[#e0e0e0] bg-white">
                 {/* Header row */}
@@ -401,19 +479,26 @@ const StatTile = ({
   </div>
 );
 
-const EmptyState = ({ onCreate }: { onCreate: () => void }) => (
+const EmptyState = ({ canMint, onCreate }: { canMint: boolean; onCreate: () => void }) => (
   <div className="border border-dashed border-[#c6c6c6] bg-white p-10 text-center">
     <Key className="mx-auto h-8 w-8 text-arclogi-primary" />
     <h3 className="mt-4 font-semibold text-[#161616]">No API tokens yet</h3>
     <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#525252]">
-      Create one to call <code className="font-mono text-arclogi-primary">/asr/transcribe</code>{' '}
-      or <code className="font-mono text-arclogi-primary">/tts/synthesize</code> from your
-      backend without juggling a JWT.
+      {canMint
+        ? <>Create one to call <code className="font-mono text-arclogi-primary">/asr/transcribe</code> or <code className="font-mono text-arclogi-primary">/tts/synthesize</code> from your backend without juggling a JWT.</>
+        : <>Upgrade to <strong>Builder</strong>, <strong>Scale</strong>, or <strong>Enterprise</strong> to mint API tokens for server-side integrations.</>}
     </p>
-    <button onClick={onCreate} className="carbon-button mx-auto mt-6 w-fit">
-      <Plus className="h-4 w-4" />
-      Create your first token
-    </button>
+    {canMint ? (
+      <button onClick={onCreate} className="carbon-button mx-auto mt-6 w-fit">
+        <Plus className="h-4 w-4" />
+        Create your first token
+      </button>
+    ) : (
+      <Link to="/pricing" className="carbon-button mx-auto mt-6 w-fit">
+        <Rocket className="h-4 w-4" />
+        See pricing
+      </Link>
+    )}
   </div>
 );
 

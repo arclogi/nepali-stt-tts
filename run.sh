@@ -106,6 +106,7 @@ $PYTHON_CMD scripts/migrate_mlops_v2.py     || die "migrate_mlops_v2.py failed"
 $PYTHON_CMD scripts/migrate_user_history.py || die "migrate_user_history.py failed"
 $PYTHON_CMD scripts/migrate_tts_multispeaker.py || die "migrate_tts_multispeaker.py failed"
 $PYTHON_CMD scripts/migrate_api_tokens.py   || die "migrate_api_tokens.py failed"
+$PYTHON_CMD scripts/migrate_user_tier.py    || die "migrate_user_tier.py failed"
 
 info "Seeding model registry..."
 if ! $PYTHON_CMD scripts/seed_models.py; then

@@ -29,6 +29,28 @@ router = APIRouter()
 
 Service = Literal["asr", "tts", "both"]
 
+# Paid tiers that can mint API tokens. `free` users see an upsell prompt on
+# the /tokens page instead of the generate modal. super_admin always passes
+# regardless of tier so the operator can issue keys for support cases.
+_PAID_TIERS = {"builder", "scale", "enterprise"}
+
+
+def _ensure_can_mint_tokens(user: dict) -> None:
+    role = (user.get("role") or "").lower()
+    if role == "super_admin":
+        return
+    tier = (user.get("tier") or "free").lower()
+    if tier in _PAID_TIERS:
+        return
+    raise HTTPException(
+        status_code=402,
+        detail={
+            "code": "tier_required",
+            "message": "API token minting requires a paid plan.",
+            "upgrade_to": "/pricing",
+        },
+    )
+
 # Anything above this and we'd want a real billing pipeline. For now the
 # UI offers three plan presets up to 100k; the backend lets a super_admin
 # request anything up to this hard ceiling.
@@ -139,6 +161,7 @@ async def create_token(
     data: CreateTokenRequest, user: dict = Depends(get_current_user)
 ) -> TokenCreatedResponse:
     """Mint a new API token. Plaintext is returned once; never again."""
+    _ensure_can_mint_tokens(user)
     plaintext = _mint_plaintext(data.service)
     token_hash = _hash_token(plaintext)
     prefix = _display_prefix(plaintext)
@@ -177,6 +200,7 @@ async def create_token(
 async def regenerate_token(
     token_id: int, user: dict = Depends(get_current_user)
 ) -> TokenCreatedResponse:
+    _ensure_can_mint_tokens(user)
     """Rotate the secret on an existing token.
 
     Audit H17: previously also flipped `revoked` back to 0. Now a revoked
@@ -238,4 +262,33 @@ async def revoke_token(token_id: int, user: dict = Depends(get_current_user)) ->
         conn.commit()
 
 
-__all__ = ["router", "MAX_QUOTA_TOTAL", "MIN_QUOTA_TOTAL", "MAX_EXPIRY_DAYS", "MIN_EXPIRY_DAYS"]
+class BillingInfo(BaseModel):
+    """What the Tokens UI needs to decide between the upsell card and the
+    real generate-token form."""
+    tier: str
+    role: str
+    can_mint_tokens: bool
+    paid_tiers: list[str]
+
+
+@router.get("/billing", response_model=BillingInfo)
+async def get_billing_info(user: dict = Depends(get_current_user)) -> BillingInfo:
+    role = (user.get("role") or "").lower()
+    tier = (user.get("tier") or "free").lower()
+    can_mint = role == "super_admin" or tier in _PAID_TIERS
+    return BillingInfo(
+        tier=tier,
+        role=role,
+        can_mint_tokens=can_mint,
+        paid_tiers=sorted(_PAID_TIERS),
+    )
+
+
+__all__ = [
+    "router",
+    "MAX_QUOTA_TOTAL",
+    "MIN_QUOTA_TOTAL",
+    "MAX_EXPIRY_DAYS",
+    "MIN_EXPIRY_DAYS",
+    "_PAID_TIERS",
+]

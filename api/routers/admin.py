@@ -366,6 +366,11 @@ class RoleChange(BaseModel):
     to a JSON body so accidental browser navigation cannot trigger it."""
     role: str
 
+
+class TierChange(BaseModel):
+    """Body model for /users/{id}/tier — same hardening as RoleChange."""
+    tier: str
+
 class BlockIPRequest(BaseModel):
     ip: str
     reason: Optional[str] = "Manual restriction"
@@ -532,6 +537,33 @@ async def change_user_role(user_id: int, data: RoleChange, request: Request, use
 
     save_audit_log_to_db(user["email"], "CHANGE_ROLE", target["email"], role, get_real_ip(request))
     return {"status": "success", "role": role}
+
+
+@router.post("/users/{user_id}/tier", dependencies=[Depends(check_role(["super_admin"]))])
+async def change_user_tier(user_id: int, data: TierChange, request: Request, user: dict = Depends(get_current_user)):
+    """Promote/demote a user between billing tiers.
+
+    Free users can't mint API tokens; Builder/Scale/Enterprise can. This
+    endpoint exists so the admin team can flip a customer's tier without
+    DB surgery once a payment lands. Audit-logged like any other privileged
+    mutation.
+    """
+    valid_tiers = {"free", "builder", "scale", "enterprise"}
+    if data.tier not in valid_tiers:
+        raise HTTPException(status_code=400, detail=f"Tier must be one of {sorted(valid_tiers)}.")
+
+    with get_db_connection() as conn:
+        target = conn.execute("SELECT email, tier FROM users WHERE id = ?", (user_id,)).fetchone()
+        if not target:
+            raise HTTPException(status_code=404, detail="Identity not found")
+        old_tier = target["tier"]
+        if old_tier == data.tier:
+            return {"status": "noop", "tier": data.tier}
+        conn.execute("UPDATE users SET tier = ? WHERE id = ?", (data.tier, user_id))
+        conn.commit()
+
+    save_audit_log_to_db(user["email"], "CHANGE_TIER", f"{target['email']}:{old_tier}", data.tier, get_real_ip(request))
+    return {"status": "success", "tier": data.tier}
 
 @router.post("/users", dependencies=[Depends(check_role(["super_admin"]))])
 async def create_user(data: UserCreate, request: Request, user: dict = Depends(get_current_user)):

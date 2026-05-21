@@ -251,13 +251,18 @@ async def google_callback(
 
 @router.get("/me")
 async def get_current_user_info(current_user=Depends(get_current_user)):
-    """Return current user info including role/position."""
+    """Return current user info including role + billing tier.
+
+    The frontend uses `tier` to decide between the upsell prompt and the
+    token-generation UI on /tokens.
+    """
     current_user = dict(current_user)
     return {
         "id": current_user["id"],
         "email": current_user["email"],
         "role": current_user["role"],
         "position": current_user["role"],
+        "tier": (current_user.get("tier") or "free").lower(),
         "auth_provider": current_user.get("auth_provider", "local"),
         "full_name": current_user.get("full_name", current_user["email"]),
         "profile_picture": current_user.get("profile_picture", ""),
