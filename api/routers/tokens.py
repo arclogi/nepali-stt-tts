@@ -86,11 +86,15 @@ def _hash_token(token: str) -> str:
 
 
 def _display_prefix(token: str) -> str:
-    """Show first 14 chars and last 4 — enough to identify in a table.
+    """Show the service tag and the first 6 random chars only.
 
-    Example: `gunj_asr_a1b2c3...d4f5`.
+    Previously also leaked the last 4 chars of the secret — see audit H16.
+    With 40 hex random chars total, exposing 4 of them shaved 16 bits off
+    the secret. Now the prefix encodes only the *identity* of the token
+    (service + first 6 random chars) and nothing that helps brute-force.
+    Example: `gunj_asr_a1b2c3...`.
     """
-    return f"{token[:14]}...{token[-4:]}"
+    return f"{token[:14]}..."
 
 
 def _row_to_summary(row) -> TokenSummary:
@@ -173,8 +177,12 @@ async def create_token(
 async def regenerate_token(
     token_id: int, user: dict = Depends(get_current_user)
 ) -> TokenCreatedResponse:
-    """Rotate the secret on an existing token without changing its quota,
-    name, service, or expiry. Resets quota_used to 0 for a clean rotation."""
+    """Rotate the secret on an existing token.
+
+    Audit H17: previously also flipped `revoked` back to 0. Now a revoked
+    row is terminal — the user must explicitly create a new token. This
+    preserves the audit trail when a token is revoked because it leaked.
+    """
     with get_db_connection() as conn:
         row = conn.execute(
             "SELECT * FROM api_tokens WHERE id = ? AND user_email = ?",
@@ -183,6 +191,12 @@ async def regenerate_token(
         if not row:
             raise HTTPException(status_code=404, detail="Token not found.")
         existing = dict(row)
+
+        if existing.get("revoked"):
+            raise HTTPException(
+                status_code=409,
+                detail="This token has been revoked; create a new token instead of rotating.",
+            )
 
         plaintext = _mint_plaintext(existing["service"])  # type: ignore[arg-type]
         new_hash = _hash_token(plaintext)
@@ -194,7 +208,6 @@ async def regenerate_token(
                SET token_hash = ?,
                    token_prefix = ?,
                    quota_used = 0,
-                   revoked = 0,
                    last_used_at = NULL
              WHERE id = ?
             """,

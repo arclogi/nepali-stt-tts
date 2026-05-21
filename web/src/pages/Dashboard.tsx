@@ -1,8 +1,8 @@
 
-import React, { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import axios from 'axios';
-import { Upload, Play, Pause, Loader2, Sparkles, Zap, Cpu, AlertCircle, Download, Waves, Copy, Check, Mic, Square, ShieldAlert, Volume2, ArrowRight, X, Shuffle } from 'lucide-react';
+import { Upload, Play, Pause, Loader2, Sparkles, Zap, Cpu, AlertCircle, Download, Waves, Copy, Check, Mic, Square, ShieldAlert, Volume2, ArrowRight, X, Shuffle, Eye, EyeOff, Key, Trash2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
 import { NeuralGrid, FloatingOrbs, NoiseTexture, MagneticButton, PageTransition, ScrollReveal } from '../components/VisualElements';
@@ -22,6 +22,140 @@ interface QueueItem {
   name: string;
   addedAt: number;
 }
+
+// ── API-token card (NST-107) ──────────────────────────────────────────────
+// One card per service. The user pastes a `gunj_<service>_<secret>` key
+// minted on /tokens; we stash it in localStorage (per service) and use it
+// in place of the JWT for all calls in that workspace. Quota debit happens
+// transparently server-side on each call.
+const ApiTokenCard = ({
+  service,
+  token,
+  onChange,
+}: {
+  service: 'asr' | 'tts';
+  token: string;
+  onChange: (next: string) => void;
+}) => {
+  const [draft, setDraft] = useState('');
+  const [reveal, setReveal] = useState(false);
+  const isActive = !!token;
+  const matchesService = token.startsWith(`gunj_${service}_`) || token.startsWith('gunj_both_');
+  const prefix = token ? `${token.slice(0, 14)}...` : '';
+  const apply = () => {
+    const trimmed = draft.trim();
+    if (!trimmed) return;
+    if (!trimmed.startsWith('gunj_')) return;
+    onChange(trimmed);
+    setDraft('');
+  };
+
+  return (
+    <div className="carbon-card mb-3 p-4 md:p-5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className={clsx(
+            'flex h-9 w-9 items-center justify-center transition-colors',
+            isActive ? 'bg-arclogi-primary text-white' : 'bg-[#f4f4f4] text-arclogi-primary',
+          )}>
+            <Key className="h-4 w-4" />
+          </div>
+          <div>
+            <div className="carbon-label text-arclogi-primary mb-0.5">
+              API Token · {service.toUpperCase()}
+            </div>
+            <div className="text-xs text-[#525252]">
+              Paste a <code className="font-mono text-arclogi-primary">gunj_{service}_*</code> key from{' '}
+              <Link to="/tokens" className="text-arclogi-primary underline-offset-4 hover:underline">
+                /tokens
+              </Link>{' '}
+              to bill this workspace against that key instead of your session.
+            </div>
+          </div>
+        </div>
+        {isActive && (
+          <span
+            className={clsx(
+              'inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.32px]',
+              matchesService
+                ? 'border-[#24a148] text-[#24a148]'
+                : 'border-[#da1e28] text-[#da1e28]',
+            )}
+          >
+            <span className={clsx('h-1.5 w-1.5', matchesService ? 'bg-[#24a148]' : 'bg-[#da1e28]')} />
+            {matchesService ? 'Active' : 'Wrong service scope'}
+          </span>
+        )}
+      </div>
+
+      {isActive ? (
+        <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-3">
+          <div className="md:col-span-8 border border-[#e0e0e0] bg-[#f4f4f4] px-3 py-2">
+            <div className="font-mono text-[10px] uppercase tracking-[0.32px] text-[#6f6f6f]">
+              In use
+            </div>
+            <div className="mt-0.5 flex items-center gap-2">
+              <code className="break-all font-mono text-sm text-[#161616]">
+                {reveal ? token : prefix}
+              </code>
+              <button
+                type="button"
+                onClick={() => setReveal((r) => !r)}
+                aria-label={reveal ? 'Hide token' : 'Show token'}
+                className="ml-auto flex h-7 w-7 items-center justify-center border border-[#c6c6c6] bg-white text-[#525252] hover:bg-arclogi-primary hover:text-white"
+              >
+                {reveal ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              </button>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            className="md:col-span-4 inline-flex items-center justify-center gap-2 border border-[#da1e28] bg-white px-3 py-2 text-xs font-semibold uppercase tracking-[0.32px] text-[#da1e28] transition-colors hover:bg-[#da1e28] hover:text-white"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Remove token
+          </button>
+          {!matchesService && (
+            <div className="md:col-span-12 mt-1 flex items-start gap-2 border border-[#da1e28] bg-[#fff1f1] p-3 text-xs text-[#161616]">
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-[#da1e28]" />
+              <span>
+                This token is not scoped to <strong>{service.toUpperCase()}</strong>. The
+                backend will reject {service.toUpperCase()} calls. Mint a new one with{' '}
+                <code className="font-mono text-arclogi-primary">service={service}</code> or{' '}
+                <code className="font-mono text-arclogi-primary">both</code>.
+              </span>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-12 items-stretch gap-2">
+          <input
+            type="text"
+            inputMode="text"
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="off"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') apply(); }}
+            placeholder={`gunj_${service}_…`}
+            className="md:col-span-9 carbon-input"
+          />
+          <button
+            type="button"
+            onClick={apply}
+            disabled={!draft.trim().startsWith('gunj_')}
+            className="md:col-span-3 carbon-button justify-center disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Key className="h-4 w-4" />
+            Use token
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const MaintenanceView = ({ type }: { type: 'ASR' | 'TTS' }) => (
   <motion.div
@@ -106,6 +240,35 @@ const TTS_VOICES = [
 const Dashboard = () => {
   const location = useLocation();
   const [activeTab, setActiveTab] = useState<'asr' | 'tts'>('asr');
+
+  // ── Per-service API tokens (NST-107 follow-up) ─────────────────────────
+  // The Tokens page mints `gunj_*` keys; users can paste them here to call
+  // /asr or /tts as a server-side integration would, debiting that token's
+  // quota instead of the JWT session. Persisted to localStorage per service
+  // so a refresh keeps them. Validation is light client-side — the backend
+  // returns 401 for malformed/expired/revoked keys.
+  const [asrApiToken, setAsrApiToken] = useState<string>(() => localStorage.getItem('arclogi_api_token_asr') || '');
+  const [ttsApiToken, setTtsApiToken] = useState<string>(() => localStorage.getItem('arclogi_api_token_tts') || '');
+
+  useEffect(() => {
+    if (asrApiToken) localStorage.setItem('arclogi_api_token_asr', asrApiToken);
+    else localStorage.removeItem('arclogi_api_token_asr');
+  }, [asrApiToken]);
+  useEffect(() => {
+    if (ttsApiToken) localStorage.setItem('arclogi_api_token_tts', ttsApiToken);
+    else localStorage.removeItem('arclogi_api_token_tts');
+  }, [ttsApiToken]);
+
+  // Helper: API token wins over the JWT session for that service. Returns
+  // a headers object suitable for axios `headers:`.
+  const buildAuthHeaders = useCallback((service: 'asr' | 'tts'): Record<string, string> | undefined => {
+    const apiToken = service === 'asr' ? asrApiToken : ttsApiToken;
+    if (apiToken && apiToken.startsWith('gunj_')) {
+      return { Authorization: `Bearer ${apiToken.trim()}` };
+    }
+    const jwt = localStorage.getItem('arclogi_token');
+    return jwt ? { Authorization: `Bearer ${jwt}` } : undefined;
+  }, [asrApiToken, ttsApiToken]);
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<DashboardResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -301,11 +464,11 @@ const Dashboard = () => {
         const formData = new FormData();
         formData.append('file', nextItem.file);
         try {
-          const token = localStorage.getItem('arclogi_token');
+          const auth = buildAuthHeaders('asr');
           const response = await axios.post(`${API_BASE_URL}/asr/transcribe`, formData, {
             headers: {
               'Content-Type': 'multipart/form-data',
-              ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+              ...(auth || {}),
             },
           });
           if (response.data.job_id) pollTaskStatus(response.data.job_id, 'asr');
@@ -446,13 +609,11 @@ const Dashboard = () => {
     const formData = new FormData();
     formData.append('file', targetFile);
     try {
-      const token = localStorage.getItem('arclogi_token');
+      const auth = buildAuthHeaders('asr');
       const response = await axios.post(`${API_BASE_URL}/asr/transcribe`, formData, {
-        headers: token ? {
+        headers: {
           'Content-Type': 'multipart/form-data',
-          'Authorization': `Bearer ${token}`
-        } : {
-          'Content-Type': 'multipart/form-data'
+          ...(auth || {}),
         },
       });
       if (response.data.job_id) pollTaskStatus(response.data.job_id, 'asr');
@@ -470,10 +631,10 @@ const Dashboard = () => {
 
     const poll = async () => {
         try {
-            const token = localStorage.getItem('arclogi_token');
+            const auth = buildAuthHeaders(type);
             const res = await axios.get(`${API_BASE_URL}/${endpoint}/${jobId}`, {
                 ...(type === 'tts' ? { responseType: 'blob' } : {}),
-                headers: token ? { 'Authorization': `Bearer ${token}` } : undefined
+                headers: auth,
             });
             transientFailures = 0; // reset on success
             const contentType = String(res.headers['content-type'] ?? '');
@@ -526,9 +687,9 @@ const Dashboard = () => {
     setIsLoading(true); setError(null);
     if (audioRef.current) { audioRef.current.pause(); setIsPlaying(false); }
     try {
-      const token = localStorage.getItem('arclogi_token');
+      const auth = buildAuthHeaders('tts');
       const response = await axios.post(`${API_BASE_URL}/tts/synthesize`, { text: ttsText, voice: selectedVoice, tempo: 1.0, pitch: 0.0 }, {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : undefined
+        headers: auth,
       });
       if (response.data.job_id) pollTaskStatus(response.data.job_id, 'tts');
     } catch (err) {
@@ -683,6 +844,8 @@ const Dashboard = () => {
                 <MaintenanceView key="asr-m" type="ASR" />
               ) : (
                 <motion.div key="asr" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }}>
+
+                  <ApiTokenCard service="asr" token={asrApiToken} onChange={setAsrApiToken} />
 
                   {/* Step 1+2: Upload & Transcribe — side by side */}
                   <div className="carbon-card mb-3 p-5 md:p-6">
@@ -879,6 +1042,8 @@ const Dashboard = () => {
                 <MaintenanceView key="tts-m" type="TTS" />
               ) : (
                 <motion.div key="tts" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }}>
+
+                  <ApiTokenCard service="tts" token={ttsApiToken} onChange={setTtsApiToken} />
 
                   {/* Step 1: Voice Selection */}
                   <div className="carbon-card mb-3 px-5 py-4 md:px-6">

@@ -38,6 +38,12 @@ class Settings(BaseSettings):
     # Redis Settings
     REDIS_URL: str = "redis://localhost:6379/0"
 
+    # Trusted reverse proxies — only requests arriving from one of these
+    # source IPs (or CIDR ranges) are allowed to set X-Forwarded-For; from
+    # any other client the header is ignored and we fall back to
+    # request.client.host. See audit finding C1.
+    TRUSTED_PROXY_IPS: str = "127.0.0.1,172.16.0.0/12,10.0.0.0/8"
+
     # Frontend Settings
     FRONTEND_URL: str = "http://localhost:80"
 

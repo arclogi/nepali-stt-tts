@@ -73,8 +73,18 @@ class ASRService:
             # Execute main inference
             return provider.infer(audio_bytes)
         except Exception as e:
-            logger.exception(f"ASR EXCEPTION: {str(e)}")
-            return {"transcription": f"Internal Engine Error: {str(e)}", "latency_ms": 0}
+            # Audit H23: do NOT echo the raw exception string back to the
+            # client (it lands in /asr/status JSON for unauthenticated
+            # guests). Log full detail server-side under an opaque trace id
+            # so we can correlate; return generic text to the caller.
+            import uuid as _uuid
+            trace_id = _uuid.uuid4().hex[:12]
+            logger.exception("ASR_EXCEPTION trace_id=%s", trace_id)
+            return {
+                "transcription": f"Internal engine error (trace_id={trace_id}). Contact support.",
+                "latency_ms": 0,
+                "trace_id": trace_id,
+            }
 
 # Global instance
 asr_service = ASRService()

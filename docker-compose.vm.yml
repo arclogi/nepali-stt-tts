@@ -41,13 +41,16 @@ services:
 
   backend:
     image: nepali-stt-tts-backend:latest
-    command: ["/opt/venv/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+    command: ["/opt/venv/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers", "--forwarded-allow-ips", "*"]
+    # Source mounts are :ro on purpose (audit H22). A container RCE then
+    # cannot rewrite the source on the host. Only the database mount is RW
+    # since the backend writes user/audit data.
     volumes:
-      - "./asr:/app/asr"
-      - "./tts:/app/tts"
-      - "./api:/app/api"
+      - "./asr:/app/asr:ro"
+      - "./tts:/app/tts:ro"
+      - "./api:/app/api:ro"
       - "./database:/app/database"
-      - "./datasets:/app/datasets"
+      - "./datasets:/app/datasets:ro"
     env_file:
       - .env
     environment:
@@ -66,11 +69,11 @@ services:
     image: nepali-stt-tts-backend:latest
     command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q asr_queue --loglevel=info --concurrency=2
     volumes:
-      - "./asr:/app/asr"
-      - "./tts:/app/tts"
-      - "./api:/app/api"
+      - "./asr:/app/asr:ro"
+      - "./tts:/app/tts:ro"
+      - "./api:/app/api:ro"
       - "./database:/app/database"
-      - "./datasets:/app/datasets"
+      - "./datasets:/app/datasets:ro"
     env_file:
       - .env
     environment:
@@ -88,11 +91,11 @@ services:
     image: nepali-stt-tts-backend:latest
     command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q tts_queue --loglevel=info --concurrency=2
     volumes:
-      - "./asr:/app/asr"
-      - "./tts:/app/tts"
-      - "./api:/app/api"
+      - "./asr:/app/asr:ro"
+      - "./tts:/app/tts:ro"
+      - "./api:/app/api:ro"
       - "./database:/app/database"
-      - "./datasets:/app/datasets"
+      - "./datasets:/app/datasets:ro"
     env_file:
       - .env
     environment:
@@ -112,10 +115,12 @@ services:
   training_worker:
     image: nepali-stt-tts-backend:latest
     command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q training_queue,celery --loglevel=info --concurrency=1 -B
+    # api/ source is RO (audit H22); datasets and model output dirs stay RW
+    # because training writes checkpoints + manifests + metrics back to them.
     volumes:
       - "./asr:/app/asr"
       - "./tts:/app/tts"
-      - "./api:/app/api"
+      - "./api:/app/api:ro"
       - "./database:/app/database"
       - "./datasets:/app/datasets"
     env_file:
@@ -132,8 +137,12 @@ services:
 
   mlflow:
     image: ghcr.io/mlflow/mlflow
+    # Audit H21: bind to loopback only. MLflow has no built-in auth, so
+    # publishing it to 0.0.0.0 used to expose the entire training history
+    # to any cloud-firewall mis-config. The training_worker still reaches
+    # it via the Docker internal network as mlflow:5000.
     ports:
-      - "5050:5000"
+      - "127.0.0.1:5050:5000"
     command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:///mlflow.db --default-artifact-root /app/artifacts
     volumes:
       - "./mlflow_data:/app"

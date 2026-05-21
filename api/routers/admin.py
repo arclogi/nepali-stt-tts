@@ -105,11 +105,90 @@ def save_audit_log_to_db(admin_id, action, old_val, new_val, ip):
         )
         conn.commit()
 
-def get_real_ip(request: Request):
+import ipaddress as _ipaddress
+
+
+def _trusted_proxies():
+    """Parse TRUSTED_PROXY_IPS settings into a list of network objects.
+
+    Cached on the function so we don't re-parse per request.
+    """
+    cached = getattr(_trusted_proxies, "_cache", None)
+    cached_raw = getattr(_trusted_proxies, "_raw", None)
+    raw = settings.TRUSTED_PROXY_IPS or ""
+    if cached is not None and cached_raw == raw:
+        return cached
+    nets = []
+    for token in raw.split(","):
+        token = token.strip()
+        if not token:
+            continue
+        try:
+            nets.append(_ipaddress.ip_network(token, strict=False))
+        except ValueError:
+            continue
+    _trusted_proxies._cache = nets
+    _trusted_proxies._raw = raw
+    return nets
+
+
+def _normalize_ip(raw: str) -> str:
+    """Return canonical compressed form so IPv6 comparisons are reliable.
+
+    For example, `::ffff:1.2.3.4`, `0:0:0:0:0:ffff:0102:0304`, and
+    `[::ffff:1.2.3.4]` all collapse to the same string. See audit H19.
+    """
+    if not raw:
+        return raw
+    cleaned = raw.strip().strip("[]")
+    try:
+        return _ipaddress.ip_address(cleaned).compressed
+    except ValueError:
+        return cleaned
+
+
+def _direct_peer(request: Request) -> str:
+    """The TCP-level source IP. The only thing we can trust unconditionally."""
+    try:
+        return request.client.host or ""
+    except AttributeError:
+        return ""
+
+
+def _peer_is_trusted_proxy(peer_ip: str) -> bool:
+    if not peer_ip:
+        return False
+    try:
+        addr = _ipaddress.ip_address(peer_ip)
+    except ValueError:
+        return False
+    return any(addr in n for n in _trusted_proxies())
+
+
+def get_real_ip(request: Request) -> str:
+    """Resolve the originating client IP.
+
+    Only honour X-Forwarded-For when the request came from a configured
+    trusted proxy (nginx, the Docker network bridge, your load balancer);
+    otherwise we trust only the TCP peer. Inside the XFF chain we take the
+    rightmost hop appended by our trusted proxy — the leftmost entry is
+    fully under the original client's control. See audit findings C1 + H19.
+    """
+    peer = _direct_peer(request)
     forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host
+    if forwarded and _peer_is_trusted_proxy(peer):
+        # The rightmost entry was set by our trusted proxy (it knows the IP
+        # the request came in on). Walking right-to-left, skip any entries
+        # that themselves resolve to another trusted-proxy IP, and stop at
+        # the first hop we don't control. That's the real client.
+        hops = [_normalize_ip(h) for h in forwarded.split(",") if h.strip()]
+        for hop in reversed(hops):
+            if not _peer_is_trusted_proxy(hop):
+                return hop
+        # Whole chain is trusted-internal; fall back to the leftmost entry.
+        if hops:
+            return hops[0]
+    return _normalize_ip(peer)
 
 # --- Auth Dependencies ---
 async def get_current_user(request: Request):
@@ -126,15 +205,22 @@ async def get_current_user(request: Request):
     if token.startswith("gunj_"):
         return _resolve_api_token(token)
 
-    # Check if token is blacklisted
+    # `is_token_blacklisted` now performs strict JWT verify itself and fails
+    # closed on any error (audit C8). Pre-jti tokens are rejected here too
+    # (audit H10) — they cannot be revoked server-side, so the only safe
+    # default is to refuse them and force a fresh login.
     if LaboratorySecurity.is_token_blacklisted(token):
-        raise HTTPException(status_code=401, detail="Session revoked. Please login again.")
+        raise HTTPException(status_code=401, detail="Session revoked or expired. Please login again.")
 
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         email: str = payload.get("sub")
         if email is None:
             raise HTTPException(status_code=401, detail="Invalid token")
+        if not payload.get("jti"):
+            # Defense in depth: blacklist check already rejects, but make the
+            # invariant explicit here too.
+            raise HTTPException(status_code=401, detail="Session token missing jti; please login again.")
 
         with get_db_connection() as conn:
             user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
@@ -154,11 +240,24 @@ def _resolve_api_token(token: str) -> dict:
     downstream code (ASR/TTS routers) can treat both auth paths uniformly.
     Extra `_api_token_*` fields let service-specific routes enforce the
     per-token service binding without re-parsing the token string.
+
+    Hardened per audit H2 / H16:
+      - All "rejected" reasons collapse to a single generic 401 message to
+        avoid leaking which state (invalid, revoked, expired) a hash was
+        in. Only quota_exhausted stays as 429 since it is user-actionable.
+      - Atomic CAS via UPDATE…WHERE; race-safe against concurrent calls
+        and against a concurrent revoke flipping the row mid-check.
+      - Timezone-aware UTC comparison (audit M12).
     """
     import hashlib as _hashlib
-    from datetime import datetime as _dt
+    from datetime import datetime as _dt, timezone as _tz
+
+    generic_unauth = HTTPException(status_code=401, detail="Invalid or expired API token.")
 
     token_hash = _hashlib.sha256(token.encode("utf-8")).hexdigest()
+    now_utc = _dt.now(_tz.utc)
+    now_iso = now_utc.replace(microsecond=0).isoformat()
+
     with get_db_connection() as conn:
         row = conn.execute(
             "SELECT * FROM api_tokens WHERE token_hash = ?",
@@ -166,22 +265,32 @@ def _resolve_api_token(token: str) -> dict:
         ).fetchone()
 
         if row is None:
-            raise HTTPException(status_code=401, detail="Invalid API token.")
+            raise generic_unauth
 
         t = dict(row)
         if t["revoked"]:
-            raise HTTPException(status_code=401, detail="API token revoked.")
+            raise generic_unauth
+
+        # Parse expires_at; treat malformed / null as expired rather than 500.
         try:
-            if _dt.fromisoformat(str(t["expires_at"])) < _dt.utcnow():
-                raise HTTPException(status_code=401, detail="API token expired.")
-        except ValueError:
-            # Bad row — treat as invalid rather than 500.
-            raise HTTPException(status_code=401, detail="Invalid API token.")
+            expires_raw = t.get("expires_at")
+            if expires_raw is None:
+                raise generic_unauth
+            expires = _dt.fromisoformat(str(expires_raw))
+            if expires.tzinfo is None:
+                expires = expires.replace(tzinfo=_tz.utc)
+            if expires < now_utc:
+                raise generic_unauth
+        except (ValueError, TypeError):
+            raise generic_unauth
+
         if t["quota_used"] >= t["quota_total"]:
             raise HTTPException(status_code=429, detail="API token quota exhausted.")
 
-        # Atomically debit one unit and record last-used. Only update if
-        # there's still headroom, so two simultaneous calls can't overspend.
+        # Atomic CAS — only succeeds if quota_used is still below the cap and
+        # the row is still un-revoked at update time. rowcount==0 means another
+        # call beat us to it OR the row was revoked mid-check; in both cases
+        # the safe answer is "unauthorised", not "quota_exhausted".
         cur = conn.execute(
             """
             UPDATE api_tokens
@@ -191,12 +300,11 @@ def _resolve_api_token(token: str) -> dict:
                AND quota_used < quota_total
                AND revoked = 0
             """,
-            (_dt.utcnow().isoformat(timespec="seconds"), t["id"]),
+            (now_iso, t["id"]),
         )
         conn.commit()
         if cur.rowcount != 1:
-            # Lost the race to another concurrent call.
-            raise HTTPException(status_code=429, detail="API token quota exhausted.")
+            raise generic_unauth
 
         # Also load the owning user so role checks etc. keep working.
         user_row = conn.execute(
@@ -204,7 +312,7 @@ def _resolve_api_token(token: str) -> dict:
         ).fetchone()
 
     if user_row is None or not user_row["is_active"]:
-        raise HTTPException(status_code=401, detail="Token owner inactive.")
+        raise generic_unauth
 
     user = dict(user_row)
     user["_api_token_id"] = t["id"]
@@ -214,14 +322,25 @@ def _resolve_api_token(token: str) -> dict:
 
 def check_role(required_roles: List[str]):
     async def role_checker(user: dict = Depends(get_current_user)):
+        # Audit H1: API tokens (`gunj_*`) are scoped to ASR / TTS inference.
+        # They should never be accepted on admin / training / mlops routes
+        # even if the owning user happens to be super_admin — a leaked key
+        # otherwise grants full admin powers. The asr/tts routers check
+        # the service scope themselves and *do* allow API tokens.
+        if user.get("_api_token_id") is not None:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="API tokens cannot access administrative endpoints. Use a session login.",
+            )
+
         # super_admin always has access to everything
         if user["role"] == "super_admin":
             return user
-            
+
         if user["role"] not in required_roles:
             raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN, 
-                detail="Insufficient laboratory clearance. This operation requires higher authorization."
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Insufficient laboratory clearance. This operation requires higher authorization.",
             )
         return user
     return role_checker
@@ -239,6 +358,13 @@ class UserCreate(BaseModel):
     email: str
     password: str
     role: str = "staff"
+
+
+class RoleChange(BaseModel):
+    """Audit C6: role used to arrive as a query string parameter, which made
+    /users/{id}/role trivially CSRF-able via a cross-origin POST. Now bound
+    to a JSON body so accidental browser navigation cannot trigger it."""
+    role: str
 
 class BlockIPRequest(BaseModel):
     ip: str
@@ -372,7 +498,8 @@ async def toggle_user_status(user_id: int, request: Request, user: dict = Depend
     return {"status": "success", "is_active": bool(new_state)}
 
 @router.post("/users/{user_id}/role", dependencies=[Depends(check_role(["super_admin"]))])
-async def change_user_role(user_id: int, role: str, request: Request, user: dict = Depends(get_current_user)):
+async def change_user_role(user_id: int, data: RoleChange, request: Request, user: dict = Depends(get_current_user)):
+    role = data.role
     if role not in ["super_admin", "model_trainer", "researcher", "staff", "user"]:
         raise HTTPException(status_code=400, detail="Invalid laboratory role")
 
@@ -380,6 +507,16 @@ async def change_user_role(user_id: int, role: str, request: Request, user: dict
         target = conn.execute("SELECT role, email FROM users WHERE id = ?", (user_id,)).fetchone()
         if not target:
             raise HTTPException(status_code=404, detail="Identity not found")
+
+        # Refuse to demote the seeded default admin row regardless of count.
+        # Combined with the last-super_admin guard below this prevents lockout
+        # AND prevents someone with super_admin from stripping the canonical
+        # support address (mirrors the client-side guard in Admin.tsx).
+        if target["email"] == "admin@arclogi.com" and role != "super_admin":
+            raise HTTPException(
+                status_code=400,
+                detail="The default super_admin cannot be demoted from this UI; rotate its credentials instead.",
+            )
 
         # Refuse to demote the last remaining super_admin — prevents lockout.
         if target["role"] == "super_admin" and role != "super_admin":

@@ -70,8 +70,18 @@ class TTSService:
             # Execute main inference
             return provider.infer(text, voice=voice, tempo=tempo, pitch=pitch)
         except Exception as e:
-            logger.exception(f"TTS EXCEPTION: {str(e)}")
-            return {"audio_content": None, "latency_ms": 0, "sample_rate": 0, "error": str(e)}
+            # Audit H23: keep the traceback in our logs under an opaque
+            # trace id; never echo `str(e)` back to the client.
+            import uuid as _uuid
+            trace_id = _uuid.uuid4().hex[:12]
+            logger.exception("TTS_EXCEPTION trace_id=%s", trace_id)
+            return {
+                "audio_content": None,
+                "latency_ms": 0,
+                "sample_rate": 0,
+                "error": f"Internal synthesis error (trace_id={trace_id}).",
+                "trace_id": trace_id,
+            }
 
 # Global instance
 tts_service = TTSService()

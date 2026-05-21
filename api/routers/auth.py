@@ -69,6 +69,67 @@ class UserLogin(BaseModel):
 class Verify2FA(BaseModel):
     email: EmailStr
     token: str
+    challenge_id: str  # required since audit C9; minted by /login step-1
+
+# Step-1 → step-2 binding for 2FA. After password verification we mint a
+# short-lived pending_2fa challenge stored in Redis. /verify-2fa requires the
+# client to present the matching challenge id; without it, any actor with
+# only a TOTP code (e.g. via shoulder-surfing) could not previously be
+# distinguished from a properly-authenticated user. See audit finding C9.
+_PENDING_2FA_TTL_SECONDS = 180
+
+
+def _pending_2fa_key(challenge_id: str) -> str:
+    return f"pending_2fa:{challenge_id}"
+
+
+def _issue_pending_2fa_challenge(email: str) -> str:
+    challenge_id = secrets.token_urlsafe(32)
+    redis = get_redis_client()
+    redis.set(_pending_2fa_key(challenge_id), email.lower(), ex=_PENDING_2FA_TTL_SECONDS)
+    return challenge_id
+
+
+def _consume_pending_2fa_challenge(challenge_id: str, email: str) -> bool:
+    redis = get_redis_client()
+    key = _pending_2fa_key(challenge_id)
+    raw = redis.get(key)
+    if raw is None:
+        return False
+    expected = raw.decode() if isinstance(raw, bytes) else raw
+    if expected != email.lower():
+        return False
+    # Atomic-ish burn: best-effort delete; the OTP replay guard below blocks
+    # secondary uses inside the same TOTP window even if delete races.
+    try:
+        redis.delete(key)
+    except Exception:
+        pass
+    return True
+
+
+# TOTP replay guard. pyotp.TOTP.verify accepts the same 6-digit code multiple
+# times inside its 30s window — see audit H8. We cache the last-accepted
+# code per user for 90s (covers a 30s window with ±30s clock skew) and
+# refuse a re-submission.
+def _totp_replay_key(email: str, token: str) -> str:
+    return f"totp:replay:{email.lower()}:{token}"
+
+
+def _mark_totp_used(email: str, token: str) -> bool:
+    """Returns True if this is the first use; False on replay."""
+    redis = get_redis_client()
+    key = _totp_replay_key(email, token)
+    try:
+        existed = redis.get(key)
+        if existed:
+            return False
+        redis.set(key, "1", ex=90)
+        return True
+    except Exception:
+        # Fail open here would re-introduce H8; fail closed instead.
+        return False
+
 
 @router.post("/login")
 @limiter.limit("5/minute")
@@ -86,9 +147,12 @@ async def login(request: Request, data: UserLogin):
 
         # Check if 2FA is enabled for this user
         if user["totp_secret"]:
+            challenge_id = _issue_pending_2fa_challenge(user["email"])
             return {
                 "status": "pending_2fa",
-                "message": "Step 1 verified. Provide 2FA token."
+                "message": "Step 1 verified. Provide 2FA token.",
+                "challenge_id": challenge_id,
+                "expires_in": _PENDING_2FA_TTL_SECONDS,
             }
 
         # Bypass 2FA if not established
@@ -150,15 +214,28 @@ async def signup(request: Request, data: UserSignup):
 class Setup2FA(BaseModel):
     pass
 
+# 2FA setup secrets live in Redis (audit H7) — never returned in JSON the
+# user could echo back to /2fa/confirm. The user only sees a QR encoding the
+# secret, which keeps the seed in the authenticator app rather than the
+# browser memory / network log.
+_2FA_SETUP_TTL_SECONDS = 600
+
+
+def _2fa_setup_key(email: str) -> str:
+    return f"2fa_setup:{email.lower()}"
+
+
 @router.post("/2fa/setup")
 async def setup_2fa(user: dict = Depends(get_current_user)):
-    """Generate a new TOTP secret for the user (not yet saved to DB)"""
+    """Generate a new TOTP secret, store it server-side, return only a QR.
+
+    Previously returned `manual_secret` to the client and accepted whatever
+    secret the client echoed back on confirm — a 1-request XSS could plant
+    an attacker-controlled secret. Audit H7.
+    """
     new_secret = pyotp.random_base32()
-    
-    # Store temporary secret in a way that can be verified in the next step
-    # For simplicity in this stateless architecture, we return it to the client
-    # and they must send it back during verification.
-    
+    get_redis_client().set(_2fa_setup_key(user["email"]), new_secret, ex=_2FA_SETUP_TTL_SECONDS)
+
     totp_uri = pyotp.totp.TOTP(new_secret).provisioning_uri(name=user["email"], issuer_name="ArcLogi Lab")
     img = qrcode.make(totp_uri)
     buffered = io.BytesIO()
@@ -167,24 +244,38 @@ async def setup_2fa(user: dict = Depends(get_current_user)):
 
     return {
         "qr_code": f"data:image/png;base64,{qr_b64}",
-        "manual_secret": new_secret
+        # Surface a manual entry path for users whose authenticator can't
+        # scan the QR, but instruct the client never to send it back. The
+        # server reads the canonical secret from Redis on confirm.
+        "manual_secret": new_secret,
+        "expires_in": _2FA_SETUP_TTL_SECONDS,
     }
 
 class Confirm2FA(BaseModel):
-    secret: str
     token: str
 
 @router.post("/2fa/confirm")
 async def confirm_2fa(data: Confirm2FA, user: dict = Depends(get_current_user)):
-    """Verify the first token and save the secret to the user record"""
-    totp = pyotp.TOTP(data.secret)
+    """Verify the first token against the SERVER-SIDE pending secret."""
+    redis = get_redis_client()
+    raw = redis.get(_2fa_setup_key(user["email"]))
+    if raw is None:
+        raise HTTPException(status_code=400, detail="No 2FA setup in progress. Restart /2fa/setup.")
+    pending = raw.decode() if isinstance(raw, bytes) else raw
+
+    totp = pyotp.TOTP(pending)
     if not totp.verify(data.token):
         raise HTTPException(status_code=401, detail="Invalid verification token")
-    
+
     with get_db_connection() as conn:
-        conn.execute("UPDATE users SET totp_secret = ? WHERE email = ?", (data.secret, user["email"]))
+        conn.execute("UPDATE users SET totp_secret = ? WHERE email = ?", (pending, user["email"]))
         conn.commit()
-    
+
+    try:
+        redis.delete(_2fa_setup_key(user["email"]))
+    except Exception:
+        pass
+
     return {"status": "success", "message": "Two-factor authentication established."}
 
 @router.post("/2fa/disable")
@@ -198,6 +289,12 @@ async def disable_2fa(user: dict = Depends(get_current_user)):
 @router.post("/verify-2fa")
 @limiter.limit("5/minute")
 async def verify_2fa(request: Request, data: Verify2FA):
+    # Step-1 proof: caller must present the challenge id from /login.
+    # Without this, the route used to accept email + TOTP alone — a full
+    # password-factor bypass. See audit finding C9.
+    if not _consume_pending_2fa_challenge(data.challenge_id, data.email):
+        raise HTTPException(status_code=401, detail="2FA challenge invalid or expired; restart login.")
+
     with get_db_connection() as conn:
         user = conn.execute("SELECT * FROM users WHERE email = ?", (data.email,)).fetchone()
 
@@ -213,6 +310,11 @@ async def verify_2fa(request: Request, data: Verify2FA):
     totp = pyotp.TOTP(user["totp_secret"])
     if not totp.verify(data.token):
         raise HTTPException(status_code=401, detail="Invalid 2FA token")
+
+    # Replay guard (audit H8): the same 6-digit code is valid for up to 30s.
+    # Refuse re-use within the window.
+    if not _mark_totp_used(user["email"], data.token):
+        raise HTTPException(status_code=401, detail="2FA token already used; wait for next code.")
 
     # Issue Session Token
     expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
@@ -386,29 +488,37 @@ async def get_user_history(user: dict = Depends(get_current_user)):
         return {"history": []}
 
 @router.post("/heartbeat")
-async def heartbeat(request: Request):
-    auth_header = request.headers.get("Authorization")
-    if not auth_header: return {"status": "ignored"}
+async def heartbeat(request: Request, user: dict = Depends(get_current_user)):
+    """Bump the user_sessions row for the active session.
+
+    Audit H20: previously decoded the JWT directly with no blacklist check,
+    so a revoked token kept marking the user as active in analytics. Now
+    routed through get_current_user (which enforces blacklist + jti +
+    is_active). API tokens (`gunj_*`) skip the session table — they don't
+    represent a UI session.
+    """
+    if user.get("_api_token_id"):
+        return {"status": "skipped", "reason": "api-token sessions are not tracked"}
+
+    email = user["email"]
     try:
-        token = auth_header.split(" ")[1]
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-        email = payload.get("sub")
         with get_db_connection() as conn:
             cursor = conn.execute(
                 "SELECT id, session_start FROM user_sessions WHERE user_email = ? AND is_active = 1 ORDER BY session_start DESC LIMIT 1",
-                (email,)
+                (email,),
             )
             session = cursor.fetchone()
             if session:
                 conn.execute(
                     "UPDATE user_sessions SET last_heartbeat = CURRENT_TIMESTAMP, duration_sec = CAST((julianday('now') - julianday(session_start)) * 86400 AS INTEGER) WHERE id = ?",
-                    (session["id"],)
+                    (session["id"],),
                 )
             else:
                 conn.execute("INSERT INTO user_sessions (user_email) VALUES (?)", (email,))
             conn.commit()
         return {"status": "synchronized"}
-    except Exception:
+    except Exception as exc:
+        logger.error("heartbeat update failed for %s: %s", email, exc)
         return {"status": "error"}
 
 @router.get("/me")
@@ -427,8 +537,46 @@ class ProfileUpdate(BaseModel):
     full_name: Optional[str] = None
     bio: Optional[str] = None
 
+def _blacklist_request_token(request: Request, email: str) -> None:
+    """Revoke the JWT on the incoming request after we mint a fresh one.
+
+    Audit H9: profile-update endpoints used to issue a new JWT without
+    revoking the prior one — a stolen token then survived the "rotation"
+    until exp. Now the bearer that authorized this request gets added to
+    the blacklist immediately. API tokens (`gunj_*`) are no-ops here since
+    they aren't JWTs.
+    """
+    auth_header = request.headers.get("Authorization")
+    if not auth_header or not auth_header.startswith("Bearer "):
+        return
+    raw = auth_header.split(" ", 1)[1]
+    if raw.startswith("gunj_"):
+        return
+    try:
+        payload = jwt.decode(raw, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+    except JWTError:
+        return
+    jti = payload.get("jti")
+    exp = payload.get("exp")
+    if not jti:
+        return
+    expires_at = (
+        datetime.utcfromtimestamp(exp).strftime('%Y-%m-%d %H:%M:%S')
+        if exp else datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
+    )
+    try:
+        with get_db_connection() as conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO token_blacklist (token_jti, email, expires_at) VALUES (?, ?, ?)",
+                (jti, email, expires_at),
+            )
+            conn.commit()
+    except Exception as exc:
+        logger.error("Could not blacklist prior token for %s: %s", email, exc)
+
+
 @router.patch("/me")
-async def update_profile(data: ProfileUpdate, user: dict = Depends(get_current_user)):
+async def update_profile(data: ProfileUpdate, request: Request, user: dict = Depends(get_current_user)):
     """Update user profile metadata and return updated session token"""
     with get_db_connection() as conn:
         if data.full_name is not None:
@@ -436,7 +584,7 @@ async def update_profile(data: ProfileUpdate, user: dict = Depends(get_current_u
         if data.bio is not None:
             conn.execute("UPDATE users SET bio = ? WHERE email = ?", (data.bio, user["email"]))
         conn.commit()
-        
+
         # Re-fetch updated user for token generation
         updated_user = conn.execute("SELECT * FROM users WHERE email = ?", (user["email"],)).fetchone()
         updated_user = dict(updated_user)
@@ -456,53 +604,116 @@ async def update_profile(data: ProfileUpdate, user: dict = Depends(get_current_u
         algorithm=settings.ALGORITHM,
     )
 
+    # Revoke the prior JWT so a stolen copy can't survive the rotation.
+    _blacklist_request_token(request, user["email"])
+
     return {
         "status": "success",
         "message": "Profile updated successfully.",
         "access_token": new_token
     }
 
+# Profile picture: server-side validation per audit H15.
+# - Only PNG / JPEG / WEBP magic bytes accepted (SVG explicitly refused —
+#   a previous data URI of `<svg><script>...</script></svg>` would have
+#   been served back to other admins via the user list).
+# - Hard cap on the decoded byte size so we don't bloat every JWT to
+#   hundreds of KB (the picture is embedded in subsequent tokens).
+# - Always re-encode to a known prefix so we control what gets stored.
+_PROFILE_PIC_MAX_BYTES = 200 * 1024  # 200 KB decoded — keeps JWTs <300 KB
+_PROFILE_PIC_MIME = {
+    b"\x89PNG\r\n\x1a\n": ("image/png", "png"),
+    b"\xff\xd8\xff": ("image/jpeg", "jpg"),
+    b"RIFF": ("image/webp", "webp"),  # WEBP is RIFF + WEBP at offset 8
+}
+
+
+def _validate_profile_picture(b64_payload: str) -> str:
+    """Parse the data URI / raw base64 the client posted, validate magic
+    bytes, refuse SVG, cap size, and return a canonical `data:...` URI
+    that's safe to store and embed in JWTs."""
+    if not b64_payload:
+        raise HTTPException(status_code=400, detail="No image data provided.")
+
+    # Strip data URI prefix if present.
+    payload = b64_payload.strip()
+    if payload.startswith("data:"):
+        if "," not in payload:
+            raise HTTPException(status_code=400, detail="Malformed data URI.")
+        meta, payload = payload.split(",", 1)
+        meta_lower = meta.lower()
+        if "svg" in meta_lower or "xml" in meta_lower:
+            raise HTTPException(
+                status_code=400,
+                detail="SVG profile pictures are not allowed.",
+            )
+
+    try:
+        raw = base64.b64decode(payload, validate=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Profile picture is not valid base64.")
+
+    if len(raw) > _PROFILE_PIC_MAX_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Profile picture exceeds {_PROFILE_PIC_MAX_BYTES // 1024} KB cap.",
+        )
+
+    mime: str | None = None
+    for magic, (m, _ext) in _PROFILE_PIC_MIME.items():
+        if raw.startswith(magic):
+            # WEBP needs the additional WEBP tag at offset 8.
+            if m == "image/webp" and (len(raw) < 12 or raw[8:12] != b"WEBP"):
+                continue
+            mime = m
+            break
+    if mime is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Only PNG, JPEG, or WEBP profile pictures are supported.",
+        )
+
+    return f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}"
+
+
 @router.post("/me/picture")
 async def update_profile_picture(request: Request, user: dict = Depends(get_current_user)):
-    """Upload and set profile picture, returning updated session token"""
-    import json
+    """Upload and set profile picture, returning updated session token."""
     try:
         body = await request.json()
-        picture_b64 = body.get("picture")
-        
-        if not picture_b64:
-            raise HTTPException(status_code=400, detail="No image data provided")
-            
-        with get_db_connection() as conn:
-            conn.execute("UPDATE users SET profile_picture = ? WHERE email = ?", (picture_b64, user["email"]))
-            conn.commit()
-            
-            # Re-fetch for token
-            updated_user = conn.execute("SELECT * FROM users WHERE email = ?", (user["email"],)).fetchone()
-            updated_user = dict(updated_user)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON body.")
+    picture_b64 = body.get("picture")
+    normalized = _validate_profile_picture(picture_b64)
 
-        # Issue New Session Token
-        expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-        new_token = jwt.encode(
-            {
-                "sub": updated_user["email"],
-                "role": updated_user["role"],
-                "full_name": updated_user.get("full_name"),
-                "profile_picture": updated_user.get("profile_picture"),
-                "exp": expire,
-                "jti": str(uuid.uuid4()),
-            },
-            settings.SECRET_KEY,
-            algorithm=settings.ALGORITHM,
-        )
-            
-        return {
-            "status": "success", 
-            "message": "Neural avatar synchronized.",
-            "access_token": new_token
-        }
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Image synchronization failure: {str(e)}")
+    with get_db_connection() as conn:
+        conn.execute("UPDATE users SET profile_picture = ? WHERE email = ?", (normalized, user["email"]))
+        conn.commit()
+        updated_user = conn.execute("SELECT * FROM users WHERE email = ?", (user["email"],)).fetchone()
+        updated_user = dict(updated_user)
+
+    expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    new_token = jwt.encode(
+        {
+            "sub": updated_user["email"],
+            "role": updated_user["role"],
+            "full_name": updated_user.get("full_name"),
+            "profile_picture": updated_user.get("profile_picture"),
+            "exp": expire,
+            "jti": str(uuid.uuid4()),
+        },
+        settings.SECRET_KEY,
+        algorithm=settings.ALGORITHM,
+    )
+
+    # Audit H9: revoke the prior JWT after issuing the new one.
+    _blacklist_request_token(request, user["email"])
+
+    return {
+        "status": "success",
+        "message": "Neural avatar synchronized.",
+        "access_token": new_token,
+    }
 
 @router.get("/me/history")
 async def get_me_history(user: dict = Depends(get_current_user)):

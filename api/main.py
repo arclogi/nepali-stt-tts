@@ -32,14 +32,15 @@ _DEV_SECRET = "arclogi-lab-neural-secret-key-2026-default-dev"
 async def lifespan(app: FastAPI):
     logger.info("Initializing API Gateway...")
     if settings.SECRET_KEY == _DEV_SECRET:
-        if settings.DOCKER_ENV == "production":
-            raise RuntimeError(
-                "SECRET_KEY is the dev placeholder. "
-                "Set a real key in .env (openssl rand -hex 32) and restart."
-            )
-        logger.critical(
-            "SECRET_KEY is the public dev placeholder — all JWTs are forgeable. "
-            "Set a real key in .env before handling real users."
+        # Hard-fail in every environment — the dev placeholder is committed to
+        # the public repo, so any deployment running with it has trivially
+        # forgeable JWTs. Previously this only blocked DOCKER_ENV=production,
+        # which made every other deployment silently insecure (see security
+        # audit C2).
+        raise RuntimeError(
+            "SECRET_KEY is the public dev placeholder; refusing to start. "
+            "Set a real key in .env: `python -c \"import secrets; print(secrets.token_urlsafe(32))\"` "
+            "and re-run."
         )
     broadcast_task = asyncio.create_task(telemetry_service.broadcast_stats())
     yield
@@ -101,15 +102,24 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 
 def check_ip_blocking(client_ip: str) -> bool:
+    """Look up `client_ip` in the blocked_ips table using canonical form.
+
+    Previously compared with `LOWER(ip) = LOWER(?)`, which is meaningless
+    for IPv4 and unreliable for IPv6 (`::ffff:1.2.3.4` vs `0:0:0:0:0:ffff:
+    0102:0304`). We now normalize both sides to ipaddress.ip_address.compressed
+    in Python and walk the table. The table is tiny (admin-curated) so the
+    linear scan is fine. See audit finding H19.
+    """
     try:
         settings_data = admin.load_system_settings()
-        if settings_data.get("ip_blocking_enabled"):
-            with get_db_connection() as conn:
-                blocked = conn.execute(
-                    "SELECT ip FROM blocked_ips WHERE LOWER(ip) = LOWER(?)",
-                    (client_ip,)
-                ).fetchone()
-            return bool(blocked)
+        if not settings_data.get("ip_blocking_enabled"):
+            return False
+        normalized = admin._normalize_ip(client_ip)
+        if not normalized:
+            return False
+        with get_db_connection() as conn:
+            rows = conn.execute("SELECT ip FROM blocked_ips").fetchall()
+        return any(admin._normalize_ip(r["ip"]) == normalized for r in rows)
     except Exception as e:
         logger.error(f"Governance Check Failure: {e}")
     return False
@@ -216,11 +226,26 @@ if not allowed_origins_env:
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_origin_regex=r"https://.*\.arclogi\.com",
+    # Anchored and dot-escaped — previously `https://.*\.arclogi.com` matched
+    # any string with "arclogiX.com" substring, e.g. `evilXarclogiYcom.tld`.
+    # Audit C4. Sub-domain takeover anywhere under arclogi.com still grants
+    # credentialed access, so prefer pinning exact origins in `origins` above.
+    allow_origin_regex=r"^https://[a-z0-9-]+\.arclogi\.com$",
     allow_credentials=True,
     allow_methods=["GET", "POST", "DELETE", "PUT", "PATCH", "OPTIONS"],
-    allow_headers=["*"],
-    expose_headers=["X-Latency-MS", "X-Request-ID"],
+    # Explicit allow-list instead of '*'. With credentials=True browsers
+    # reject the wildcard anyway, but stating the actual headers makes the
+    # contract obvious and rejects surprise headers from JS.
+    allow_headers=[
+        "Accept",
+        "Accept-Language",
+        "Authorization",
+        "Content-Language",
+        "Content-Type",
+        "X-API-Token",
+        "X-Requested-With",
+    ],
+    expose_headers=["X-Latency-MS", "X-Request-ID", "X-Sample-Rate"],
 )
 
 
@@ -248,11 +273,29 @@ async def websocket_endpoint(websocket: WebSocket):
             return
 
         token = message["token"]
-        # Validate JWT (Any valid laboratory identity can view telemetry)
+        # Audit C7: previously admitted "any valid laboratory identity",
+        # including self-signup `staff` accounts and `user`s. Now restrict
+        # to the operations roles that actually own the metrics. Also reject
+        # `gunj_*` API tokens — those are for server-to-server calls, not
+        # for a human watching dashboards.
+        if token.startswith("gunj_"):
+            await websocket.close(code=1008)
+            return
         try:
             payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
             if "sub" not in payload:
                 raise JWTError("Missing identity claim")
+            if not payload.get("jti"):
+                # Pre-jti tokens cannot be revoked; treat as untrusted.
+                raise JWTError("Missing jti")
+            from api.utils.security import LaboratorySecurity
+            if LaboratorySecurity.is_token_blacklisted(token):
+                raise JWTError("Token blacklisted")
+            role = (payload.get("role") or "").lower()
+            if role not in {"super_admin", "researcher"}:
+                logger.warning("WebSocket Telemetry: role %r not authorised", role)
+                await websocket.close(code=1008)
+                return
         except JWTError as je:
             logger.warning(f"WebSocket Auth Failed: {je}")
             await websocket.close(code=1008)

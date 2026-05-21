@@ -130,9 +130,18 @@ def migrate_db():
         # Use PBKDF2 hashing from LaboratorySecurity for production-grade security
         from api.utils.security import LaboratorySecurity
         
-        # Get password from environment variable, fallback to secure random if not set
+        # Get password from environment variable. Refuse to seed when the
+        # placeholder is still in place — silently committing a known
+        # password as the super_admin row is what shipped audit finding C2.
         import os
-        admin_password = os.environ.get('ADMIN_PASSWORD', 'arclogi123')
+        admin_password = os.environ.get('ADMIN_PASSWORD', '')
+        placeholders = {'', 'arclogi123', 'REPLACE-ME-PICK-A-STRONG-PASSWORD'}
+        if admin_password in placeholders:
+            raise RuntimeError(
+                "ADMIN_PASSWORD is unset or the placeholder. Set a real "
+                "password in .env before running migrate_db.py — the hash "
+                "of this value is what becomes the super_admin row."
+            )
         hashed_pw = LaboratorySecurity.hash_password(admin_password)
 
         # Provision WITHOUT 2FA secret by default

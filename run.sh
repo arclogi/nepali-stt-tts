@@ -80,8 +80,14 @@ if [[ ! -f .env ]]; then
     warn ".env not found — copying .env.example. Edit SECRET_KEY and ADMIN_PASSWORD before any real use."
     cp .env.example .env
 fi
-if grep -q "arclogi-lab-neural-secret-key-2026-default-dev" .env 2>/dev/null; then
-    warn "SECRET_KEY is the dev placeholder — JWTs are forgeable. See 'Environment and secrets' in README."
+if grep -q "arclogi-lab-neural-secret-key-2026-default-dev\|REPLACE-ME-RUN-python" .env 2>/dev/null; then
+    die "SECRET_KEY is the dev placeholder — refusing to start.
+  Generate one: python -c \"import secrets; print(secrets.token_urlsafe(32))\"
+  Then edit .env and re-run ./run.sh."
+fi
+if grep -q "ADMIN_PASSWORD=REPLACE-ME\|ADMIN_PASSWORD=arclogi123" .env 2>/dev/null; then
+    die "ADMIN_PASSWORD is the default placeholder — refusing to start.
+  Edit .env and pick a strong password before first migration."
 fi
 
 # ── 6. Redis startup ──────────────────────────────────────────────────────────

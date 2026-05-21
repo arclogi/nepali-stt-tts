@@ -128,23 +128,23 @@ async def transcribe_audio(request: Request, file: UploadFile = File(...)):
         user_identity = user["email"]
 
     if user_identity == "anonymous":
-        # Guest Limit: 25 requests per IP per session (2 hour TTL)
+        # Guest Limit: 25 requests per IP per session (2 hour TTL).
+        # Audit H11: previously GET-then-INCR raced (100 concurrent reads
+        # all see 24, all pass), and any Redis error swallowed to 0 which
+        # effectively disabled the limiter. Now INCR-first, set TTL only
+        # on creation, and fail closed (503) if Redis is unreachable.
         client_ip = get_real_ip(request)
         usage_key = f"guest_usage:asr:{client_ip}"
-
-        try:
-            current_usage = int(redis_client.get(usage_key) or 0)
-        except Exception:
-            current_usage = 0
-
-        if current_usage >= 25:
+        new_count = redis_client.incr(usage_key)
+        if new_count is None:
+            raise HTTPException(status_code=503, detail="Rate limit service unavailable; retry shortly.")
+        if new_count == 1:
+            redis_client.expire(usage_key, 7200)
+        if new_count > 25:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Guest limit reached. Establish a laboratory identity (@arclogi.com) for unlimited access."
+                detail="Guest limit reached. Establish a laboratory identity (@arclogi.com) for unlimited access.",
             )
-
-        redis_client.incr(usage_key)
-        redis_client.expire(usage_key, 7200)
 
     # 2. File Validation - Read contents first
     contents = await file.read()
@@ -204,22 +204,66 @@ class ExportSRTRequest(BaseModel):
     transcription: str
     duration: Optional[float] = 5.0
 
+EXPORT_SRT_MAX_CHARS = 50_000
+EXPORT_SRT_MIN_DURATION = 0.1
+EXPORT_SRT_MAX_DURATION = 36_000.0
+
+
 @router.post("/export-srt", summary="Export Transcription to SRT")
-async def export_srt(data: ExportSRTRequest):
+async def export_srt(data: ExportSRTRequest, request: Request):
+    """Render attacker-supplied text as a downloadable .srt.
+
+    Hardened per audit H18: previously had no auth, no rate limit, no input
+    caps. It was a free CPU burn and a reflected-content download (the
+    response is `Content-Disposition: attachment` from a trusted domain).
+    Now requires either a session JWT or a guest-quota slot, and bounds
+    both inputs.
+    """
     # 0. Check System Governance
     settings_data = load_system_settings()
     if not settings_data.get("asr_enabled", True):
         raise HTTPException(status_code=503, detail="ASR Engine is currently disabled by administrator.")
 
+    # 1. Auth gate: authenticated tokens pass directly; guests share the same
+    #    quota bucket as /asr/transcribe so attacker can't sidestep it.
+    auth_header = request.headers.get("Authorization")
+    if auth_header and auth_header.startswith("Bearer "):
+        # get_current_user raises 401 on bad tokens, which is what we want.
+        await get_current_user(request)
+    else:
+        client_ip = get_real_ip(request)
+        usage_key = f"guest_usage:asr:{client_ip}"
+        new_count = redis_client.incr(usage_key)
+        if new_count is None:
+            raise HTTPException(status_code=503, detail="Rate limit service unavailable; retry shortly.")
+        if new_count == 1:
+            redis_client.expire(usage_key, 7200)
+        if new_count > 25:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Guest limit reached. Establish a laboratory identity for SRT export.",
+            )
+
     if not data.transcription:
         raise HTTPException(status_code=400, detail="Transcription text is required.")
-    
+    if len(data.transcription) > EXPORT_SRT_MAX_CHARS:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Transcription exceeds {EXPORT_SRT_MAX_CHARS} char cap; split it before export.",
+        )
+    duration = data.duration if data.duration is not None else 5.0
+    if not (EXPORT_SRT_MIN_DURATION <= duration <= EXPORT_SRT_MAX_DURATION):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Duration must be between {EXPORT_SRT_MIN_DURATION}s and {EXPORT_SRT_MAX_DURATION}s.",
+        )
+
     try:
-        srt_content = generate_srt(data.transcription, data.duration)
+        srt_content = generate_srt(data.transcription, duration)
         return Response(
             content=srt_content,
             media_type="text/plain",
-            headers={"Content-Disposition": "attachment; filename=transcription.srt"}
+            headers={"Content-Disposition": "attachment; filename=transcription.srt"},
         )
     except Exception as e:
         logger.error(f"SRT Generation failed: {e}")

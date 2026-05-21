@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Response, Request, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 from api.routers.admin import load_system_settings, get_current_user, get_real_ip
 from api.services.telemetry_service import redis_client
@@ -18,8 +18,11 @@ DEFAULT_TTS_VOICE = "Sita"
 class SynthesizeRequest(BaseModel):
     text: str
     voice: Optional[str] = DEFAULT_TTS_VOICE
-    tempo: Optional[float] = 1.0
-    pitch: Optional[float] = 0.0
+    # Audit M10: previously unbounded floats. `tempo=0.0001` allocates
+    # multi-minute audio buffers per sentence and OOMs the worker; equally
+    # extreme `pitch` shifts produce non-music. Clamp to musical ranges.
+    tempo: Optional[float] = Field(default=1.0, ge=0.5, le=2.0)
+    pitch: Optional[float] = Field(default=0.0, ge=-12.0, le=12.0)
 
 @router.post("/synthesize", summary="Synthesize Text to Speech")
 async def synthesize_text(request: Request, data: SynthesizeRequest):
@@ -46,23 +49,19 @@ async def synthesize_text(request: Request, data: SynthesizeRequest):
         user_identity = user["email"]
 
     if user_identity == "anonymous":
-        # Guest Limit: 25 requests per IP (2 hour TTL)
+        # Audit H11: atomic INCR-first + fail-closed on Redis error.
         client_ip = get_real_ip(request)
         usage_key = f"guest_usage:tts:{client_ip}"
-        
-        try:
-            current_usage = int(redis_client.get(usage_key) or 0)
-        except Exception:
-            current_usage = 0
-            
-        if current_usage >= 25:
+        new_count = redis_client.incr(usage_key)
+        if new_count is None:
+            raise HTTPException(status_code=503, detail="Rate limit service unavailable; retry shortly.")
+        if new_count == 1:
+            redis_client.expire(usage_key, 7200)
+        if new_count > 25:
             raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN, 
-                detail="Guest limit reached. Establish a laboratory identity (@arclogi.com) for unlimited access."
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Guest limit reached. Establish a laboratory identity (@arclogi.com) for unlimited access.",
             )
-        
-        redis_client.incr(usage_key)
-        redis_client.expire(usage_key, 7200)
 
     if not data.text:
         raise HTTPException(status_code=400, detail="Text is required.")
