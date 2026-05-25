@@ -172,3 +172,180 @@ class TestSessionRevocation:
                 f"{fn.__name__} re-issues a token without a jti claim — "
                 "logout cannot blacklist that session. See NST-103."
             )
+
+
+# ─── NST-107 token system: validation/consume split + tier-gating ───────────
+
+
+class TestApiTokenSystem:
+    """Regression coverage for the bugs the post-NST-107 audit found.
+
+    Each test is a structural / unit-level assertion that exercises the
+    actual code paths without needing Celery, Redis, or model weights.
+    """
+
+    def test_resolve_api_token_does_not_debit_quota(self):
+        """Audit fix: `_resolve_api_token` must validate only, never debit.
+
+        Polls, /tokens/billing, and /heartbeat previously burned one
+        quota unit per call. If a future refactor reintroduces the debit
+        inside the resolve path this test fails because the source no
+        longer matches the documented invariant.
+        """
+        import inspect
+        from api.routers import admin
+        src = inspect.getsource(admin._resolve_api_token)
+        assert "UPDATE api_tokens" not in src, (
+            "_resolve_api_token must not debit quota; that belongs in "
+            "consume_api_token_quota() invoked from the submit handlers."
+        )
+        assert "quota_used + 1" not in src, (
+            "_resolve_api_token must not increment quota_used."
+        )
+
+    def test_consume_api_token_quota_exists_and_is_called_from_submits(self):
+        """The split is only useful if the submit handlers actually call
+        the new consume helper. Verify by source inspection."""
+        import inspect
+        from api.routers import admin, asr, tts
+        assert hasattr(admin, "consume_api_token_quota"), (
+            "consume_api_token_quota helper missing from api.routers.admin."
+        )
+        for module in (asr, tts):
+            src = inspect.getsource(module)
+            assert "consume_api_token_quota" in src, (
+                f"{module.__name__} no longer calls consume_api_token_quota — "
+                "API token quota will not be debited on inference."
+            )
+
+    def test_api_token_callers_skip_user_credits_debit(self):
+        """Audit #1 (double-charge): a gunj_* request must not debit the
+        user_credits monthly grant on top of the api_tokens quota. The
+        submit handlers gate the debit_credit call on `_api_token_id`
+        being None.
+        """
+        import inspect
+        from api.routers import asr, tts
+        for module in (asr, tts):
+            src = inspect.getsource(module)
+            assert "_api_token_id" in src and "debit_credit" in src, (
+                f"{module.__name__} no longer references both _api_token_id "
+                "and debit_credit — the double-charge guard may be gone."
+            )
+
+    def test_export_srt_has_service_scope_guard(self):
+        """Audit #4: /asr/export-srt previously took any API token. Now
+        it must reject TTS-only scopes."""
+        import inspect
+        from api.routers import asr
+        src = inspect.getsource(asr.export_srt)
+        assert '"asr"' in src and 'token_service' in src, (
+            "export_srt no longer checks the API token service scope."
+        )
+
+    def test_status_poll_service_scope_is_enforced(self):
+        """Audit #3: status polls must reject mismatched API token
+        services (asr token polling tts and vice-versa)."""
+        import inspect
+        from api.routers import asr
+        src = inspect.getsource(asr._authorize_job_poll)
+        assert "expected_service" in src, (
+            "_authorize_job_poll lost its expected_service parameter."
+        )
+        assert "_api_token_service" in src, (
+            "_authorize_job_poll no longer inspects the API token scope."
+        )
+
+    def test_status_endpoints_pass_expected_service(self):
+        """Mirror of the previous test from the caller side: the ASR and
+        TTS status endpoints must forward their service name so the
+        helper can enforce the scope."""
+        import inspect
+        from api.routers import asr, tts
+        asr_src = inspect.getsource(asr.get_task_status)
+        tts_src = inspect.getsource(tts.get_tts_status)
+        assert 'expected_service="asr"' in asr_src, (
+            "ASR /status no longer pins expected_service='asr'."
+        )
+        assert 'expected_service="tts"' in tts_src, (
+            "TTS /status no longer pins expected_service='tts'."
+        )
+
+    def test_super_admin_gets_unlimited_credits(self):
+        """Audit #17: super_admin must bypass the free-tier credit cap.
+        credit_summary should report enterprise-sized totals.
+        """
+        from api.utils import credits as credits_mod
+        from api.utils.db import get_db_connection
+
+        email = "test-super@example.com"
+        with get_db_connection() as conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO users (email, password_hash, role, is_active, tier) "
+                "VALUES (?, ?, 'super_admin', 1, 'free')",
+                (email, "x:y"),
+            )
+            conn.commit()
+            try:
+                state = credits_mod.credit_summary(email)
+                assert state.asr_total == credits_mod.MONTHLY_GRANTS["enterprise"]["asr"], (
+                    "super_admin should be billed as enterprise, not free."
+                )
+                assert state.tts_total == credits_mod.MONTHLY_GRANTS["enterprise"]["tts"]
+            finally:
+                conn.execute("DELETE FROM user_credits WHERE user_email = ?", (email,))
+                conn.execute("DELETE FROM users WHERE email = ?", (email,))
+                conn.commit()
+
+    def test_display_prefix_emits_consistent_random_chars_across_service_tags(self):
+        """Audit #11: prefix slice used to leak 5 chars for asr/tts but
+        only 4 for `both`. New slice keeps it at 6 random chars across
+        the board, with no trailing characters from the secret."""
+        from api.routers.tokens import _display_prefix
+        for service, sample in [
+            ("asr", "gunj_asr_" + "a" * 40),
+            ("tts", "gunj_tts_" + "b" * 40),
+            ("both", "gunj_both_" + "c" * 40),
+        ]:
+            prefix = _display_prefix(sample)
+            random_part = prefix.split("_")[-1].rstrip(".")
+            assert len(random_part) == 6, (
+                f"{service} prefix exposes {len(random_part)} random chars, "
+                "expected 6 for parity."
+            )
+            assert not any(
+                tail in prefix for tail in ("aaaaaaa", "bbbbbbb", "ccccccc")
+            ), "Prefix must not leak more than 6 random chars."
+
+    def test_free_user_cannot_mint_tokens(self):
+        """Audit (NST-109): POST /tokens for a free-tier user must 402.
+
+        We exercise the gate by constructing a synthetic user dict the
+        same way get_current_user would and calling the gate helper
+        directly. No FastAPI route invocation needed.
+        """
+        from api.routers.tokens import _ensure_can_mint_tokens
+        import pytest as _pytest
+
+        free_user = {"role": "user", "tier": "free", "email": "free@example.com"}
+        with _pytest.raises(Exception) as exc_info:
+            _ensure_can_mint_tokens(free_user)
+        # FastAPI HTTPException has a `.status_code` attribute.
+        assert getattr(exc_info.value, "status_code", None) == 402, (
+            "Free-tier mint attempt should raise HTTPException 402."
+        )
+        # And the detail must be a structured object the frontend can
+        # parse — the audit #8 fix relies on `message` being present.
+        detail = getattr(exc_info.value, "detail", None)
+        assert isinstance(detail, dict)
+        assert detail.get("code") == "tier_required"
+        assert "message" in detail
+        assert detail.get("upgrade_to") == "/pricing"
+
+    def test_super_admin_bypasses_tier_gate(self):
+        """Mirror of the above: super_admin must always pass the gate
+        regardless of `tier` (so support flows aren't blocked)."""
+        from api.routers.tokens import _ensure_can_mint_tokens
+        admin_user = {"role": "super_admin", "tier": "free", "email": "ops@example.com"}
+        # Must NOT raise.
+        _ensure_can_mint_tokens(admin_user)

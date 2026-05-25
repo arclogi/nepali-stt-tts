@@ -85,21 +85,35 @@ def _grant_for(tier: str, service: Service) -> int:
     return MONTHLY_GRANTS.get(tier, MONTHLY_GRANTS["free"])[service]
 
 
-def _user_tier(email: str) -> str:
-    """Resolve the live tier for a user. Defaults to 'free' on any read
-    failure rather than blowing up — the gate below then applies the
-    Free-tier limits, which is the right safe default."""
+def _user_tier_and_role(email: str) -> tuple[str, str]:
+    """Resolve the live tier + role for a user. Defaults to 'free'/'user'
+    on any read failure — applies the Free-tier limits, which is the
+    right safe default."""
     try:
         with get_db_connection() as conn:
             row = conn.execute(
-                "SELECT tier FROM users WHERE email = ?", (email,)
+                "SELECT tier, role FROM users WHERE email = ?", (email,)
             ).fetchone()
     except Exception as exc:
-        logger.error("credits: tier lookup failed for %s: %s", email, exc)
-        return "free"
+        logger.error("credits: tier/role lookup failed for %s: %s", email, exc)
+        return "free", "user"
     if row is None:
-        return "free"
-    return (row["tier"] or "free").lower()
+        return "free", "user"
+    return (row["tier"] or "free").lower(), (row["role"] or "user").lower()
+
+
+def _user_tier(email: str) -> str:
+    return _user_tier_and_role(email)[0]
+
+
+def _effective_tier(email: str) -> str:
+    """super_admin is always treated as enterprise so operators never get
+    credit-throttled while running support flows — even if their
+    `users.tier` row is still 'free'."""
+    tier, role = _user_tier_and_role(email)
+    if role == "super_admin":
+        return "enterprise"
+    return tier
 
 
 def _parse_dt(raw: str | None) -> datetime:
@@ -163,7 +177,7 @@ def _ensure_row_and_period(conn, email: str) -> dict:
 def credit_summary(email: str) -> CreditState:
     """Read-only snapshot of a user's credit state. Refreshes the period
     if needed so callers always see a coherent (used, cap, period_end)."""
-    tier = _user_tier(email)
+    tier = _effective_tier(email)
     with get_db_connection() as conn:
         row = _ensure_row_and_period(conn, email)
         conn.commit()
@@ -187,7 +201,7 @@ def debit_credit(email: str, service: Service) -> CreditState:
     service. The check + write happen in a single UPDATE so two parallel
     calls can never both succeed past the cap.
     """
-    tier = _user_tier(email)
+    tier = _effective_tier(email)
     cap = _grant_for(tier, service)
     used_col = "asr_credits_used" if service == "asr" else "tts_credits_used"
 

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Response, Request, status
 from pydantic import BaseModel, Field
 from typing import Optional
-from api.routers.admin import load_system_settings, get_current_user, get_real_ip
+from api.routers.admin import load_system_settings, get_current_user, get_real_ip, consume_api_token_quota
 from api.services.telemetry_service import redis_client
 from api.celery_worker import tts_synthesize_task
 from api.utils.credits import debit_credit, ensure_anonymous_call
@@ -48,8 +48,12 @@ async def synthesize_text(request: Request, data: SynthesizeRequest):
                 detail="This API token is scoped to ASR only. Mint a new one with service=tts.",
             )
         user_identity = user["email"]
-        # NST-110: debit one TTS credit per authenticated call.
-        debit_credit(user_identity, "tts")
+        # NST-107 fix: API tokens debit their own quota; JWT sessions
+        # debit the user's monthly credit grant. Never both.
+        if user.get("_api_token_id") is not None:
+            consume_api_token_quota(user["_api_token_id"])
+        else:
+            debit_credit(user_identity, "tts")
 
     if user_identity == "anonymous":
         # Anonymous TTS quota: 1 call per IP per 24 h.
@@ -90,7 +94,7 @@ async def synthesize_text(request: Request, data: SynthesizeRequest):
 @router.get("/status/{job_id}")
 async def get_tts_status(job_id: str, request: Request):
     from api.routers.asr import _authorize_job_poll
-    await _authorize_job_poll(request, job_id)
+    await _authorize_job_poll(request, job_id, expected_service="tts")
 
     from api.celery_worker import celery
     task_result = celery.AsyncResult(job_id)

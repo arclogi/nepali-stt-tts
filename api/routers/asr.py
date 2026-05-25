@@ -1,5 +1,5 @@
 from fastapi import APIRouter, File, UploadFile, HTTPException, Request, Response, status
-from api.routers.admin import load_system_settings, get_current_user, get_real_ip
+from api.routers.admin import load_system_settings, get_current_user, get_real_ip, consume_api_token_quota
 from api.services.telemetry_service import redis_client, telemetry_service
 from api.celery_worker import asr_transcribe_task
 from api.utils.credits import debit_credit, ensure_anonymous_call
@@ -127,10 +127,14 @@ async def transcribe_audio(request: Request, file: UploadFile = File(...)):
                 detail="This API token is scoped to TTS only. Mint a new one with service=asr.",
             )
         user_identity = user["email"]
-        # NST-110: every authenticated call (whether by JWT or by API
-        # token) debits one credit from the user's monthly grant. The
-        # debit is atomic and tier-driven — see api.utils.credits.
-        debit_credit(user_identity, "asr")
+        # NST-107 fix: API tokens have their own quota (api_tokens.quota_*).
+        # Only debit the user's monthly credit grant for JWT-authenticated
+        # calls so we don't double-charge the owner. The API token's quota
+        # is debited explicitly below.
+        if user.get("_api_token_id") is not None:
+            consume_api_token_quota(user["_api_token_id"])
+        else:
+            debit_credit(user_identity, "asr")
 
     if user_identity == "anonymous":
         # Anonymous quota: 1 ASR call per IP per 24 h. Was 25 / 2h.
@@ -216,12 +220,22 @@ async def export_srt(data: ExportSRTRequest, request: Request):
     if not settings_data.get("asr_enabled", True):
         raise HTTPException(status_code=503, detail="ASR Engine is currently disabled by administrator.")
 
-    # 1. Auth gate: authenticated callers debit one ASR credit; guests
-    #    share the same strict 1-call/24h anonymous limit as /transcribe.
+    # 1. Auth gate: authenticated callers debit one ASR credit (or the
+    #    API token's quota if minted with an asr/both scope). Guests
+    #    share the strict 1-call/24h anonymous limit with /transcribe.
     auth_header = request.headers.get("Authorization")
     if auth_header and auth_header.startswith("Bearer "):
         user = await get_current_user(request)
-        debit_credit(user["email"], "asr")
+        token_service = user.get("_api_token_service")
+        if token_service and token_service not in ("asr", "both"):
+            raise HTTPException(
+                status_code=403,
+                detail="This API token is scoped to TTS only and cannot export SRTs.",
+            )
+        if user.get("_api_token_id") is not None:
+            consume_api_token_quota(user["_api_token_id"])
+        else:
+            debit_credit(user["email"], "asr")
     else:
         ensure_anonymous_call(get_real_ip(request), "asr")
 
@@ -252,7 +266,10 @@ async def export_srt(data: ExportSRTRequest, request: Request):
 
 @router.get("/status/{job_id}")
 async def get_task_status(job_id: str, request: Request):
-    _authorize_job_poll(request, job_id)
+    # `_authorize_job_poll` is async — must `await`, otherwise the coroutine
+    # is discarded and the auth check is silently skipped. (Latent bug,
+    # caught while wiring the new service-scope guard.)
+    await _authorize_job_poll(request, job_id, expected_service="asr")
 
     from api.celery_worker import celery
     task_result = celery.AsyncResult(job_id)
@@ -265,7 +282,7 @@ async def get_task_status(job_id: str, request: Request):
     return response
 
 
-async def _authorize_job_poll(request: Request, job_id: str) -> None:
+async def _authorize_job_poll(request: Request, job_id: str, expected_service: Optional[str] = None) -> None:
     """Shared ownership check for ASR/TTS status polling.
 
     Resolution rules:
@@ -276,6 +293,11 @@ async def _authorize_job_poll(request: Request, job_id: str) -> None:
         return 404 (job result expired, broker amnesia, or guessed id).
       * `email` owners must be polled by the same email or a super_admin.
       * `guest:<ip>` owners must be polled by the same IP, with no auth header.
+      * If the caller authenticated via a `gunj_*` API token, the token's
+        service scope must match the route the poll came from — otherwise
+        a `gunj_tts_*` could be used to poll ASR results and vice-versa.
+        Polling does NOT consume API-token quota (the resolve/consume
+        split moved debit to inference submits only — NST-107 fix).
     """
     user_email: Optional[str] = None
     user_role: Optional[str] = None
@@ -285,6 +307,15 @@ async def _authorize_job_poll(request: Request, job_id: str) -> None:
         user = await get_current_user(request)
         user_email = user["email"]
         user_role = user.get("role")
+        token_service = user.get("_api_token_service")
+        if expected_service and token_service and token_service not in (expected_service, "both"):
+            raise HTTPException(
+                status_code=403,
+                detail=(
+                    f"This API token is scoped to {token_service.upper()} only "
+                    f"and cannot poll {expected_service.upper()} results."
+                ),
+            )
 
     try:
         raw_owner = redis_client.get(f"job_owner:{job_id}")

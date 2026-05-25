@@ -97,15 +97,30 @@ def get_db_pool() -> SQLiteConnectionPool:
 def get_db_connection():
     """
     Context manager for database connections with automatic pooling.
-    
+
     Usage:
         with get_db_connection() as conn:
             conn.execute("SELECT * FROM users")
+
+    Audit fix: if the caller raises, we explicitly `rollback()` before
+    returning the connection to the pool. Without this, a half-written
+    transaction (e.g., INSERT followed by an unhandled exception before
+    the explicit `conn.commit()`) would sit pending on the connection,
+    and the NEXT pool consumer would inherit it — and either commit
+    someone else's writes or hit a "cannot start a transaction within
+    a transaction" error. Rolling back here keeps the pool's
+    transaction state clean across reuse.
     """
     pool = get_db_pool()
     conn = pool.get_connection()
     try:
         yield conn
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        raise
     finally:
         pool.return_connection(conn)
 

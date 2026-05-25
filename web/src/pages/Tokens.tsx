@@ -85,6 +85,28 @@ const SERVICES: { id: Service; label: string; icon: typeof Mic; description: str
 
 const formatNumber = (n: number) => new Intl.NumberFormat('en-IN').format(n);
 
+/** Normalize an axios `response.data.detail` into a renderable string.
+ *
+ * FastAPI returns nested objects for structured errors (e.g. 402
+ * `{detail: {code: 'tier_required', message: '…', upgrade_to: '/pricing'}}`
+ * and 429 `{detail: {code: 'quota_exhausted', resets_at: '…'}}`).
+ * Setting that object directly into React state and rendering it as
+ * `{error}` would throw "Objects are not valid as a React child".
+ * Always prefer `detail.message` when present; fall back to a generic
+ * string that doesn't leak the raw payload.
+ */
+const detailToString = (err: unknown, fallback: string): string => {
+  const detail = (err as AxiosError<{ detail?: unknown }>)?.response?.data?.detail;
+  if (typeof detail === 'string') return detail;
+  if (detail && typeof detail === 'object') {
+    const msg = (detail as { message?: unknown }).message;
+    if (typeof msg === 'string' && msg) return msg;
+    const code = (detail as { code?: unknown }).code;
+    if (typeof code === 'string' && code) return `${fallback} (${code})`;
+  }
+  return fallback;
+};
+
 const formatDate = (s: string | null) => {
   if (!s) return '—';
   try {
@@ -130,10 +152,7 @@ const Tokens = () => {
       setTokens(tokensRes.data);
       setBilling(billingRes.data);
     } catch (err) {
-      const message =
-        (err as AxiosError<{ detail?: string }>)?.response?.data?.detail ||
-        'Could not load API tokens. Make sure you are signed in.';
-      setError(typeof message === 'string' ? message : 'Could not load API tokens.');
+      setError(detailToString(err, 'Could not load API tokens. Make sure you are signed in.'));
     } finally {
       setLoading(false);
     }
@@ -162,10 +181,7 @@ const Tokens = () => {
       setShowCreate(false);
       await load();
     } catch (err) {
-      const message =
-        (err as AxiosError<{ detail?: string }>)?.response?.data?.detail ||
-        'Could not create token.';
-      setError(message);
+      setError(detailToString(err, 'Could not create token.'));
     } finally {
       setBusy(null);
     }
@@ -178,10 +194,7 @@ const Tokens = () => {
       await axios.delete(`${API_BASE_URL}/tokens/${id}`, { headers: authHeaders });
       await load();
     } catch (err) {
-      const message =
-        (err as AxiosError<{ detail?: string }>)?.response?.data?.detail ||
-        'Could not revoke token.';
-      setError(message);
+      setError(detailToString(err, 'Could not revoke token.'));
     } finally {
       setBusy(null);
     }
@@ -205,10 +218,7 @@ const Tokens = () => {
       setRevealed(data);
       await load();
     } catch (err) {
-      const message =
-        (err as AxiosError<{ detail?: string }>)?.response?.data?.detail ||
-        'Could not regenerate token.';
-      setError(message);
+      setError(detailToString(err, 'Could not regenerate token.'));
     } finally {
       setBusy(null);
     }

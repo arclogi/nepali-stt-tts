@@ -234,19 +234,25 @@ async def get_current_user(request: Request):
 
 
 def _resolve_api_token(token: str) -> dict:
-    """Validate a `gunj_*` API token and debit one quota unit.
+    """Validate a `gunj_*` API token and load the owning user.
 
-    Returns a synthetic user dict shaped like a row from the users table so
-    downstream code (ASR/TTS routers) can treat both auth paths uniformly.
-    Extra `_api_token_*` fields let service-specific routes enforce the
-    per-token service binding without re-parsing the token string.
+    NOTE (NST-107 fix): this function does NOT debit quota anymore.
+    Previously every call (status polls, /tokens/billing, /heartbeat,
+    every middleware traversal) burned one unit, which silently drained
+    customer tokens on routes that aren't inference. Quota debit moved
+    to `consume_api_token_quota()` which is now called explicitly by
+    the three inference submit endpoints only.
+
+    Returns a synthetic user dict shaped like a row from the users table
+    so downstream code (asr / tts / admin) can treat both auth paths
+    uniformly. Extra `_api_token_*` fields let service-specific routes
+    enforce the per-token service binding without re-parsing the token
+    string.
 
     Hardened per audit H2 / H16:
-      - All "rejected" reasons collapse to a single generic 401 message to
-        avoid leaking which state (invalid, revoked, expired) a hash was
-        in. Only quota_exhausted stays as 429 since it is user-actionable.
-      - Atomic CAS via UPDATE…WHERE; race-safe against concurrent calls
-        and against a concurrent revoke flipping the row mid-check.
+      - All "rejected" reasons collapse to a single generic 401 message
+        to avoid leaking which state (invalid, revoked, expired) a hash
+        was in.
       - Timezone-aware UTC comparison (audit M12).
     """
     import hashlib as _hashlib
@@ -256,7 +262,6 @@ def _resolve_api_token(token: str) -> dict:
 
     token_hash = _hashlib.sha256(token.encode("utf-8")).hexdigest()
     now_utc = _dt.now(_tz.utc)
-    now_iso = now_utc.replace(microsecond=0).isoformat()
 
     with get_db_connection() as conn:
         row = conn.execute(
@@ -271,7 +276,6 @@ def _resolve_api_token(token: str) -> dict:
         if t["revoked"]:
             raise generic_unauth
 
-        # Parse expires_at; treat malformed / null as expired rather than 500.
         try:
             expires_raw = t.get("expires_at")
             if expires_raw is None:
@@ -284,29 +288,10 @@ def _resolve_api_token(token: str) -> dict:
         except (ValueError, TypeError):
             raise generic_unauth
 
-        if t["quota_used"] >= t["quota_total"]:
-            raise HTTPException(status_code=429, detail="API token quota exhausted.")
+        # We do NOT check `quota_used >= quota_total` here. The check is
+        # part of `consume_api_token_quota()` which runs inside the submit
+        # handlers — see the docstring above for why.
 
-        # Atomic CAS — only succeeds if quota_used is still below the cap and
-        # the row is still un-revoked at update time. rowcount==0 means another
-        # call beat us to it OR the row was revoked mid-check; in both cases
-        # the safe answer is "unauthorised", not "quota_exhausted".
-        cur = conn.execute(
-            """
-            UPDATE api_tokens
-               SET quota_used   = quota_used + 1,
-                   last_used_at = ?
-             WHERE id = ?
-               AND quota_used < quota_total
-               AND revoked = 0
-            """,
-            (now_iso, t["id"]),
-        )
-        conn.commit()
-        if cur.rowcount != 1:
-            raise generic_unauth
-
-        # Also load the owning user so role checks etc. keep working.
         user_row = conn.execute(
             "SELECT * FROM users WHERE email = ?", (t["user_email"],)
         ).fetchone()
@@ -319,6 +304,46 @@ def _resolve_api_token(token: str) -> dict:
     user["_api_token_service"] = t["service"]
     user["_api_token_name"] = t["name"]
     return user
+
+
+def consume_api_token_quota(token_id: int) -> None:
+    """Atomically charge one unit of quota for the given API token.
+
+    Called by the ASR/TTS submit endpoints (and /asr/export-srt) — the
+    only routes that should count toward an API token's billing quota.
+    Race-safe: the UPDATE only succeeds if `quota_used < quota_total`
+    AND the row is still un-revoked, so two concurrent calls cannot
+    overspend.
+
+    Raises 429 when quota is exhausted, 401 if the row was revoked
+    between resolve and consume.
+    """
+    from datetime import datetime as _dt, timezone as _tz
+
+    now_iso = _dt.now(_tz.utc).replace(microsecond=0).isoformat()
+    with get_db_connection() as conn:
+        cur = conn.execute(
+            """
+            UPDATE api_tokens
+               SET quota_used   = quota_used + 1,
+                   last_used_at = ?
+             WHERE id = ?
+               AND quota_used < quota_total
+               AND revoked = 0
+            """,
+            (now_iso, token_id),
+        )
+        conn.commit()
+        if cur.rowcount != 1:
+            # Either revoked mid-request or quota exhausted. We need one
+            # more SELECT to decide which response to surface.
+            row = conn.execute(
+                "SELECT quota_used, quota_total, revoked FROM api_tokens WHERE id = ?",
+                (token_id,),
+            ).fetchone()
+            if row is None or row["revoked"]:
+                raise HTTPException(status_code=401, detail="API token revoked.")
+            raise HTTPException(status_code=429, detail="API token quota exhausted.")
 
 def check_role(required_roles: List[str]):
     async def role_checker(user: dict = Depends(get_current_user)):

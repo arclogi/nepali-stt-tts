@@ -9,6 +9,23 @@ import { NeuralGrid, FloatingOrbs, NoiseTexture, MagneticButton, PageTransition,
 import { API_BASE_URL } from '../utils/config';
 import type { SystemSettings } from '../types';
 
+/** Normalize an axios error `response.data.detail` into a renderable
+ * string. FastAPI returns structured objects for 402 / 429 (see audit
+ * #8); setting one directly into React state crashes the page with
+ * "Objects are not valid as a React child". */
+const errorDetail = (err: unknown, fallback: string): string => {
+  if (!axios.isAxiosError(err)) return fallback;
+  const detail = err.response?.data?.detail;
+  if (typeof detail === 'string') return detail;
+  if (detail && typeof detail === 'object') {
+    const msg = (detail as { message?: unknown }).message;
+    if (typeof msg === 'string' && msg) return msg;
+    const code = (detail as { code?: unknown }).code;
+    if (typeof code === 'string' && code) return `${fallback} (${code})`;
+  }
+  return fallback;
+};
+
 interface DashboardResult {
   transcription: string;
   latency_ms: number;
@@ -615,8 +632,7 @@ const Dashboard = () => {
           });
           if (response.data.job_id) { pollTaskStatus(response.data.job_id, 'asr'); refreshBilling(); }
         } catch (err) {
-          if (axios.isAxiosError(err)) setError(err.response?.data?.detail || "An error occurred.");
-          else setError("An unexpected error occurred.");
+          setError(errorDetail(err, "An error occurred."));
           setIsLoading(false);
         }
       }, 2000);
@@ -760,8 +776,7 @@ const Dashboard = () => {
       });
       if (response.data.job_id) pollTaskStatus(response.data.job_id, 'asr');
     } catch (err) {
-      if (axios.isAxiosError(err)) setError(err.response?.data?.detail || "An error occurred during transcription.");
-      else setError("An unexpected error occurred.");
+      setError(errorDetail(err, "An error occurred during transcription."));
       setIsLoading(false);
     }
   };
@@ -805,7 +820,7 @@ const Dashboard = () => {
                 const status = err.response?.status;
                 // Hard stop only on ownership denial
                 if (status === 403) {
-                    setError(err.response?.data?.detail || "Access denied.");
+                    setError(errorDetail(err, "Access denied."));
                     setIsLoading(false);
                     return;
                 }
@@ -835,8 +850,7 @@ const Dashboard = () => {
       });
       if (response.data.job_id) { pollTaskStatus(response.data.job_id, 'tts'); refreshBilling(); }
     } catch (err) {
-      if (axios.isAxiosError(err)) setError(err.response?.data?.detail || "An error occurred during synthesis.");
-      else setError("An unexpected error occurred.");
+      setError(errorDetail(err, "An error occurred during synthesis."));
       setIsLoading(false);
     }
   };

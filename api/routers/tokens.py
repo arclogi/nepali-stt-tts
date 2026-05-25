@@ -108,15 +108,23 @@ def _hash_token(token: str) -> str:
 
 
 def _display_prefix(token: str) -> str:
-    """Show the service tag and the first 6 random chars only.
+    """Show the service tag and exactly 6 chars of the random secret.
 
-    Previously also leaked the last 4 chars of the secret — see audit H16.
-    With 40 hex random chars total, exposing 4 of them shaved 16 bits off
-    the secret. Now the prefix encodes only the *identity* of the token
-    (service + first 6 random chars) and nothing that helps brute-force.
-    Example: `gunj_asr_a1b2c3...`.
+    Previously sliced `token[:14]` which exposed 5 chars for asr/tts
+    and only 4 for `both` (since `gunj_both_` is one char longer). Now
+    we compute the boundary so all services leak the same amount.
+    Audit H16 also tightened this so we no longer leak the trailing 4.
+    Example: `gunj_asr_a1b2c3...`, `gunj_both_a1b2c3...`.
     """
-    return f"{token[:14]}..."
+    # token format is `gunj_<service>_<40-hex-chars>`. Slice after the
+    # second underscore + first 6 random chars.
+    parts = token.split("_", 2)
+    if len(parts) != 3:
+        # Defensive: shouldn't happen for tokens we mint, but if a hand-
+        # constructed token ends up here, fall back to a fixed-width view.
+        return f"{token[:14]}..."
+    prefix, service, secret = parts
+    return f"{prefix}_{service}_{secret[:6]}..."
 
 
 def _row_to_summary(row) -> TokenSummary:
