@@ -60,8 +60,26 @@ MONTHLY_GRANTS: dict[str, dict[Service, int]] = {
 ANONYMOUS_PER_SERVICE_LIMIT = 1
 ANONYMOUS_WINDOW_SECONDS = 24 * 3600
 
-PERIOD_DAYS = 30
+# Per-tier refresh cadence. Free users get a monthly window (small grant,
+# slow reset). Paid tiers get a weekly window so credits refill four times
+# as often — the perk of paying. The number on the grant doesn't shrink
+# when we switch them to weekly, so a Builder customer effectively gets
+# 4× the monthly credit headroom they used to.
+PERIOD_DAYS_BY_TIER: dict[str, int] = {
+    "free": 30,
+    "builder": 7,
+    "scale": 7,
+    "enterprise": 7,
+}
+DEFAULT_PERIOD_DAYS = 30
+
+# Back-compat alias used by tests / callers that don't pass a tier.
+PERIOD_DAYS = DEFAULT_PERIOD_DAYS
 PERIOD_SECONDS = PERIOD_DAYS * 24 * 3600
+
+
+def _period_days_for(tier: str) -> int:
+    return PERIOD_DAYS_BY_TIER.get(tier, DEFAULT_PERIOD_DAYS)
 
 
 @dataclass(frozen=True)
@@ -134,15 +152,19 @@ def _parse_dt(raw: str | None) -> datetime:
     return dt
 
 
-def _ensure_row_and_period(conn, email: str) -> dict:
+def _ensure_row_and_period(conn, email: str, period_days: int = DEFAULT_PERIOD_DAYS) -> dict:
     """Make sure the user has a user_credits row, refreshing the period
     counter if the previous one has rolled over. Returns the resulting row
     as a dict.
 
+    `period_days` is the tier-specific cadence — 7 for paid tiers, 30 for
+    free. It's passed in by the caller because the user's tier is already
+    resolved upstream and we don't want a second DB hit here.
+
     Two writes:
       1. INSERT OR IGNORE — creates the row on first call only.
-      2. UPDATE … WHERE period_ended — zeroes counters atomically if a
-         month elapsed since `period_started_at`. The `julianday` math
+      2. UPDATE … WHERE period_ended — zeroes counters atomically if the
+         period elapsed since `period_started_at`. The `julianday` math
          keeps everything in the SQLite engine so the decision and the
          write happen in one statement.
     """
@@ -160,7 +182,7 @@ def _ensure_row_and_period(conn, email: str) -> dict:
          WHERE user_email = ?
            AND julianday('now') - julianday(period_started_at) >= ?
         """,
-        (email, float(PERIOD_DAYS)),
+        (email, float(period_days)),
     )
     row = conn.execute(
         "SELECT * FROM user_credits WHERE user_email = ?", (email,)
@@ -178,15 +200,16 @@ def credit_summary(email: str) -> CreditState:
     """Read-only snapshot of a user's credit state. Refreshes the period
     if needed so callers always see a coherent (used, cap, period_end)."""
     tier = _effective_tier(email)
+    period_days = _period_days_for(tier)
     with get_db_connection() as conn:
-        row = _ensure_row_and_period(conn, email)
+        row = _ensure_row_and_period(conn, email, period_days)
         conn.commit()
 
     period_started = _parse_dt(row.get("period_started_at"))
     return CreditState(
         tier=tier,
         period_started_at=period_started,
-        period_ends_at=period_started + timedelta(seconds=PERIOD_SECONDS),
+        period_ends_at=period_started + timedelta(days=period_days),
         asr_used=int(row.get("asr_credits_used") or 0),
         asr_total=_grant_for(tier, "asr"),
         tts_used=int(row.get("tts_credits_used") or 0),
@@ -202,11 +225,12 @@ def debit_credit(email: str, service: Service) -> CreditState:
     calls can never both succeed past the cap.
     """
     tier = _effective_tier(email)
+    period_days = _period_days_for(tier)
     cap = _grant_for(tier, service)
     used_col = "asr_credits_used" if service == "asr" else "tts_credits_used"
 
     with get_db_connection() as conn:
-        _ensure_row_and_period(conn, email)
+        _ensure_row_and_period(conn, email, period_days)
         cur = conn.execute(
             f"""
             UPDATE user_credits
@@ -220,18 +244,18 @@ def debit_credit(email: str, service: Service) -> CreditState:
         conn.commit()
 
         if cur.rowcount != 1:
-            # Refresh state so the error message can tell the user when
-            # the period rolls over (they get fresh credits then).
-            state = _ensure_row_and_period(conn, email)
+            state = _ensure_row_and_period(conn, email, period_days)
+            conn.commit()
             period_started = _parse_dt(state.get("period_started_at"))
-            reset_at = period_started + timedelta(seconds=PERIOD_SECONDS)
+            reset_at = period_started + timedelta(days=period_days)
             raise HTTPException(
                 status_code=429,
                 detail={
                     "code": "quota_exhausted",
                     "service": service,
                     "tier": tier,
-                    "monthly_grant": cap,
+                    "grant": cap,
+                    "period_days": period_days,
                     "resets_at": reset_at.isoformat(),
                     "upgrade_to": "/pricing",
                 },
@@ -247,7 +271,7 @@ def debit_credit(email: str, service: Service) -> CreditState:
     return CreditState(
         tier=tier,
         period_started_at=period_started,
-        period_ends_at=period_started + timedelta(seconds=PERIOD_SECONDS),
+        period_ends_at=period_started + timedelta(days=period_days),
         asr_used=int(row_d.get("asr_credits_used") or 0),
         asr_total=_grant_for(tier, "asr"),
         tts_used=int(row_d.get("tts_credits_used") or 0),
@@ -322,6 +346,8 @@ __all__ = [
     "ANONYMOUS_PER_SERVICE_LIMIT",
     "ANONYMOUS_WINDOW_SECONDS",
     "PERIOD_DAYS",
+    "PERIOD_DAYS_BY_TIER",
+    "DEFAULT_PERIOD_DAYS",
     "CreditState",
     "credit_summary",
     "debit_credit",

@@ -50,9 +50,10 @@ const errorCodes = [
 const limits = [
   ['Max File Size (ASR)', '50 MB per transmission'],
   ['Anonymous Quota', '1 ASR + 1 TTS / IP / 24 hours'],
-  ['Free monthly grant', '5 ASR + 5 TTS calls (resets every 30 days)'],
-  ['Builder monthly grant', '3,000 ASR + 5,000 TTS calls'],
-  ['Scale monthly grant', '20,000 ASR + 50,000 TTS calls'],
+  ['Free workspace grant', '5 ASR + 5 TTS · resets monthly'],
+  ['Builder workspace grant', '3,000 ASR + 5,000 TTS · resets weekly'],
+  ['Scale workspace grant', '20,000 ASR + 50,000 TTS · resets weekly'],
+  ['API token quota', 'separate per-token quota you choose at mint time'],
   ['Permitted Codecs', 'audio/wav, audio/mpeg, audio/flac, audio/ogg'],
   ['Text Cap (TTS)', '2,000 Unicode characters per payload'],
   ['Concurrency Cap', '8 parallel jobs per authenticated account'],
@@ -229,11 +230,14 @@ const ApiDocs = () => {
               <div className="space-y-6">
                 <div className="border border-[#e0e0e0] bg-white p-6 md:p-8">
                   <p className="text-sm leading-7 text-[#525252]">
-                    Long-lived API tokens give server-side integrations a stable credential — no
-                    JWT refresh dance. Each token is bound to a service (ASR / TTS / both), carries
-                    a fixed call quota, and expires on a date you choose. <strong>Minting tokens
-                    requires a paid tier</strong> (Builder, Scale, or Enterprise); free accounts
-                    use the workspace + the guest quota.
+                    Long-lived API tokens are for <strong>your own server-side code</strong> — cURL
+                    scripts, Python services, mobile backends, anywhere a stable credential is
+                    cleaner than the workspace JWT. They are <strong>never injected into the
+                    gunj.arclogi.com workspace</strong>; the workspace authenticates with your
+                    session and is billed against your weekly (paid) or monthly (free) credit
+                    grant. Tokens have their own quota that you pick at mint time, independent of
+                    the workspace counter. <strong>Minting requires a paid tier</strong> (Builder,
+                    Scale, or Enterprise).
                   </p>
                   <div className="mt-5 grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-3">
                     <div className="bg-white p-4">

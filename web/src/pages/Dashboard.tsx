@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import axios from 'axios';
-import { Upload, Play, Pause, Loader2, Sparkles, Zap, Cpu, AlertCircle, Download, Waves, Copy, Check, Mic, Square, ShieldAlert, Volume2, ArrowRight, X, Shuffle, Eye, EyeOff, Key, Trash2 } from 'lucide-react';
+import { Upload, Play, Pause, Loader2, Sparkles, Zap, Cpu, AlertCircle, Download, Waves, Copy, Check, Mic, Square, ShieldAlert, Volume2, ArrowRight, X, Shuffle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
 import { NeuralGrid, FloatingOrbs, NoiseTexture, MagneticButton, PageTransition, ScrollReveal } from '../components/VisualElements';
@@ -55,141 +55,28 @@ interface BillingSnapshot {
   tts: ServiceCredits;
   period_started_at: string;
   period_ends_at: string;
+  /** 30 for free, 7 for paid tiers. Surfaced so the CreditBadge can
+   * tell the user "refreshes weekly" vs "monthly" without hard-coding. */
+  period_days?: number;
 }
 
-// ── API-token card (NST-107) ──────────────────────────────────────────────
-// One card per service. The user pastes a `gunj_<service>_<secret>` key
-// minted on /tokens; we stash it in localStorage (per service) and use it
-// in place of the JWT for all calls in that workspace. Quota debit happens
-// transparently server-side on each call.
-const ApiTokenCard = ({
-  service,
-  token,
-  onChange,
-}: {
-  service: 'asr' | 'tts';
-  token: string;
-  onChange: (next: string) => void;
-}) => {
-  const [draft, setDraft] = useState('');
-  const [reveal, setReveal] = useState(false);
-  const isActive = !!token;
-  const matchesService = token.startsWith(`gunj_${service}_`) || token.startsWith('gunj_both_');
-  const prefix = token ? `${token.slice(0, 14)}...` : '';
-  const apply = () => {
-    const trimmed = draft.trim();
-    if (!trimmed) return;
-    if (!trimmed.startsWith('gunj_')) return;
-    onChange(trimmed);
-    setDraft('');
-  };
-
-  return (
-    <div className="carbon-card mb-3 p-4 md:p-5">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className={clsx(
-            'flex h-9 w-9 items-center justify-center transition-colors',
-            isActive ? 'bg-arclogi-primary text-white' : 'bg-[#f4f4f4] text-arclogi-primary',
-          )}>
-            <Key className="h-4 w-4" />
-          </div>
-          <div>
-            <div className="carbon-label text-arclogi-primary mb-0.5">
-              API Token · {service.toUpperCase()}
-            </div>
-            <div className="text-xs text-[#525252]">
-              Paste a <code className="font-mono text-arclogi-primary">gunj_{service}_*</code> key from{' '}
-              <Link to="/tokens" className="text-arclogi-primary underline-offset-4 hover:underline">
-                /tokens
-              </Link>{' '}
-              to bill this workspace against that key instead of your session.
-            </div>
-          </div>
-        </div>
-        {isActive && (
-          <span
-            className={clsx(
-              'inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.32px]',
-              matchesService
-                ? 'border-[#24a148] text-[#24a148]'
-                : 'border-[#da1e28] text-[#da1e28]',
-            )}
-          >
-            <span className={clsx('h-1.5 w-1.5', matchesService ? 'bg-[#24a148]' : 'bg-[#da1e28]')} />
-            {matchesService ? 'Active' : 'Wrong service scope'}
-          </span>
-        )}
-      </div>
-
-      {isActive ? (
-        <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-3">
-          <div className="md:col-span-8 border border-[#e0e0e0] bg-[#f4f4f4] px-3 py-2">
-            <div className="font-mono text-[10px] uppercase tracking-[0.32px] text-[#6f6f6f]">
-              In use
-            </div>
-            <div className="mt-0.5 flex items-center gap-2">
-              <code className="break-all font-mono text-sm text-[#161616]">
-                {reveal ? token : prefix}
-              </code>
-              <button
-                type="button"
-                onClick={() => setReveal((r) => !r)}
-                aria-label={reveal ? 'Hide token' : 'Show token'}
-                className="ml-auto flex h-7 w-7 items-center justify-center border border-[#c6c6c6] bg-white text-[#525252] hover:bg-arclogi-primary hover:text-white"
-              >
-                {reveal ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-              </button>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => onChange('')}
-            className="md:col-span-4 inline-flex items-center justify-center gap-2 border border-[#da1e28] bg-white px-3 py-2 text-xs font-semibold uppercase tracking-[0.32px] text-[#da1e28] transition-colors hover:bg-[#da1e28] hover:text-white"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            Remove token
-          </button>
-          {!matchesService && (
-            <div className="md:col-span-12 mt-1 flex items-start gap-2 border border-[#da1e28] bg-[#fff1f1] p-3 text-xs text-[#161616]">
-              <AlertCircle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-[#da1e28]" />
-              <span>
-                This token is not scoped to <strong>{service.toUpperCase()}</strong>. The
-                backend will reject {service.toUpperCase()} calls. Mint a new one with{' '}
-                <code className="font-mono text-arclogi-primary">service={service}</code> or{' '}
-                <code className="font-mono text-arclogi-primary">both</code>.
-              </span>
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-12 items-stretch gap-2">
-          <input
-            type="text"
-            inputMode="text"
-            spellCheck={false}
-            autoCorrect="off"
-            autoCapitalize="off"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') apply(); }}
-            placeholder={`gunj_${service}_…`}
-            className="md:col-span-9 carbon-input"
-          />
-          <button
-            type="button"
-            onClick={apply}
-            disabled={!draft.trim().startsWith('gunj_')}
-            className="md:col-span-3 carbon-button justify-center disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Key className="h-4 w-4" />
-            Use token
-          </button>
-        </div>
-      )}
-    </div>
-  );
-};
+// NST-107: the in-workspace API-token card has been retired.
+//
+// API keys are for the customer's own server-side code (cURL, Python
+// SDK, server SDKs) — never for this site's workspace. The workspace
+// always authenticates with the user's session JWT and bills against the
+// user's weekly (paid) or monthly (free) credit grant.
+//
+// Mixing keys with workspace calls created two problems:
+//   1. A stale `gunj_*` value lingering in localStorage from an older
+//      session caused free users to see "Invalid or expired API token"
+//      instead of being able to use their free credits.
+//   2. It blurred the contract: workspace = subscription credits, API
+//      key = server-to-server quota. Customers were confused about
+//      which counter was being debited.
+//
+// We also wipe any legacy `arclogi_api_token_*` entries on mount so
+// existing users never get the stale-token error after this deploy.
 
 // ── Credit badge (NST-110) ────────────────────────────────────────────────
 // Shows the signed-in user's remaining credits for the active workspace
@@ -215,6 +102,10 @@ const CreditBadge = ({
   const resetLabel = resetAt && !Number.isNaN(resetAt.getTime())
     ? resetAt.toLocaleDateString(undefined, { month: 'short', day: '2-digit' })
     : null;
+  const cadenceLabel =
+    billing.period_days === 7 ? 'refreshes weekly'
+      : billing.period_days === 30 ? 'refreshes monthly'
+      : 'auto-refreshes';
   const tier = billing.tier.toUpperCase();
   const formatN = (n: number) => new Intl.NumberFormat('en-IN').format(n);
 
@@ -246,8 +137,9 @@ const CreditBadge = ({
               )}>
                 {tier}
               </span>
+              <span className="font-mono">{cadenceLabel}</span>
               {resetLabel && (
-                <span className="font-mono">resets {resetLabel}</span>
+                <span className="font-mono">· next {resetLabel}</span>
               )}
             </div>
           </div>
@@ -376,34 +268,22 @@ const Dashboard = () => {
   const location = useLocation();
   const [activeTab, setActiveTab] = useState<'asr' | 'tts'>('asr');
 
-  // ── Per-service API tokens (NST-107 follow-up) ─────────────────────────
-  // The Tokens page mints `gunj_*` keys; users can paste them here to call
-  // /asr or /tts as a server-side integration would, debiting that token's
-  // quota instead of the JWT session. Persisted to localStorage per service
-  // so a refresh keeps them. Validation is light client-side — the backend
-  // returns 401 for malformed/expired/revoked keys.
-  const [asrApiToken, setAsrApiToken] = useState<string>(() => localStorage.getItem('arclogi_api_token_asr') || '');
-  const [ttsApiToken, setTtsApiToken] = useState<string>(() => localStorage.getItem('arclogi_api_token_tts') || '');
-
+  // NST-107: clear any legacy `arclogi_api_token_*` localStorage entries
+  // left over from before we retired the workspace API-token card. They
+  // would otherwise still be shipped on every workspace call and cause
+  // 401 "Invalid or expired API token" for free users with stale keys.
   useEffect(() => {
-    if (asrApiToken) localStorage.setItem('arclogi_api_token_asr', asrApiToken);
-    else localStorage.removeItem('arclogi_api_token_asr');
-  }, [asrApiToken]);
-  useEffect(() => {
-    if (ttsApiToken) localStorage.setItem('arclogi_api_token_tts', ttsApiToken);
-    else localStorage.removeItem('arclogi_api_token_tts');
-  }, [ttsApiToken]);
+    localStorage.removeItem('arclogi_api_token_asr');
+    localStorage.removeItem('arclogi_api_token_tts');
+  }, []);
 
-  // Helper: API token wins over the JWT session for that service. Returns
-  // a headers object suitable for axios `headers:`.
-  const buildAuthHeaders = useCallback((service: 'asr' | 'tts'): Record<string, string> | undefined => {
-    const apiToken = service === 'asr' ? asrApiToken : ttsApiToken;
-    if (apiToken && apiToken.startsWith('gunj_')) {
-      return { Authorization: `Bearer ${apiToken.trim()}` };
-    }
+  // Workspace auth is always the session JWT. API keys (gunj_*) are for
+  // the customer's own server-side code and live entirely in their
+  // backend — never reach this UI.
+  const buildAuthHeaders = useCallback((): Record<string, string> | undefined => {
     const jwt = localStorage.getItem('arclogi_token');
     return jwt ? { Authorization: `Bearer ${jwt}` } : undefined;
-  }, [asrApiToken, ttsApiToken]);
+  }, []);
 
   // ── Billing + credits (NST-110) ────────────────────────────────────────
   // The workspace fetches /tokens/billing once on mount. It gives us
@@ -623,7 +503,7 @@ const Dashboard = () => {
         const formData = new FormData();
         formData.append('file', nextItem.file);
         try {
-          const auth = buildAuthHeaders('asr');
+          const auth = buildAuthHeaders();
           const response = await axios.post(`${API_BASE_URL}/asr/transcribe`, formData, {
             headers: {
               'Content-Type': 'multipart/form-data',
@@ -767,7 +647,7 @@ const Dashboard = () => {
     const formData = new FormData();
     formData.append('file', targetFile);
     try {
-      const auth = buildAuthHeaders('asr');
+      const auth = buildAuthHeaders();
       const response = await axios.post(`${API_BASE_URL}/asr/transcribe`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
@@ -788,7 +668,7 @@ const Dashboard = () => {
 
     const poll = async () => {
         try {
-            const auth = buildAuthHeaders(type);
+            const auth = buildAuthHeaders();
             const res = await axios.get(`${API_BASE_URL}/${endpoint}/${jobId}`, {
                 ...(type === 'tts' ? { responseType: 'blob' } : {}),
                 headers: auth,
@@ -844,7 +724,7 @@ const Dashboard = () => {
     setIsLoading(true); setError(null);
     if (audioRef.current) { audioRef.current.pause(); setIsPlaying(false); }
     try {
-      const auth = buildAuthHeaders('tts');
+      const auth = buildAuthHeaders();
       const response = await axios.post(`${API_BASE_URL}/tts/synthesize`, { text: ttsText, voice: selectedVoice, tempo: 1.0, pitch: 0.0 }, {
         headers: auth,
       });
@@ -1001,12 +881,10 @@ const Dashboard = () => {
               ) : (
                 <motion.div key="asr" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }}>
 
-                  {/* NST-110: only paid users see the API-token entry area.
-                      Free + anonymous get the workspace UI without the
-                      server-side-integration controls. */}
-                  {billing?.can_mint_tokens && (
-                    <ApiTokenCard service="asr" token={asrApiToken} onChange={setAsrApiToken} />
-                  )}
+                  {/* Workspace always auths with the session JWT. API
+                      keys live on /tokens and are for the customer's
+                      own server-side code — see ApiTokenCard removal
+                      note at the top of this file. */}
                   {billing && <CreditBadge billing={billing} service="asr" />}
 
                   {/* Step 1+2: Upload & Transcribe — side by side */}
@@ -1205,9 +1083,6 @@ const Dashboard = () => {
               ) : (
                 <motion.div key="tts" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }}>
 
-                  {billing?.can_mint_tokens && (
-                    <ApiTokenCard service="tts" token={ttsApiToken} onChange={setTtsApiToken} />
-                  )}
                   {billing && <CreditBadge billing={billing} service="tts" />}
 
                   {/* Step 1: Voice Selection */}

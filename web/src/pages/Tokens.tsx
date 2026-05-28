@@ -252,15 +252,18 @@ const Tokens = () => {
                   )}
                 </div>
                 <h1 className="carbon-display text-4xl md:text-5xl">
-                  Mint server-side API keys for ASR and TTS.
+                  API keys for your server-side code.
                 </h1>
                 <p className="carbon-body carbon-readable mt-6">
-                  Each token is bound to one service (or both), carries a fixed call quota, and
-                  expires on a date you pick. Drop the secret into your backend's{' '}
+                  Mint a token here, copy it once, and drop it into <strong>your own
+                  backend's</strong>{' '}
                   <code className="border border-[#e0e0e0] bg-[#f4f4f4] px-1.5 py-0.5 font-mono text-xs text-arclogi-primary">
                     Authorization: Bearer
                   </code>{' '}
-                  header and you're live — no JWT refresh dance required.
+                  header. Each token is bound to one service (or both), has its own quota
+                  you choose at mint time, and expires on a date you pick. Keys are{' '}
+                  <strong>never used inside this site's workspace</strong> — the workspace bills
+                  your weekly credit grant directly.
                 </p>
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                   {canMint ? (
@@ -323,9 +326,10 @@ const Tokens = () => {
                     </div>
                   </div>
                   <p className="carbon-body mt-3">
-                    Free accounts get full workspace access for ASR and TTS — same voices, same models,
-                    same quality. To wire Gunj into a server-side backend with a long-lived key, upgrade
-                    to a paid tier. Starting at <strong>NPR 3,900 / month</strong> (annual) or pay-as-you-go.
+                    Free accounts get full workspace access (5 ASR + 5 TTS calls per month, refreshes monthly).
+                    Paid tiers get a much larger weekly-refresh grant in the workspace <em>and</em> the
+                    ability to mint API keys for their own backend integrations. Starting at{' '}
+                    <strong>NPR 3,900 / month</strong> (annual) or pay-as-you-go.
                   </p>
                 </div>
                 <div className="lg:col-span-4 flex flex-col gap-2.5">

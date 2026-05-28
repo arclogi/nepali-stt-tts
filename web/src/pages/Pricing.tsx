@@ -227,8 +227,12 @@ const FAQS: { q: string; a: string }[] = [
     a: 'Plain Unicode codepoint count of the text payload, including spaces and punctuation. Devanagari conjuncts count by their codepoints, not visual glyphs, which matches every other provider (Google, Azure, ElevenLabs).',
   },
   {
-    q: 'What happens when I run past a monthly bundle?',
-    a: 'Each authenticated call debits one credit from your monthly grant — Free gets 5 ASR + 5 TTS, Builder 3,000 + 5,000, Scale 20,000 + 50,000, Enterprise effectively unlimited. The atomic counter rolls over every 30 days. When you hit zero you get a 429 telling you the next refresh date plus an upgrade link. Anonymous callers (no sign-in) get exactly one ASR and one TTS call per IP per 24 hours.',
+    q: 'How do credits work?',
+    a: 'Each authenticated workspace call debits one credit from your service grant. Free users get 5 ASR + 5 TTS per month. Paid tiers (Builder / Scale / Enterprise) refresh weekly — Builder 3,000 + 5,000, Scale 20,000 + 50,000, Enterprise effectively unlimited. The counter resets automatically on the period boundary; when you hit zero you get a 429 telling you the next refresh date. Anonymous callers (no sign-in) get exactly one ASR and one TTS call per IP per 24 hours.',
+  },
+  {
+    q: 'What\'s the difference between workspace credits and API tokens?',
+    a: 'Workspace credits cover everything you do logged into gunj.arclogi.com — they refresh weekly on paid tiers. API tokens are separate: you mint them on /tokens and use them in your own server-side code (cURL, Python, server SDKs) with their own quota that you choose at creation. API tokens are never used inside this site\'s workspace — they\'re for your backend integrations only.',
   },
   {
     q: 'Why is Gunj cheaper than Google or Azure?',

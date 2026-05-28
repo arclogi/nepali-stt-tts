@@ -289,6 +289,7 @@ class BillingInfo(BaseModel):
     tts: ServiceCredits
     period_started_at: str
     period_ends_at: str
+    period_days: int  # 30 for free, 7 for paid tiers (NST-107: weekly refresh perk)
 
 
 @router.get("/billing", response_model=BillingInfo)
@@ -298,6 +299,8 @@ async def get_billing_info(user: dict = Depends(get_current_user)) -> BillingInf
     role = (user.get("role") or "").lower()
     tier = (user.get("tier") or "free").lower()
     can_mint = role == "super_admin" or tier in _PAID_TIERS
+
+    from api.utils.credits import _period_days_for  # type: ignore[attr-defined]
 
     state = credit_summary(user["email"])
     return BillingInfo(
@@ -309,6 +312,7 @@ async def get_billing_info(user: dict = Depends(get_current_user)) -> BillingInf
         tts=ServiceCredits(used=state.tts_used, total=state.tts_total, remaining=state.tts_remaining()),
         period_started_at=state.period_started_at.isoformat(),
         period_ends_at=state.period_ends_at.isoformat(),
+        period_days=_period_days_for(state.tier),
     )
 
 
