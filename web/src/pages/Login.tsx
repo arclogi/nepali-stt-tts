@@ -82,12 +82,31 @@ const Login = () => {
     }
   };
 
+  /** Resolve the post-login destination.
+   *
+   * Order of precedence (NST-108 / NST-109):
+   *   1. `?redirect=` query param — used by the Pricing → /checkout flow
+   *      and by ProtectedRoute's bounce-to-login. Anything not starting
+   *      with `/` is rejected so an attacker cannot smuggle an off-site
+   *      open-redirect through this surface.
+   *   2. Role-based landing (`/admin` for staff/researcher/super_admin,
+   *      `/dashboard` for everyone else).
+   */
+  const postLoginTarget = (role: string | null | undefined): string => {
+    const requested = searchParams.get('redirect');
+    if (requested && requested.startsWith('/') && !requested.startsWith('//')) {
+      return requested;
+    }
+    return landingPathForRole(role);
+  };
+
   useEffect(() => {
     const existingToken = localStorage.getItem('arclogi_token');
     if (existingToken) {
       const existingRole = localStorage.getItem('arclogi_role');
-      navigate(landingPathForRole(existingRole), { replace: true });
+      navigate(postLoginTarget(existingRole), { replace: true });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate]);
 
   useEffect(() => {
@@ -117,13 +136,13 @@ const Login = () => {
         } else {
           localStorage.setItem('arclogi_token', res.data.access_token);
           localStorage.setItem('arclogi_role', res.data.role);
-          navigate(landingPathForRole(res.data.role), { replace: true });
+          navigate(postLoginTarget(res.data.role), { replace: true });
         }
       } else if (mode === '2fa_verify') {
         const res = await axios.post(`${API_BASE_URL}/auth/verify-2fa`, { email, token: totpToken });
         localStorage.setItem('arclogi_token', res.data.access_token);
         localStorage.setItem('arclogi_role', res.data.role);
-        navigate(landingPathForRole(res.data.role), { replace: true });
+        navigate(postLoginTarget(res.data.role), { replace: true });
       }
     } catch (err) {
       if (axios.isAxiosError(err)) {

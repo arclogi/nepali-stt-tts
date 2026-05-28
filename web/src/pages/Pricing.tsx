@@ -1,152 +1,21 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { LucideIcon } from 'lucide-react';
 import {
   ArrowRight,
   BadgeCheck,
-  Building2,
   Calculator,
   Check,
   ExternalLink,
   Headphones,
   Mic,
-  Rocket,
   ShieldCheck,
-  TerminalSquare,
   Volume2,
   Wallet,
   Zap,
 } from 'lucide-react';
 import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
+import { TIERS, formatNpr, tierCtaHref, type Billing, type Tier } from '../lib/pricing';
 
-type Billing = 'monthly' | 'annual';
-
-type Tier = {
-  id: 'starter' | 'builder' | 'scale' | 'enterprise';
-  name: string;
-  tagline: string;
-  icon: LucideIcon;
-  priceMonthly: number | null;
-  priceAnnual: number | null;
-  priceUnit: string;
-  cta: { label: string; to: string };
-  audience: string;
-  highlight?: boolean;
-  features: { label: string; sublabel?: string }[];
-  meterTags: { label: string; value: string }[];
-};
-
-// Tiers are anchored to real published competitor prices — see BENCHMARKS
-// below. ASR rate (NPR/min) sits between Sarvam AI's ₹0.50/min (Indic
-// generic) and Google Cloud Speech-to-Text's $0.016/min (~NPR 2.13).
-// TTS rate (NPR/1k chars) sits close to Google Cloud TTS Standard
-// ($4/M chars ≈ NPR 0.53/1k) while staying well below WaveNet/ElevenLabs
-// premium voices. Monthly bundles discount the unit rate by 25–35%.
-const TIERS: Tier[] = [
-  {
-    id: 'starter',
-    name: 'Starter',
-    tagline: 'Try us with NPR 500 free credit.',
-    icon: TerminalSquare,
-    priceMonthly: 0,
-    priceAnnual: 0,
-    priceUnit: 'pay-as-you-go · NPR',
-    cta: { label: 'Sign up free', to: '/signup?tier=starter' },
-    audience: 'Hobby projects and POCs',
-    features: [
-      { label: 'NPR 500 free credit on signup', sublabel: 'matches Sarvam AI\'s ₹1,000 trial' },
-      { label: 'ASR: NPR 1.50 / minute', sublabel: 'rounded up per second after VAD' },
-      { label: 'TTS: NPR 0.60 / 1,000 characters', sublabel: 'all 4 voices, same rate' },
-      { label: 'All 4 trained voices', sublabel: 'Sita · Gita · Bibek · Prakash' },
-      { label: 'No monthly commitment' },
-      { label: 'Community support (Discord)' },
-    ],
-    meterTags: [
-      { label: 'Free credit', value: 'NPR 500' },
-      { label: 'Concurrency', value: '2' },
-      { label: 'Retention', value: '7 d' },
-    ],
-  },
-  {
-    id: 'builder',
-    name: 'Builder',
-    tagline: 'Wire Gunj into a real product.',
-    icon: Rocket,
-    priceMonthly: 4500,
-    priceAnnual: 3900,
-    priceUnit: 'NPR / month · bundle',
-    cta: { label: 'Start Builder', to: '/signup?tier=builder' },
-    audience: 'Solo founders and small product teams',
-    highlight: true,
-    features: [
-      { label: '3,000 ASR minutes / month', sublabel: 'effective NPR 1.10/min (−27%)' },
-      { label: '5M TTS characters / month', sublabel: 'effective NPR 0.45/1k chars (−25%)' },
-      { label: 'Overage at pay-as-you-go rates' },
-      { label: '5 concurrent jobs per token' },
-      { label: 'Signed-URL audio downloads' },
-      { label: 'Private workspace + audit log' },
-      { label: '30-day result retention' },
-      { label: 'Email support, 1 business day' },
-    ],
-    meterTags: [
-      { label: 'Concurrency', value: '5' },
-      { label: 'Retention', value: '30 d' },
-      { label: 'Support', value: 'Email · 1 BD' },
-    ],
-  },
-  {
-    id: 'scale',
-    name: 'Scale',
-    tagline: 'Production traffic with an SLA.',
-    icon: Zap,
-    priceMonthly: 24000,
-    priceAnnual: 20800,
-    priceUnit: 'NPR / month · bundle',
-    cta: { label: 'Start Scale', to: '/signup?tier=scale' },
-    audience: 'Teams shipping to thousands of users',
-    features: [
-      { label: '20,000 ASR minutes / month', sublabel: 'effective NPR 0.90/min (−40%)' },
-      { label: '50M TTS characters / month', sublabel: 'effective NPR 0.38/1k chars (−37%)' },
-      { label: '20 ASR · 10 TTS concurrency' },
-      { label: 'Webhook callbacks on job complete' },
-      { label: 'Custom voice clone (1 voice, on request)' },
-      { label: '99.5% uptime SLA + status page' },
-      { label: 'Priority queue lane' },
-      { label: 'Email support, 4 hours' },
-    ],
-    meterTags: [
-      { label: 'Concurrency', value: '20 / 10' },
-      { label: 'Retention', value: '90 d' },
-      { label: 'Support', value: 'Email · 4 h' },
-    ],
-  },
-  {
-    id: 'enterprise',
-    name: 'Enterprise',
-    tagline: 'On-prem, dedicated, or co-developed.',
-    icon: Building2,
-    priceMonthly: null,
-    priceAnnual: null,
-    priceUnit: 'Quoted to fit',
-    cta: { label: 'Talk to sales', to: '/contact?tier=enterprise' },
-    audience: 'Banks, telcos, gov, regulated industries',
-    features: [
-      { label: 'Committed-use pricing', sublabel: 'quoted against your forecast volume' },
-      { label: 'Dedicated CPU/GPU pool', sublabel: 'no shared-tenant noise' },
-      { label: 'On-prem or VPC deployment' },
-      { label: 'Custom voices trained on your corpus' },
-      { label: 'Data residency in Nepal' },
-      { label: 'Single sign-on (SAML / OIDC)' },
-      { label: '99.9% uptime SLA + named TAM' },
-      { label: 'Signed MSA + DPA' },
-    ],
-    meterTags: [
-      { label: 'Concurrency', value: 'Custom' },
-      { label: 'Retention', value: 'Custom' },
-      { label: 'Support', value: '24×7 · 1 h' },
-    ],
-  },
-];
 
 // Real, cited competitor prices. The Gunj rates we publish above were set
 // by anchoring against these — keep this table in sync if competitors
@@ -248,8 +117,8 @@ const FAQS: { q: string; a: string }[] = [
   },
 ];
 
-const formatNpr = (n: number) =>
-  new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(n);
+// formatNpr now lives in ../data/pricing — imported above so the Pricing
+// page and the Checkout page format numbers identically.
 
 /** Compute the headline annual-discount percentage across every paid tier.
  *
@@ -269,6 +138,11 @@ const computeAnnualDiscountPct = (tiers: Tier[]): number => {
 const Pricing = () => {
   const [billing, setBilling] = useState<Billing>('annual');
   const annualDiscountPct = computeAnnualDiscountPct(TIERS);
+  // Cheap login probe — the JWT in localStorage is enough to decide whether
+  // a tier CTA should route directly to /checkout or first via /login. We
+  // don't verify the token here; that's the backend's job once they hit
+  // the /checkout route's ProtectedRoute guard.
+  const isLoggedIn = typeof window !== 'undefined' && !!localStorage.getItem('arclogi_token');
 
   useEffect(() => {
     // NST-109: external upgrade links use /pricing#tier-builder etc.
@@ -417,7 +291,7 @@ const Pricing = () => {
           <div className="carbon-container">
             <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2 lg:grid-cols-4">
               {TIERS.map((tier) => (
-                <TierCard key={tier.id} tier={tier} billing={billing} />
+                <TierCard key={tier.id} tier={tier} billing={billing} isLoggedIn={isLoggedIn} />
               ))}
             </div>
             <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.32px] text-[#6f6f6f]">
@@ -636,7 +510,16 @@ const Pricing = () => {
   );
 };
 
-const TierCard = ({ tier, billing }: { tier: Tier; billing: Billing }) => {
+const TierCard = ({
+  tier,
+  billing,
+  isLoggedIn,
+}: {
+  tier: Tier;
+  billing: Billing;
+  isLoggedIn: boolean;
+}) => {
+  const ctaHref = tierCtaHref(tier, isLoggedIn, billing);
   const Icon = tier.icon;
   const price = billing === 'monthly' ? tier.priceMonthly : tier.priceAnnual;
   const showPrice = price !== null;
@@ -824,18 +707,23 @@ const TierCard = ({ tier, billing }: { tier: Tier; billing: Billing }) => {
         ))}
       </div>
 
-      {/* ── CTA pinned at the very bottom ─────────────────── */}
-      {tier.highlight ? (
-        <Link to={tier.cta.to} className="carbon-button mt-5 justify-between">
-          {tier.cta.label}
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-      ) : (
-        <Link to={tier.cta.to} className="carbon-button-ghost mt-5 justify-between">
-          {tier.cta.label}
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-      )}
+      {/* ── CTA pinned at the very bottom ─────────────────────
+          All four CTAs share the same shape (full-width, 44px, label
+          left, arrow right). The highlighted tier inverts the colours
+          (solid primary) to keep the visual hierarchy. This replaces
+          the earlier mix of solid-button-vs-text-link that left the row
+          looking asymmetric — see the screenshot attached to NST-108. */}
+      <Link
+        to={ctaHref}
+        className={`mt-5 inline-flex h-11 items-center justify-between gap-2 px-4 text-sm font-semibold uppercase tracking-[0.32px] transition-colors ${
+          tier.highlight
+            ? 'bg-arclogi-primary text-white hover:bg-arclogi-secondary'
+            : 'border border-arclogi-primary bg-white text-arclogi-primary hover:bg-arclogi-primary hover:text-white'
+        }`}
+      >
+        {tier.ctaLabel}
+        <ArrowRight className="h-4 w-4" />
+      </Link>
     </div>
   );
 };

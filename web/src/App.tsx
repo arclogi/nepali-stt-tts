@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
 import { NeuralGrid } from './components/VisualElements';
 import axios from 'axios';
@@ -15,6 +15,7 @@ import AuthCallback from './pages/AuthCallback';
 import ApiDocs from './pages/ApiDocs';
 import Pricing from './pages/Pricing';
 import Tokens from './pages/Tokens';
+import Checkout from './pages/Checkout';
 import Privacy from './pages/Privacy';
 import Terms from './pages/Terms';
 import { Layout } from './layouts/Layout';
@@ -22,8 +23,16 @@ import { Layout } from './layouts/Layout';
 // Authorization Guard
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const token = localStorage.getItem('arclogi_token');
+  const location = useLocation();
   if (!token) {
-    return <Navigate to="/login" replace />;
+    // Forward the original path (+ query + hash) so /login can bounce
+    // the user back after auth. Used by the Pricing → /checkout flow
+    // among others.
+    const here = `${location.pathname}${location.search}${location.hash}`;
+    const target = here && here !== '/login'
+      ? `/login?redirect=${encodeURIComponent(here)}`
+      : '/login';
+    return <Navigate to={target} replace />;
   }
   return <>{children}</>;
 };
@@ -128,6 +137,14 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <Tokens />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/checkout"
+                element={
+                  <ProtectedRoute>
+                    <Checkout />
                   </ProtectedRoute>
                 }
               />
