@@ -8,10 +8,8 @@ import {
   ExternalLink,
   Headphones,
   Mic,
-  ShieldCheck,
   Volume2,
   Wallet,
-  Zap,
 } from 'lucide-react';
 import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
 import { TIERS, formatNpr, tierCtaHref, type Billing, type Tier } from '../lib/pricing';
@@ -75,15 +73,6 @@ const BENCHMARKS: {
     notes: '$5/mo for 30k credits · 1 credit ≈ 1 char on v2',
     source: 'elevenlabs.io/pricing',
   },
-  {
-    vendor: 'Paaila Technology',
-    product: 'Nepali ASR / TTS API',
-    language: 'Nepali only',
-    asrPrice: 'Not published',
-    ttsPrice: 'Not published',
-    notes: 'Pages say "coming real soon" · contact for quote',
-    source: 'paailatechnology.com/ai',
-  },
 ];
 
 const FAQS: { q: string; a: string }[] = [
@@ -109,7 +98,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Do you offer student or open-source discounts?',
-    a: 'Yes. Verified .edu.np students get Builder at 50% off for 12 months. Open-source projects with an MIT/Apache/BSD license on a public repo can apply for free Builder credits. Email support@arclogi.com to enroll.',
+    a: 'Yes. Verified .edu.np students get Builder at 50% off for 12 months. Open-source projects with an MIT/Apache/BSD license on a public repo can apply for free Builder credits. Email info@arclogi.com to enroll.',
   },
   {
     q: 'How do I pay from Nepal?',
@@ -400,10 +389,10 @@ const Pricing = () => {
                 <p className="carbon-body md:col-span-5">
                   If you don't see your scenario, mail{' '}
                   <a
-                    href="mailto:support@arclogi.com"
+                    href="mailto:info@arclogi.com"
                     className="font-mono text-arclogi-primary underline-offset-4 hover:underline"
                   >
-                    support@arclogi.com
+                    info@arclogi.com
                   </a>{' '}
                   — a human in the Gunj team replies within a business day.
                 </p>
@@ -550,39 +539,11 @@ const TierCard = ({
   // so price/header pin to the top, meter strip + CTA pin to the bottom,
   // and the variable-length feature list absorbs the remainder. Every
   // card therefore reaches the same total height regardless of how many
-  // bullets it advertises. The per-tier extras (DPA note for Scale,
-  // turnaround note for Enterprise) are now sized to a fixed 56px slot so
-  // they don't perturb the alignment either; Free + Builder render an
-  // empty placeholder of the same height to keep CTAs aligned.
-
+  // bullets it advertises.
+  //
   // NB: the `Most teams` badge sits inside the card (top-3) instead of
   // breaking out above it — that used to lift the Scale column above the
   // grid baseline and split the row visually.
-  const extraNote = (() => {
-    if (tier.id === 'scale') {
-      return (
-        <div className="flex items-start gap-2 border border-[#0caadc] bg-[#edf5ff] p-3">
-          <ShieldCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-arclogi-primary" />
-          <p className="text-xs leading-5 text-[#161616]">
-            Counter-signed DPA for cross-border processing on request.
-          </p>
-        </div>
-      );
-    }
-    if (tier.id === 'enterprise') {
-      return (
-        <div className="flex items-start gap-2 border border-[#393939] bg-[#161616] p-3">
-          <Zap className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#78a9ff]" />
-          <p className="text-xs leading-5 text-white">
-            Avg turnaround on signed MSA + first call: 14 business days.
-          </p>
-        </div>
-      );
-    }
-    // Invisible placeholder — same min-height as the populated variants
-    // so the meter strip + CTA stay on the same baseline.
-    return <div aria-hidden="true" className="min-h-[60px]" />;
-  })();
 
   return (
     <div
@@ -691,9 +652,6 @@ const TierCard = ({
           </li>
         ))}
       </ul>
-
-      {/* ── Extras (fixed-min-height) ─────────────────────── */}
-      <div className="mt-5">{extraNote}</div>
 
       {/* ── Meter strip (pinned, same row across all cards) ── */}
       <div className="mt-5 grid grid-cols-3 gap-px border border-[#e0e0e0] bg-[#e0e0e0]">

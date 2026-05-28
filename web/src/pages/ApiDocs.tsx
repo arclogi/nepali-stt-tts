@@ -522,10 +522,10 @@ const ApiDocs = () => {
                     For integration support, error matrices, or escalations, contact the ArcLogi developer team:
                   </p>
                   <a
-                    href="mailto:support@arclogi.com"
+                    href="mailto:info@arclogi.com"
                     className="mt-4 inline-flex items-center gap-2 border-b border-arclogi-primary pb-1 font-mono text-sm font-semibold text-arclogi-primary transition-colors hover:text-arclogi-secondary"
                   >
-                    support@arclogi.com
+                    info@arclogi.com
                     <ArrowRight className="h-4 w-4" />
                   </a>
                 </div>

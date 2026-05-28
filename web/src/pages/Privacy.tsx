@@ -60,7 +60,7 @@ const sections = [
     id: 'rights',
     label: '06',
     title: 'Your Rights',
-    body: 'You may request access, rectification, export, or erasure of your personal data. Email support@arclogi.com from the address registered on the account. We respond within 30 days and confirm completion of the request.',
+    body: 'You may request access, rectification, export, or erasure of your personal data. Email info@arclogi.com from the address registered on the account. We respond within 30 days and confirm completion of the request.',
   },
 ];
 
@@ -199,11 +199,11 @@ const Privacy = () => (
           </div>
 
           <div className="grid gap-px border border-[#393939] bg-[#393939] md:grid-cols-2 lg:grid-cols-4">
-            <a href="mailto:support@arclogi.com" className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]">
+            <a href="mailto:info@arclogi.com" className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]">
               <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff]"><Mail className="h-5 w-5" /></div>
               <div>
                 <h3 className="text-base font-semibold text-white">Email Support</h3>
-                <p className="mt-1 text-sm leading-6 text-[#c6c6c6]">support@arclogi.com</p>
+                <p className="mt-1 text-sm leading-6 text-[#c6c6c6]">info@arclogi.com</p>
               </div>
             </a>
             <Link to="/terms" className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]">
