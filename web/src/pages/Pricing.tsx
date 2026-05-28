@@ -51,7 +51,7 @@ const TIERS: Tier[] = [
     priceMonthly: 0,
     priceAnnual: 0,
     priceUnit: 'pay-as-you-go · NPR',
-    cta: { label: 'Sign up free', to: '/signup' },
+    cta: { label: 'Sign up free', to: '/signup?tier=starter' },
     audience: 'Hobby projects and POCs',
     features: [
       { label: 'NPR 500 free credit on signup', sublabel: 'matches Sarvam AI\'s ₹1,000 trial' },
@@ -75,7 +75,7 @@ const TIERS: Tier[] = [
     priceMonthly: 4500,
     priceAnnual: 3900,
     priceUnit: 'NPR / month · bundle',
-    cta: { label: 'Start Builder', to: '/signup' },
+    cta: { label: 'Start Builder', to: '/signup?tier=builder' },
     audience: 'Solo founders and small product teams',
     highlight: true,
     features: [
@@ -102,7 +102,7 @@ const TIERS: Tier[] = [
     priceMonthly: 24000,
     priceAnnual: 20800,
     priceUnit: 'NPR / month · bundle',
-    cta: { label: 'Start Scale', to: '/signup' },
+    cta: { label: 'Start Scale', to: '/signup?tier=scale' },
     audience: 'Teams shipping to thousands of users',
     features: [
       { label: '20,000 ASR minutes / month', sublabel: 'effective NPR 0.90/min (−40%)' },
@@ -128,7 +128,7 @@ const TIERS: Tier[] = [
     priceMonthly: null,
     priceAnnual: null,
     priceUnit: 'Quoted to fit',
-    cta: { label: 'Talk to sales', to: '/contact' },
+    cta: { label: 'Talk to sales', to: '/contact?tier=enterprise' },
     audience: 'Banks, telcos, gov, regulated industries',
     features: [
       { label: 'Committed-use pricing', sublabel: 'quoted against your forecast volume' },
@@ -271,6 +271,24 @@ const Pricing = () => {
   const annualDiscountPct = computeAnnualDiscountPct(TIERS);
 
   useEffect(() => {
+    // NST-109: external upgrade links use /pricing#tier-builder etc.
+    // Respect the URL hash on mount so the user lands on the recommended
+    // tier card. If no hash is present, scroll to top as before. We use
+    // requestAnimationFrame so the layout has finished rendering before
+    // we measure the anchor's position — otherwise the fixed header
+    // offset can land us above the card.
+    const hash = window.location.hash;
+    if (hash && hash.length > 1) {
+      requestAnimationFrame(() => {
+        const el = document.querySelector(hash);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        window.scrollTo(0, 0);
+      });
+      return;
+    }
     window.scrollTo(0, 0);
   }, []);
 
@@ -620,9 +638,6 @@ const Pricing = () => {
 
 const TierCard = ({ tier, billing }: { tier: Tier; billing: Billing }) => {
   const Icon = tier.icon;
-  // Both modes display the effective per-month rate as the headline number
-  // so the columns are visually comparable. Annual mode also surfaces the
-  // total invoice and the yearly saving below.
   const price = billing === 'monthly' ? tier.priceMonthly : tier.priceAnnual;
   const showPrice = price !== null;
   const isFree = showPrice && price === 0;
@@ -639,8 +654,6 @@ const TierCard = ({ tier, billing }: { tier: Tier; billing: Billing }) => {
     tier.priceMonthly !== null && tier.priceAnnual !== null
       ? Math.max(0, ((tier.priceMonthly as number) - (tier.priceAnnual as number)) * 12)
       : 0;
-  // Price unit string is mode-dependent so users can distinguish
-  // "NPR / month (billed monthly)" from "NPR / month (billed annually)".
   let unitLabel = tier.priceUnit;
   if (showPrice && !isFree) {
     unitLabel =
@@ -649,44 +662,84 @@ const TierCard = ({ tier, billing }: { tier: Tier; billing: Billing }) => {
         : 'NPR / month · billed annually';
   }
 
+  // NST-109: symmetric layout. Cards live in a 4-column grid; their
+  // children are stacked top-to-bottom with `flex-1` on the feature list
+  // so price/header pin to the top, meter strip + CTA pin to the bottom,
+  // and the variable-length feature list absorbs the remainder. Every
+  // card therefore reaches the same total height regardless of how many
+  // bullets it advertises. The per-tier extras (DPA note for Scale,
+  // turnaround note for Enterprise) are now sized to a fixed 56px slot so
+  // they don't perturb the alignment either; Free + Builder render an
+  // empty placeholder of the same height to keep CTAs aligned.
+
+  // NB: the `Most teams` badge sits inside the card (top-3) instead of
+  // breaking out above it — that used to lift the Scale column above the
+  // grid baseline and split the row visually.
+  const extraNote = (() => {
+    if (tier.id === 'scale') {
+      return (
+        <div className="flex items-start gap-2 border border-[#0caadc] bg-[#edf5ff] p-3">
+          <ShieldCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-arclogi-primary" />
+          <p className="text-xs leading-5 text-[#161616]">
+            Counter-signed DPA for cross-border processing on request.
+          </p>
+        </div>
+      );
+    }
+    if (tier.id === 'enterprise') {
+      return (
+        <div className="flex items-start gap-2 border border-[#393939] bg-[#161616] p-3">
+          <Zap className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#78a9ff]" />
+          <p className="text-xs leading-5 text-white">
+            Avg turnaround on signed MSA + first call: 14 business days.
+          </p>
+        </div>
+      );
+    }
+    // Invisible placeholder — same min-height as the populated variants
+    // so the meter strip + CTA stay on the same baseline.
+    return <div aria-hidden="true" className="min-h-[60px]" />;
+  })();
+
   return (
     <div
-      className={`relative flex flex-col bg-white p-6 transition-colors md:p-7 ${
-        tier.highlight ? 'lg:border-t-2 lg:border-arclogi-primary' : ''
+      id={`tier-${tier.id}`}
+      className={`group relative flex h-full flex-col scroll-mt-28 bg-white p-6 transition-colors md:p-7 ${
+        tier.highlight ? 'ring-2 ring-arclogi-primary ring-inset' : ''
       }`}
     >
       {tier.highlight && (
-        <div className="absolute -top-3 left-6 inline-flex w-fit items-center gap-1.5 bg-arclogi-primary px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.32px] text-white">
+        <div className="absolute right-4 top-4 inline-flex items-center gap-1.5 bg-arclogi-primary px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.32px] text-white">
           <BadgeCheck className="h-3 w-3" />
           Most teams
         </div>
       )}
 
-      <div className="flex items-center justify-between border-b border-[#e0e0e0] pb-4">
-        <div className="flex items-center gap-2.5">
-          <div
-            className={`flex h-9 w-9 items-center justify-center ${
-              tier.highlight ? 'bg-arclogi-primary text-white' : 'bg-[#f4f4f4] text-arclogi-primary'
-            }`}
-          >
-            <Icon className="h-4 w-4" />
-          </div>
-          <div>
-            <div className="font-semibold text-[#161616]">{tier.name}</div>
-            <div className="font-mono text-[10px] uppercase tracking-[0.32px] text-[#6f6f6f]">
-              {tier.audience}
-            </div>
+      {/* ── Header (fixed, top-aligned) ─────────────────────── */}
+      <div className="flex items-center gap-2.5 border-b border-[#e0e0e0] pb-4">
+        <div
+          className={`flex h-9 w-9 flex-shrink-0 items-center justify-center ${
+            tier.highlight ? 'bg-arclogi-primary text-white' : 'bg-[#f4f4f4] text-arclogi-primary'
+          }`}
+        >
+          <Icon className="h-4 w-4" />
+        </div>
+        <div className="min-w-0">
+          <div className="font-semibold text-[#161616]">{tier.name}</div>
+          <div className="truncate font-mono text-[10px] uppercase tracking-[0.32px] text-[#6f6f6f]">
+            {tier.audience}
           </div>
         </div>
       </div>
 
-      <p className="mt-4 text-sm leading-6 text-[#525252]">{tier.tagline}</p>
+      <p className="mt-4 min-h-[42px] text-sm leading-6 text-[#525252]">{tier.tagline}</p>
 
-      <div className="mt-5 border-b border-[#e0e0e0] pb-5">
+      {/* ── Price block (fixed-height region so all 4 columns align) ── */}
+      <div className="mt-5 min-h-[170px] border-b border-[#e0e0e0] pb-5">
         {showPrice ? (
           isFree ? (
             <>
-              <div className="font-mono text-[28px] font-semibold leading-none text-[#161616]">
+              <div className="font-mono text-[34px] font-semibold leading-none text-[#161616]">
                 Free
               </div>
               <div className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.32px] text-[#6f6f6f]">
@@ -704,8 +757,6 @@ const TierCard = ({ tier, billing }: { tier: Tier; billing: Billing }) => {
               <div className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.32px] text-[#6f6f6f]">
                 {unitLabel}
               </div>
-              {/* Annual breakdown: surface the actual yearly invoice and the
-                  saving against month-by-month billing. */}
               {isAnnualBundle && annualTotal !== null && monthlyTotalPerYear !== null && (
                 <div className="mt-3 space-y-1">
                   <div className="font-mono text-[11px] text-[#161616]">
@@ -727,7 +778,7 @@ const TierCard = ({ tier, billing }: { tier: Tier; billing: Billing }) => {
           )
         ) : (
           <>
-            <div className="font-mono text-[28px] font-semibold leading-none text-[#161616]">
+            <div className="font-mono text-[34px] font-semibold leading-none text-[#161616]">
               Let's talk
             </div>
             <div className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.32px] text-[#6f6f6f]">
@@ -737,19 +788,8 @@ const TierCard = ({ tier, billing }: { tier: Tier; billing: Billing }) => {
         )}
       </div>
 
-      {tier.highlight ? (
-        <Link to={tier.cta.to} className="carbon-button mt-5 justify-between">
-          {tier.cta.label}
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-      ) : (
-        <Link to={tier.cta.to} className="carbon-button-ghost mt-5 justify-between">
-          {tier.cta.label}
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-      )}
-
-      <ul className="mt-6 space-y-3">
+      {/* ── Features (flex-grow region; absorbs height variation) ── */}
+      <ul className="mt-5 flex-1 space-y-3">
         {tier.features.map((f) => (
           <li key={f.label} className="flex items-start gap-2.5">
             <Check
@@ -769,7 +809,11 @@ const TierCard = ({ tier, billing }: { tier: Tier; billing: Billing }) => {
         ))}
       </ul>
 
-      <div className="mt-6 grid grid-cols-3 gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
+      {/* ── Extras (fixed-min-height) ─────────────────────── */}
+      <div className="mt-5">{extraNote}</div>
+
+      {/* ── Meter strip (pinned, same row across all cards) ── */}
+      <div className="mt-5 grid grid-cols-3 gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
         {tier.meterTags.map((m) => (
           <div key={m.label} className="bg-white px-2.5 py-2.5">
             <div className="font-mono text-[10px] uppercase tracking-[0.32px] text-[#6f6f6f]">
@@ -780,22 +824,17 @@ const TierCard = ({ tier, billing }: { tier: Tier; billing: Billing }) => {
         ))}
       </div>
 
-      {tier.id === 'scale' && (
-        <div className="mt-5 flex items-start gap-2 border border-[#0caadc] bg-[#edf5ff] p-3">
-          <ShieldCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-arclogi-primary" />
-          <p className="text-xs leading-5 text-[#161616]">
-            Includes a counter-signed DPA for cross-border processing on request.
-          </p>
-        </div>
-      )}
-
-      {tier.id === 'enterprise' && (
-        <div className="mt-5 flex items-start gap-2 border border-[#393939] bg-[#161616] p-3">
-          <Zap className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#78a9ff]" />
-          <p className="text-xs leading-5 text-white">
-            Average turnaround on a signed MSA + first inference call: 14 business days.
-          </p>
-        </div>
+      {/* ── CTA pinned at the very bottom ─────────────────── */}
+      {tier.highlight ? (
+        <Link to={tier.cta.to} className="carbon-button mt-5 justify-between">
+          {tier.cta.label}
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      ) : (
+        <Link to={tier.cta.to} className="carbon-button-ghost mt-5 justify-between">
+          {tier.cta.label}
+          <ArrowRight className="h-4 w-4" />
+        </Link>
       )}
     </div>
   );

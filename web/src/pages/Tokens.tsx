@@ -272,7 +272,7 @@ const Tokens = () => {
                       Create new token
                     </button>
                   ) : (
-                    <Link to="/pricing" className="carbon-button">
+                    <Link to="/pricing#tier-builder" className="carbon-button">
                       <Rocket className="h-4 w-4" />
                       Upgrade to mint tokens
                     </Link>
@@ -333,7 +333,7 @@ const Tokens = () => {
                   </p>
                 </div>
                 <div className="lg:col-span-4 flex flex-col gap-2.5">
-                  <Link to="/pricing" className="carbon-button justify-center">
+                  <Link to="/pricing#tier-builder" className="carbon-button justify-center">
                     <Wallet className="h-4 w-4" />
                     See pricing &amp; upgrade
                   </Link>
@@ -508,7 +508,7 @@ const EmptyState = ({ canMint, onCreate }: { canMint: boolean; onCreate: () => v
         Create your first token
       </button>
     ) : (
-      <Link to="/pricing" className="carbon-button mx-auto mt-6 w-fit">
+      <Link to="/pricing#tier-builder" className="carbon-button mx-auto mt-6 w-fit">
         <Rocket className="h-4 w-4" />
         See pricing
       </Link>

@@ -158,7 +158,7 @@ const CreditBadge = ({
           </div>
           {(billing.tier === 'free' || overConsumed || lowOnCredits) && (
             <Link
-              to="/pricing"
+              to="/pricing#tier-builder"
               className="inline-flex items-center gap-1 border border-arclogi-primary bg-white px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.32px] text-arclogi-primary transition-colors hover:bg-arclogi-primary hover:text-white"
             >
               Upgrade
