@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
 
 const heroStats = [
-  { value: 'v1.2', label: 'Policy version' },
+  { value: 'v1.3', label: 'Policy version' },
   { value: new Date().getFullYear().toString(), label: 'Last updated' },
   { value: 'TLS 1.2+', label: 'Transport security' },
   { value: '30d', label: 'Deletion SLA' },
@@ -21,8 +21,10 @@ const tocSections = [
   { id: 'identity-information', label: '02', title: 'Identity Information' },
   { id: 'telemetry', label: '03', title: 'Operational Telemetry' },
   { id: 'cookies', label: '04', title: 'Cookies & Sessions' },
-  { id: 'retention', label: '05', title: 'Retention Windows' },
-  { id: 'rights', label: '06', title: 'Your Rights' },
+  { id: 'billing-data', label: '05', title: 'Billing Data' },
+  { id: 'credit-ledger', label: '06', title: 'Credit Ledger' },
+  { id: 'retention', label: '07', title: 'Retention Windows' },
+  { id: 'rights', label: '08', title: 'Your Rights' },
 ];
 
 const sections = [
@@ -36,7 +38,7 @@ const sections = [
     id: 'identity-information',
     label: '02',
     title: 'Identity Information',
-    body: 'We store your email address, hashed credentials, role assignment, and basic profile preferences to provide service access, enforce rate limits, and route administrative permissions. We never sell, lease, or expose this data to third parties.',
+    body: 'We store your email address, hashed credentials, role assignment, billing tier (free / builder / scale / enterprise), and basic profile preferences to provide service access, enforce rate limits, and route administrative permissions. We never sell, lease, or expose this data to third parties.',
   },
   {
     id: 'telemetry',
@@ -51,16 +53,28 @@ const sections = [
     body: 'A first-party session cookie maintains your authenticated session inside the workspace. We do not use third-party advertising cookies, fingerprinting beacons, or cross-site tracking pixels.',
   },
   {
-    id: 'retention',
+    id: 'billing-data',
     label: '05',
+    title: 'Billing & Subscription Data',
+    body: 'When you subscribe to Builder, Scale, or Enterprise we record your tier, billing cadence (monthly or annual), subscription start and renewal dates, and invoice history (line items, amounts, currency, status). Payment-method data — eSewa / Khalti account identifiers, card last-4 + expiry, bank reference numbers — is held only as much as the law requires for accounting. Full card numbers (PAN), CVV, and bank login credentials are never sent to or stored by ArcLogi; they live with the payment processor (eSewa, Khalti, Stripe). Failed-payment timestamps and grace-window state are kept to drive the 7-day suspension flow described in the Terms.',
+  },
+  {
+    id: 'credit-ledger',
+    label: '06',
+    title: 'Credit Ledger & API Token Metadata',
+    body: 'We keep a per-user credit ledger recording the current period\'s ASR and TTS credit usage, the period boundaries, and the last-debit timestamp. For each API token you mint on /tokens we store the display prefix, a SHA-256 hash of the secret (never the plaintext), service scope (asr / tts / both), per-token quota total and used counters, creation + expiry dates, last-used timestamp, and revoked flag. This metadata persists for as long as the token exists; revoked tokens stay in the table for audit but reject all subsequent requests. None of this data is shared with third parties.',
+  },
+  {
+    id: 'retention',
+    label: '07',
     title: 'Retention Windows',
-    body: 'Account records persist for the lifetime of the account. Audit logs are retained 90 days. Inference job artifacts are retained 24 hours unless flagged for incident review. Deletion requests are honored within 30 calendar days.',
+    body: 'Account records persist for the lifetime of the account. Audit logs are retained 90 days. Inference job artifacts are retained 24 hours unless flagged for incident review. Subscription and invoice records are retained for 7 years to satisfy local tax-reporting requirements (Nepal IRD § 81). Credit ledger and API-token rows are retained 30 days after account termination, then permanently erased. Deletion requests for personal data are honored within 30 calendar days; tax-mandated billing records remain on file for the statutory period and are excluded from on-demand erasure.',
   },
   {
     id: 'rights',
-    label: '06',
+    label: '08',
     title: 'Your Rights',
-    body: 'You may request access, rectification, export, or erasure of your personal data. Email info@arclogi.com from the address registered on the account. We respond within 30 days and confirm completion of the request.',
+    body: 'You may request access, rectification, export, or erasure of your personal data. Email info@arclogi.com from the address registered on the account. We respond within 30 days and confirm completion of the request. Billing records held under tax-reporting obligations (see Retention) cannot be erased ahead of the statutory period, but are otherwise available for export on request.',
   },
 ];
 
@@ -151,7 +165,7 @@ const Privacy = () => (
             <div className="mb-8 grid gap-4 md:grid-cols-12 md:items-end">
               <div className="md:col-span-7">
                 <div className="carbon-label mb-3">Detailed Sections</div>
-                <h2 className="carbon-heading text-3xl md:text-4xl">Six sections covering processing, identity, and your rights.</h2>
+                <h2 className="carbon-heading text-3xl md:text-4xl">Eight sections covering processing, identity, billing data, and your rights.</h2>
               </div>
               <p className="carbon-body md:col-span-5">
                 Read the full policy or jump to the section that applies to your account context.

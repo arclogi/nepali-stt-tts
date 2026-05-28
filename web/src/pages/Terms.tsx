@@ -3,15 +3,15 @@ import { Link } from 'react-router-dom';
 import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
 
 const heroStats = [
-  { value: 'v1.4', label: 'Terms version' },
+  { value: 'v1.5', label: 'Terms version' },
   { value: new Date().getFullYear().toString(), label: 'Last updated' },
   { value: 'Nepal', label: 'Governing law' },
-  { value: '30d', label: 'Notice window' },
+  { value: 'NPR', label: 'Billing currency' },
 ];
 
 const obligations = [
   { icon: <ScrollText className="h-5 w-5" />, label: '01', title: 'Acceptable Use', body: 'Use Gunj for legitimate transcription and synthesis. Voice cloning, fraud, impersonation, and politically deceptive synthesis are prohibited.' },
-  { icon: <Activity className="h-5 w-5" />, label: '02', title: 'Operational Health', body: 'Respect rate limits, queue ordering, and concurrency caps. Automated abuse, scraping, and load probing are grounds for revocation.' },
+  { icon: <Activity className="h-5 w-5" />, label: '02', title: 'Operational Health', body: 'Respect rate limits, weekly/monthly credit grants, concurrency caps, and per-token quotas. Automated abuse, scraping, and load probing are grounds for revocation.' },
   { icon: <Gavel className="h-5 w-5" />, label: '03', title: 'Lawful Inputs', body: 'You confirm you have the right to upload audio and submit text. ArcLogi is not liable for content you do not own or are not licensed to process.' },
   { icon: <AlertOctagon className="h-5 w-5" />, label: '04', title: 'No Warranty', body: 'Models can hallucinate or mistranscribe. Production deployments must include human review where accuracy is critical.' },
 ];
@@ -19,11 +19,13 @@ const obligations = [
 const tocSections = [
   { id: 'service-usage', label: '01', title: 'Service Usage' },
   { id: 'service-modifications', label: '02', title: 'Modifications' },
-  { id: 'liability', label: '03', title: 'Liability' },
-  { id: 'account-security', label: '04', title: 'Account Security' },
-  { id: 'intellectual-property', label: '05', title: 'IP' },
-  { id: 'termination', label: '06', title: 'Termination' },
-  { id: 'governing-law', label: '07', title: 'Governing Law' },
+  { id: 'billing', label: '03', title: 'Billing & Refunds' },
+  { id: 'credits-quotas', label: '04', title: 'Credits & Quotas' },
+  { id: 'liability', label: '05', title: 'Liability' },
+  { id: 'account-security', label: '06', title: 'Account Security' },
+  { id: 'intellectual-property', label: '07', title: 'IP' },
+  { id: 'termination', label: '08', title: 'Termination' },
+  { id: 'governing-law', label: '09', title: 'Governing Law' },
 ];
 
 const sections = [
@@ -37,35 +39,47 @@ const sections = [
     id: 'service-modifications',
     label: '02',
     title: 'Service Modifications',
-    body: 'ArcLogi preserves the right to suspend, throttle, or rate-limit access to the API and workspace dashboards for maintenance, capacity protection, or abuse mitigation. Material changes to pricing, quotas, or access posture will be communicated to active accounts at least 30 days before they take effect.',
+    body: 'ArcLogi preserves the right to suspend, throttle, or rate-limit access to the API and workspace dashboards for maintenance, capacity protection, or abuse mitigation. Material changes to pricing, weekly/monthly credit grants, concurrency caps, or access posture will be communicated to active accounts at least 30 days before they take effect. Existing annual subscribers keep their original price for the remainder of their pre-paid term.',
+  },
+  {
+    id: 'billing',
+    label: '03',
+    title: 'Billing, Subscriptions & Refunds',
+    body: 'Gunj offers four billing tiers — Starter (free, pay-as-you-go), Builder (NPR 4,500/month or NPR 46,800/year), Scale (NPR 24,000/month or NPR 249,600/year), and Enterprise (custom-quoted). All prices are in Nepalese Rupees; international invoicing in USD is available on request. Accepted payment methods include eSewa, Khalti, direct bank transfer (NIBL, NMB, Standard Chartered NP), and international cards. Monthly subscriptions renew automatically at the start of each calendar month until you cancel; cancellations stop renewal at the next cycle, with no further charges. Annual subscriptions pre-pay 12 months at the discounted rate; if you cancel mid-term, the unused full months are refunded pro-rata, less a 5% administrative fee. Failed payments trigger a 7-day grace window before service is suspended; you can settle the balance from the workspace at any time. Enterprise customers are invoiced on the schedule set out in their signed order form (typically quarterly or annually).',
+  },
+  {
+    id: 'credits-quotas',
+    label: '04',
+    title: 'Credits, Quotas & Fair Use',
+    body: 'Workspace usage is metered in credits — one credit per ASR or TTS inference call. Anonymous (unauthenticated) callers get 1 ASR + 1 TTS call per source IP per 24 hours. Free signed-in accounts receive 5 ASR + 5 TTS credits that refresh monthly. Builder receives 3,000 ASR + 5,000 TTS credits that refresh every 7 days; Scale receives 20,000 + 50,000 on the same weekly cycle; Enterprise grants are sized per the signed contract. Credits do not roll over between periods; the counter resets atomically at each period boundary. Exhausting your grant returns HTTP 429 with the next refresh date in the response body. API tokens minted on the /tokens workspace page are separate from the workspace credit grant: each token carries its own quota that you choose at creation, and tokens may only be used from your own server-side code (not inside the Gunj workspace). Repeated systematic abuse of the anonymous quota — including IP rotation to evade the per-IP limit — is a violation of these terms and may result in account-wide blocks.',
   },
   {
     id: 'liability',
-    label: '03',
+    label: '05',
     title: 'Liability',
-    body: 'Neural transcriptions and synthesized audio may contain confidence distortions, mishearings, or inaccurate prosody. ArcLogi bears no liability for operational damages resulting from transcription inaccuracies, synthesis artifacts, or downstream automation built on top of model output beyond the SLA tier purchased by an enterprise customer.',
+    body: 'Neural transcriptions and synthesized audio may contain confidence distortions, mishearings, or inaccurate prosody. ArcLogi bears no liability for operational damages resulting from transcription inaccuracies, synthesis artifacts, or downstream automation built on top of model output beyond the SLA tier purchased by an enterprise customer. Free and Starter tiers carry no uptime SLA. Builder and Scale carry the published uptime targets; Enterprise terms supersede these where they conflict.',
   },
   {
     id: 'account-security',
-    label: '04',
+    label: '06',
     title: 'Account Security',
-    body: 'You are responsible for safeguarding your credentials, API tokens, and 2FA recovery codes. ArcLogi will never request your password by email. Compromised tokens should be revoked immediately from the workspace settings panel. ArcLogi is not liable for activity originating from credentials you fail to protect.',
+    body: 'You are responsible for safeguarding your credentials, API tokens, and 2FA recovery codes. ArcLogi will never request your password by email. Compromised tokens should be revoked immediately from the /tokens workspace page (a revoked token returns 401 within seconds and cannot be regenerated — mint a new one instead). ArcLogi is not liable for activity originating from credentials you fail to protect; quota consumed by a leaked API token is debited against the token\'s quota and is not refunded.',
   },
   {
     id: 'intellectual-property',
-    label: '05',
+    label: '07',
     title: 'Intellectual Property',
     body: 'The Gunj platform, model weights, training infrastructure, telemetry pipelines, and the ArcLogi name remain the exclusive property of ArcLogi. You retain ownership of audio you upload, text you submit, and synthesized assets generated within your account, subject to the Acceptable Use policy.',
   },
   {
     id: 'termination',
-    label: '06',
+    label: '08',
     title: 'Termination',
-    body: 'You may close your account at any time via workspace settings or by emailing info@arclogi.com. ArcLogi may suspend accounts that violate these terms or fail to settle outstanding balances on enterprise plans. Upon termination, your data is retained for 30 days for export, then permanently erased.',
+    body: 'You may close your account at any time via workspace settings or by emailing info@arclogi.com. Monthly subscriptions stop billing at the next renewal; annual subscriptions are refunded pro-rata for unused full months (less the 5% administrative fee). ArcLogi may suspend accounts that violate these terms or fail to settle outstanding balances after the 7-day grace window. Upon termination, your account record, transcripts, audit logs, API tokens, and credit ledger are retained for 30 days for export, then permanently erased. Unused workspace credits are non-transferable and are forfeit at termination.',
   },
   {
     id: 'governing-law',
-    label: '07',
+    label: '09',
     title: 'Governing Law',
     body: 'These terms are governed by the laws of Nepal. Disputes will be resolved through good-faith negotiation, then binding arbitration in Lalitpur, Bagmati, before any litigation is initiated. Enterprise contracts may stipulate alternative jurisdiction and arbitration venues.',
   },
@@ -158,7 +172,7 @@ const Terms = () => (
             <div className="mb-8 grid gap-4 md:grid-cols-12 md:items-end">
               <div className="md:col-span-7">
                 <div className="carbon-label mb-3">Detailed Sections</div>
-                <h2 className="carbon-heading text-3xl md:text-4xl">Seven sections covering usage, liability, and termination.</h2>
+                <h2 className="carbon-heading text-3xl md:text-4xl">Nine sections covering usage, billing, credits, liability, and termination.</h2>
               </div>
               <p className="carbon-body md:col-span-5">
                 Read the full policy or jump to the section that applies to your account context.
