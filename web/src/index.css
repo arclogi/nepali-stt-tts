@@ -1,5 +1,14 @@
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&display=swap");
 @import "tailwindcss";
+
+@font-face {
+  font-family: "Basier Square Mono";
+  src: url("/fonts/basiersquaremono-regular-webfont.woff2") format("woff2"),
+       url("/fonts/basiersquaremono-regular-webfont.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
 
 @theme {
   --color-arclogi-primary: #0f62fe;
@@ -11,7 +20,7 @@
   --color-arclogi-muted: #525252;
 
   --font-sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "IBM Plex Mono", Menlo, Courier, monospace;
+  --font-mono: "Basier Square Mono", "IBM Plex Mono", Menlo, Courier, monospace;
 }
 
 :root {

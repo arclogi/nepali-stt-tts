@@ -332,7 +332,8 @@ const Dashboard = () => {
     "नेपाल पर्यटनका लागि विश्वप्रसिद्ध देश हो। यहाँको हिमालयको अद्भुत दृश्य, प्राचीन सम्पदा, र विविध सांस्कृतिक उत्सवहरूले विदेशी पर्यटकहरूलाई आकर्षित गर्छन्। लुम्बिनी, पशुपतिनाथ र बौद्धनाथ विश्वप्रसिद्ध धार्मिक स्थलहरू हुन्।",
   ];
   const [ttsText, setTtsText] = useState(() => ttsSamples[Math.floor(Math.random() * ttsSamples.length)]);
-  const [selectedVoice, setSelectedVoice] = useState("Sita");
+  const [selectedVoice, setSelectedVoice] = useState("Gita");
+  const activeVoice = TTS_VOICES.find(v => v.id === selectedVoice);
 
   // Resource caps — admin-controlled, fetched via /admin/settings/public
   const asrMaxFileMb = Number(settings?.asr_max_file_size_mb ?? 10);
@@ -759,7 +760,7 @@ const Dashboard = () => {
     if (result?.audioBlob) {
       const url = window.URL.createObjectURL(result.audioBlob);
       const link = document.createElement('a'); link.href = url;
-      link.setAttribute('download', `gunj_${selectedVoice}.wav`);
+      link.setAttribute('download', `gunj_tts_${selectedVoice.toLowerCase()}.wav`);
       document.body.appendChild(link); link.click(); link.remove();
     }
   };
@@ -1116,7 +1117,15 @@ const Dashboard = () => {
                     <div className="flex items-center justify-between gap-4 mb-5 flex-wrap">
                       <div>
                         <div className="carbon-label text-arclogi-primary mb-1">Step 2 · Script &amp; Audio</div>
-                        <h2 className="carbon-heading text-xl">Enter text, then listen</h2>
+                        <div className="flex items-center gap-3 flex-wrap">
+                          <h2 className="carbon-heading text-xl">Enter text, then listen</h2>
+                          <span className="inline-flex items-center gap-1.5 border border-[#c6c6c6] bg-[#f4f4f4] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.32px]">
+                            <Volume2 className="h-3 w-3 text-arclogi-primary" />
+                            <span className="text-[#161616]">{activeVoice?.name}</span>
+                            <span className="text-[#c6c6c6]">·</span>
+                            <span className="text-[#525252]">{activeVoice?.native}</span>
+                          </span>
+                        </div>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap text-[11px] font-semibold uppercase tracking-[0.32px]">
                         <button
@@ -1206,20 +1215,31 @@ const Dashboard = () => {
                         <div className="carbon-dark-panel p-5 text-white flex flex-col flex-1 min-h-[224px]">
                           {result && result.audioBlob ? (
                             <>
-                              <div className="flex items-center justify-between mb-4">
-                                <div className="flex items-center space-x-2">
-                                  <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                                  <span className="text-[10px] font-semibold uppercase tracking-widest text-[#6f6f6f]">Neural Stream Ready</span>
+                              {/* Voice identity strip */}
+                              <div className="flex items-center justify-between mb-3 pb-3 border-b border-white/10">
+                                <div className="flex items-center gap-2.5">
+                                  <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center bg-arclogi-primary/20 border border-arclogi-primary/30">
+                                    <Volume2 className="h-4 w-4 text-arclogi-primary" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="text-sm font-semibold text-white">{activeVoice?.name}</span>
+                                      <span className="text-white/30">·</span>
+                                      <span className="text-sm text-white/60">{activeVoice?.native}</span>
+                                    </div>
+                                    <span className="mt-0.5 inline-flex items-center px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.32px] bg-arclogi-primary/20 text-arclogi-primary border border-arclogi-primary/30">
+                                      {activeVoice?.badge}
+                                    </span>
+                                  </div>
                                 </div>
-                                <div className="flex items-center gap-2">
-                                  <span className="text-[10px] font-semibold tabular-nums text-[#6f6f6f] border border-white/10 px-2 py-1">{result.latency_ms} ms</span>
-                                  <button onClick={downloadAudio} className="p-2 bg-white/5 border border-white/10 text-white hover:bg-white/20 transition-all" title="Download WAV">
-                                    <Download className="h-3.5 w-3.5" />
-                                  </button>
+                                <div className="flex items-center gap-1.5">
+                                  <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                                  <span className="text-[10px] font-semibold uppercase tracking-widest text-[#6f6f6f]">Ready</span>
                                 </div>
                               </div>
 
-                              <div className="h-20 mb-4 flex items-center justify-between px-1 gap-[2px] bg-white/5 border border-white/5 overflow-hidden">
+                              {/* Waveform */}
+                              <div className="h-16 mb-3 flex items-center justify-between px-1 gap-[2px] bg-white/5 border border-white/5 overflow-hidden">
                                 {frequencyBars.map((height, i) => (
                                   <motion.div
                                     key={i}
@@ -1237,11 +1257,12 @@ const Dashboard = () => {
                                 ))}
                               </div>
 
-                              <div className="flex items-center space-x-4 mt-auto">
+                              {/* Controls */}
+                              <div className="flex items-center gap-3 mt-auto">
                                 <button onClick={togglePlayPause} className="p-3 bg-white text-[#161616] rounded-full hover:scale-110 active:scale-95 transition-all shadow-xl flex-shrink-0">
                                   {isPlaying ? <Pause className="h-5 w-5 fill-current" /> : <Play className="h-5 w-5 fill-current" />}
                                 </button>
-                                <div className="flex-grow space-y-1.5">
+                                <div className="flex-grow space-y-1.5 min-w-0">
                                   <div className="flex justify-between text-[11px] font-semibold text-[#6f6f6f] tabular-nums">
                                     <span className={isPlaying ? "text-arclogi-primary" : ""}>{formatTime(currentTime)}</span>
                                     <span>{formatTime(duration)}</span>
@@ -1249,6 +1270,19 @@ const Dashboard = () => {
                                   <input type="range" min="0" max={duration || 0} step="0.01" value={currentTime} onChange={handleSeek}
                                     className="w-full h-1.5 bg-white/10 rounded-full appearance-none cursor-pointer accent-arclogi-primary"
                                   />
+                                </div>
+                                <div className="flex items-center gap-2 flex-shrink-0">
+                                  <span className="hidden sm:block text-[10px] font-semibold tabular-nums text-[#6f6f6f] border border-white/10 px-2 py-1">{result.latency_ms} ms</span>
+                                  <button
+                                    onClick={downloadAudio}
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-2 bg-white/5 border border-white/10 text-white hover:bg-white/20 transition-all"
+                                    title={`Download gunj_tts_${selectedVoice.toLowerCase()}.wav`}
+                                  >
+                                    <Download className="h-3.5 w-3.5" />
+                                    <span className="hidden sm:block text-[10px] font-semibold uppercase tracking-[0.32px]">
+                                      {selectedVoice.toLowerCase()}.wav
+                                    </span>
+                                  </button>
                                 </div>
                               </div>
                             </>
