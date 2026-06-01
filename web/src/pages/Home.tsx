@@ -45,7 +45,7 @@ const VoiceDemoStrip = () => {
       />
       <div className="mb-3 flex items-center justify-between">
         <span className="carbon-label">Voice demo</span>
-        <span className="carbon-label text-arclogi-primary">Sita · नेपाली</span>
+        <span className="carbon-label text-arclogi-primary">Gita · नेपाली</span>
       </div>
       <button
         type="button"
