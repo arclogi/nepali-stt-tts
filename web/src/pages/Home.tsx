@@ -125,7 +125,7 @@ const Home = () => {
 
         <section className="relative flex min-h-[calc(100vh-3.5rem)] items-center border-b border-[#e0e0e0] bg-white py-16 md:py-20">
           <div className="carbon-container grid w-full gap-12 lg:grid-cols-12 lg:items-center">
-            <ScrollReveal y={12} className="lg:col-span-7">
+            <ScrollReveal y={12} className="lg:col-span-6">
               <div className="max-w-[920px]">
                 <div className="carbon-label mb-6 text-arclogi-primary">Enterprise Nepali Speech Intelligence</div>
                 <h1 className="carbon-display text-5xl md:text-6xl xl:text-7xl">
@@ -153,18 +153,17 @@ const Home = () => {
                     <span className="font-mono text-3xl font-semibold text-[#000000]">4</span>
                     <span className="carbon-label">Neural voices</span>
                   </div>
-                  <div className="flex items-center gap-2 px-5 py-4">
-                    <span className="h-2 w-2 rounded-full bg-[#24a148]" />
-                    <span className="font-mono text-sm font-semibold text-[#000000]">v1.4.0</span>
+                  <div className="flex items-center px-5 py-4">
+                    <span className="font-mono text-sm font-semibold text-[#000000]">Nepal Made</span>
                   </div>
                 </div>
               </div>
             </ScrollReveal>
 
-            <ScrollReveal delay={0.1} y={12} className="lg:col-span-5">
+            <ScrollReveal delay={0.1} y={12} className="lg:col-span-6">
               <div className="carbon-card overflow-hidden">
                 {/* Card header */}
-                <div className="flex items-center justify-between border-b border-[#e0e0e0] px-7 py-3.5">
+                <div className="flex items-center justify-between border-b border-[#e0e0e0] px-8 py-4">
                   <span className="carbon-label">Gunj · platform</span>
                   <span className="flex items-center gap-1.5">
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#24a148]" />
@@ -174,14 +173,14 @@ const Home = () => {
 
                 {/* Asymmetric stats — 300M+ dominates */}
                 <div className="flex border-b border-[#e0e0e0]">
-                  <div className="flex-1 border-r border-[#e0e0e0] px-7 py-7">
-                    <div className="font-mono text-5xl font-normal leading-none text-[#000000]">300M+</div>
-                    <div className="carbon-label mt-3">ASR parameters</div>
-                    <div className="mt-1.5 font-mono text-[11px] text-[#8d8d8d]">Wav2Vec2 MMS-300M</div>
+                  <div className="flex-1 border-r border-[#e0e0e0] px-8 py-9">
+                    <div className="font-mono text-6xl font-normal leading-none text-[#000000]">300M+</div>
+                    <div className="carbon-label mt-4">ASR parameters</div>
+                    <div className="mt-2 font-mono text-[11px] text-[#8d8d8d]">Wav2Vec2 MMS-300M</div>
                   </div>
-                  <div className="flex flex-col justify-end px-6 py-7">
-                    <div className="font-mono text-2xl font-normal text-[#000000]">16kHz</div>
-                    <div className="carbon-label mt-1.5">Audio</div>
+                  <div className="flex flex-col justify-end px-7 py-9">
+                    <div className="font-mono text-3xl font-normal text-[#000000]">16kHz</div>
+                    <div className="carbon-label mt-2">Audio pipeline</div>
                   </div>
                 </div>
 
@@ -189,15 +188,15 @@ const Home = () => {
 
                 {/* Runtime — 3-col compact grid */}
                 <div className="grid grid-cols-3 divide-x divide-[#e0e0e0]">
-                  <div className="px-5 py-4">
+                  <div className="px-6 py-5">
                     <div className="carbon-label">ASR</div>
                     <div className="mt-1.5 font-mono text-sm font-medium text-[#24a148]">ready</div>
                   </div>
-                  <div className="px-5 py-4">
+                  <div className="px-6 py-5">
                     <div className="carbon-label">TTS</div>
                     <div className="mt-1.5 font-mono text-sm font-medium text-[#24a148]">ready</div>
                   </div>
-                  <div className="px-5 py-4">
+                  <div className="px-6 py-5">
                     <div className="carbon-label">Deck</div>
                     <div className="mt-1.5 font-mono text-sm font-medium text-arclogi-primary">secured</div>
                   </div>
