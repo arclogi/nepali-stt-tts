@@ -125,7 +125,7 @@ const Home = () => {
 
         <section className="relative flex min-h-[calc(100vh-3.5rem)] items-center border-b border-[#e0e0e0] bg-white py-16 md:py-20">
           <div className="carbon-container grid w-full gap-8 lg:grid-cols-12 lg:items-stretch">
-            <ScrollReveal y={12} className="flex flex-col justify-center lg:col-span-7">
+            <ScrollReveal y={12} className="flex flex-col justify-center lg:col-span-6">
               <div>
                 <div className="carbon-label mb-6 text-arclogi-primary">Enterprise Nepali Speech Intelligence</div>
                 <h1 className="carbon-display text-5xl md:text-6xl xl:text-7xl">
@@ -160,10 +160,10 @@ const Home = () => {
               </div>
             </ScrollReveal>
 
-            <ScrollReveal delay={0.1} y={12} className="flex flex-col lg:col-span-5">
+            <ScrollReveal delay={0.1} y={12} className="flex flex-col lg:col-span-6">
               <div className="carbon-card flex h-full flex-col overflow-hidden">
                 {/* Card header */}
-                <div className="flex items-center justify-between border-b border-[#e0e0e0] px-8 py-4">
+                <div className="flex items-center justify-between border-b border-[#e0e0e0] px-8 py-3">
                   <span className="carbon-label">Gunj · platform</span>
                   <span className="flex items-center gap-1.5">
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#24a148]" />
@@ -173,34 +173,24 @@ const Home = () => {
 
                 {/* Platform capability stats */}
                 <div className="flex border-b border-[#e0e0e0]">
-                  <div className="flex flex-1 flex-col justify-center border-r border-[#e0e0e0] px-8 py-8">
+                  <div className="flex flex-1 flex-col justify-center border-r border-[#e0e0e0] px-8 py-6">
                     <div className="font-mono text-5xl font-normal leading-none text-[#000000]">ASR + TTS</div>
                     <div className="carbon-label mt-3">Dual speech engines</div>
                   </div>
-                  <div className="flex flex-col justify-center px-7 py-8">
+                  <div className="flex flex-col justify-center px-7 py-6">
                     <div className="font-mono text-2xl font-normal text-[#000000]">Nepali</div>
-                    <div className="carbon-label mt-2">Language</div>
+                    <div className="carbon-label mt-1.5">Language</div>
+                    <div className="mt-4 border-t border-[#e0e0e0] pt-4">
+                      <div className="font-mono text-lg font-semibold text-[#000000]">16kHz</div>
+                      <div className="carbon-label mt-1">Sample rate</div>
+                    </div>
                   </div>
                 </div>
 
-                {/* Metrics strip */}
-                <div className="flex divide-x divide-[#e0e0e0] border-b border-[#e0e0e0]">
-                  {[
-                    ['2.35%', 'CER · test set'],
-                    ['86M', 'TTS parameters'],
-                    ['16kHz', 'Sample rate'],
-                  ].map(([val, label]) => (
-                    <div key={val} className="flex-1 px-5 py-4">
-                      <div className="font-mono text-lg font-semibold text-[#000000]">{val}</div>
-                      <div className="carbon-label mt-1">{label}</div>
-                    </div>
-                  ))}
-                </div>
-
                 {/* Model stack */}
-                <div className="border-b border-[#e0e0e0] px-8 py-5">
-                  <div className="carbon-label mb-3">Model stack</div>
-                  <div className="space-y-2.5">
+                <div className="border-b border-[#e0e0e0] px-8 py-4">
+                  <div className="carbon-label mb-2.5">Model stack</div>
+                  <div className="space-y-2">
                     {[
                       ['ASR', 'Wav2Vec2 MMS-300M'],
                       ['LM', 'KenLM 4-gram unpruned'],
@@ -219,15 +209,15 @@ const Home = () => {
 
                 {/* Runtime — 3-col compact grid */}
                 <div className="grid grid-cols-3 divide-x divide-[#e0e0e0]">
-                  <div className="px-6 py-5">
+                  <div className="px-6 py-4">
                     <div className="carbon-label">ASR</div>
                     <div className="mt-1.5 font-mono text-sm font-medium text-[#24a148]">ready</div>
                   </div>
-                  <div className="px-6 py-5">
+                  <div className="px-6 py-4">
                     <div className="carbon-label">TTS</div>
                     <div className="mt-1.5 font-mono text-sm font-medium text-[#24a148]">ready</div>
                   </div>
-                  <div className="px-6 py-5">
+                  <div className="px-6 py-4">
                     <div className="carbon-label">Deck</div>
                     <div className="mt-1.5 font-mono text-sm font-medium text-arclogi-primary">secured</div>
                   </div>
