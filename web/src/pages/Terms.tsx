@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
 
 const heroStats = [
-  { value: 'v1.5', label: 'Terms version' },
+  { value: 'v1.6', label: 'Terms version' },
   { value: new Date().getFullYear().toString(), label: 'Last updated' },
   { value: 'Nepal', label: 'Governing law' },
   { value: 'NPR', label: 'Billing currency' },
@@ -11,7 +11,7 @@ const heroStats = [
 
 const obligations = [
   { icon: <ScrollText className="h-5 w-5" />, label: '01', title: 'Acceptable Use', body: 'Use Gunj for legitimate transcription and synthesis. Voice cloning, fraud, impersonation, and politically deceptive synthesis are prohibited.' },
-  { icon: <Activity className="h-5 w-5" />, label: '02', title: 'Operational Health', body: 'Respect rate limits, weekly/monthly credit grants, concurrency caps, and per-token quotas. Automated abuse, scraping, and load probing are grounds for revocation.' },
+  { icon: <Activity className="h-5 w-5" />, label: '02', title: 'Operational Health', body: 'Respect rate limits, monthly usage bundles, concurrency caps, and per-token quotas. Automated abuse, scraping, and load probing are grounds for revocation.' },
   { icon: <Gavel className="h-5 w-5" />, label: '03', title: 'Lawful Inputs', body: 'You confirm you have the right to upload audio and submit text. ArcLogi is not liable for content you do not own or are not licensed to process.' },
   { icon: <AlertOctagon className="h-5 w-5" />, label: '04', title: 'No Warranty', body: 'Models can hallucinate or mistranscribe. Production deployments must include human review where accuracy is critical.' },
 ];
@@ -39,19 +39,19 @@ const sections = [
     id: 'service-modifications',
     label: '02',
     title: 'Service Modifications',
-    body: 'ArcLogi preserves the right to suspend, throttle, or rate-limit access to the API and workspace dashboards for maintenance, capacity protection, or abuse mitigation. Material changes to pricing, weekly/monthly credit grants, concurrency caps, or access posture will be communicated to active accounts at least 30 days before they take effect. Existing annual subscribers keep their original price for the remainder of their pre-paid term.',
+    body: 'ArcLogi preserves the right to suspend, throttle, or rate-limit access to the API and workspace dashboards for maintenance, capacity protection, or abuse mitigation. Material changes to pricing, monthly usage bundles, pay-as-you-go rates, concurrency caps, or access posture will be communicated to active accounts at least 30 days before they take effect. Existing annual subscribers keep their original price for the remainder of their pre-paid term.',
   },
   {
     id: 'billing',
     label: '03',
     title: 'Billing, Subscriptions & Refunds',
-    body: 'Gunj offers four billing tiers — Starter (free, pay-as-you-go), Builder (NPR 4,500/month or NPR 46,800/year), Scale (NPR 24,000/month or NPR 249,600/year), and Enterprise (custom-quoted). All prices are in Nepalese Rupees; international invoicing in USD is available on request. Accepted payment methods include eSewa, Khalti, direct bank transfer (NIBL, NMB, Standard Chartered NP), and international cards. Monthly subscriptions renew automatically at the start of each calendar month until you cancel; cancellations stop renewal at the next cycle, with no further charges. Annual subscriptions pre-pay 12 months at the discounted rate; if you cancel mid-term, the unused full months are refunded pro-rata, less a 5% administrative fee. Failed payments trigger a 7-day grace window before service is suspended; you can settle the balance from the workspace at any time. Enterprise customers are invoiced on the schedule set out in their signed order form (typically quarterly or annually).',
+    body: 'Gunj offers four billing tiers — Starter (pay-as-you-go, NPR 500 free credit on signup), Builder (NPR 4,500/month or NPR 46,800/year, effective NPR 3,900/month), Scale (NPR 24,000/month or NPR 249,600/year, effective NPR 20,800/month), and Enterprise (custom-quoted). All prices are in Nepalese Rupees; international invoicing in USD is available on request. Starter accounts are billed at pay-as-you-go rates — NPR 1.50 per ASR minute (rounded up per second after voice-activity-detection trimming) and NPR 0.60 per 1,000 TTS characters — against the NPR 500 signup credit and any subsequently purchased credit. Builder and Scale subscriptions include a monthly usage bundle (detailed in §04); overages above the monthly bundle cap are billed at the Starter pay-as-you-go rates. Accepted payment methods include eSewa, Khalti, direct bank transfer (NIBL, NMB, Standard Chartered NP), and international cards. Monthly subscriptions renew automatically at the start of each calendar month until you cancel; cancellations stop renewal at the next cycle, with no further charges. Annual subscriptions pre-pay 12 months at the discounted rate; if you cancel mid-term, the unused full months are refunded pro-rata, less a 5% administrative fee. Failed payments trigger a 7-day grace window before service is suspended; you can settle the balance from the workspace at any time. Enterprise customers are invoiced on the schedule set out in their signed order form (typically quarterly or annually).',
   },
   {
     id: 'credits-quotas',
     label: '04',
     title: 'Credits, Quotas & Fair Use',
-    body: 'Workspace usage is metered in credits — one credit per ASR or TTS inference call. Anonymous (unauthenticated) callers get 1 ASR + 1 TTS call per source IP per 24 hours. Free signed-in accounts receive 5 ASR + 5 TTS credits that refresh monthly. Builder receives 3,000 ASR + 5,000 TTS credits that refresh every 7 days; Scale receives 20,000 + 50,000 on the same weekly cycle; Enterprise grants are sized per the signed contract. Credits do not roll over between periods; the counter resets atomically at each period boundary. Exhausting your grant returns HTTP 429 with the next refresh date in the response body. API tokens minted on the /tokens workspace page are separate from the workspace credit grant: each token carries its own quota that you choose at creation, and tokens may only be used from your own server-side code (not inside the Gunj workspace). Repeated systematic abuse of the anonymous quota — including IP rotation to evade the per-IP limit — is a violation of these terms and may result in account-wide blocks.',
+    body: 'Workspace usage is metered by the minute (ASR) and by the character (TTS). Starter accounts are billed at pay-as-you-go rates (NPR 1.50/min ASR, NPR 0.60/1,000 chars TTS) against an NPR 500 free credit granted on signup, with no monthly commitment. Builder includes 3,000 ASR minutes and 5 million TTS characters per calendar month. Scale includes 20,000 ASR minutes and 50 million TTS characters per calendar month. Both paid bundles reset at the start of each billing cycle; overages above the monthly cap are charged at Starter pay-as-you-go rates. Enterprise grants are sized per the signed contract. Concurrency caps are 2 concurrent jobs (Starter), 5 (Builder), 20 ASR / 10 TTS (Scale), and custom (Enterprise). Result retention windows are 7 days (Starter), 30 days (Builder), 90 days (Scale), and contractually defined (Enterprise). Anonymous (unauthenticated) callers are limited to 1 ASR call and 1 TTS call per source IP per 24 hours, regardless of tier. Exhausting your monthly bundle or API token quota returns HTTP 429 with the next reset date in the response body. API tokens minted on the /tokens workspace page carry their own quota (in ASR minutes and TTS characters) that you choose at creation, and tokens may only be used from your own server-side code — not inside the Gunj workspace. Repeated systematic abuse of the anonymous quota — including IP rotation to evade the per-IP limit — is a violation of these terms and may result in account-wide blocks.',
   },
   {
     id: 'liability',

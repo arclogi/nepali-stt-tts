@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
 
 const heroStats = [
-  { value: 'v1.3', label: 'Policy version' },
+  { value: 'v1.4', label: 'Policy version' },
   { value: new Date().getFullYear().toString(), label: 'Last updated' },
   { value: 'TLS 1.2+', label: 'Transport security' },
   { value: '30d', label: 'Deletion SLA' },
@@ -38,7 +38,7 @@ const sections = [
     id: 'identity-information',
     label: '02',
     title: 'Identity Information',
-    body: 'We store your email address, hashed credentials, role assignment, billing tier (free / builder / scale / enterprise), and basic profile preferences to provide service access, enforce rate limits, and route administrative permissions. We never sell, lease, or expose this data to third parties.',
+    body: 'We store your email address, hashed credentials, role assignment, billing tier (starter / builder / scale / enterprise), billing cadence (monthly or annual where applicable), and basic profile preferences to provide service access, enforce rate limits, and route administrative permissions. We never sell, lease, or expose this data to third parties.',
   },
   {
     id: 'telemetry',
@@ -56,13 +56,13 @@ const sections = [
     id: 'billing-data',
     label: '05',
     title: 'Billing & Subscription Data',
-    body: 'When you subscribe to Builder, Scale, or Enterprise we record your tier, billing cadence (monthly or annual), subscription start and renewal dates, and invoice history (line items, amounts, currency, status). Payment-method data — eSewa / Khalti account identifiers, card last-4 + expiry, bank reference numbers — is held only as much as the law requires for accounting. Full card numbers (PAN), CVV, and bank login credentials are never sent to or stored by ArcLogi; they live with the payment processor (eSewa, Khalti, Stripe). Failed-payment timestamps and grace-window state are kept to drive the 7-day suspension flow described in the Terms.',
+    body: 'For paid tiers (Builder, Scale, Enterprise) we record your tier, billing cadence (monthly or annual), subscription start and renewal dates, invoice history (line items, amounts, currency, status), and per-billing-cycle metered usage — ASR minutes consumed and TTS characters consumed — needed to calculate bundle overages and invoices. For Starter accounts we record the NPR 500 signup credit balance, pay-as-you-go debits (ASR minutes and TTS characters per request), and remaining credit. Payment-method data — eSewa / Khalti account identifiers, card last-4 + expiry, bank reference numbers — is held only as much as the law requires for accounting. Full card numbers (PAN), CVV, and bank login credentials are never sent to or stored by ArcLogi; they live with the payment processor (eSewa, Khalti, Stripe). Failed-payment timestamps and grace-window state are kept to drive the 7-day suspension flow described in the Terms.',
   },
   {
     id: 'credit-ledger',
     label: '06',
     title: 'Credit Ledger & API Token Metadata',
-    body: 'We keep a per-user credit ledger recording the current period\'s ASR and TTS credit usage, the period boundaries, and the last-debit timestamp. For each API token you mint on /tokens we store the display prefix, a SHA-256 hash of the secret (never the plaintext), service scope (asr / tts / both), per-token quota total and used counters, creation + expiry dates, last-used timestamp, and revoked flag. This metadata persists for as long as the token exists; revoked tokens stay in the table for audit but reject all subsequent requests. None of this data is shared with third parties.',
+    body: 'We keep a per-user usage ledger recording the current billing period\'s ASR minutes consumed and TTS characters consumed (for bundle tracking and overage billing), the period boundaries, and the last-debit timestamp. For Starter accounts the ledger also records the remaining NPR credit balance. For each API token you mint on /tokens we store the display prefix, a SHA-256 hash of the secret (never the plaintext), service scope (asr / tts / both), per-token quota limits (in ASR minutes and TTS characters) and consumed counters, creation + expiry dates, last-used timestamp, and revoked flag. This metadata persists for as long as the token exists; revoked tokens stay in the table for audit but reject all subsequent requests. None of this data is shared with third parties.',
   },
   {
     id: 'retention',
