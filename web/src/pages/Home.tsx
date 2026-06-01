@@ -84,6 +84,8 @@ const VoiceDemoStrip = () => {
 };
 
 const Home = () => {
+  const [isLoggedIn] = useState(() => !!localStorage.getItem('arclogi_token'));
+
   return (
     <PageTransition>
       <div className="carbon-page relative overflow-hidden">
@@ -270,7 +272,13 @@ const Home = () => {
                   <h3 className="mb-2 font-sans text-xl font-semibold text-white">Public Services</h3>
                   <p className="carbon-body text-xs leading-relaxed text-[#a8a8a8]">Build Nepali language voice access for government and enterprise workflows.</p>
                 </div>
-                <div className="mt-auto border-t border-white/10 pt-4 font-mono text-[10px] uppercase tracking-widest text-arclogi-primary">Voice Access Layer</div>
+                <Link
+                  to="/dashboard"
+                  className="group/vla mt-auto flex items-center justify-between border-t border-white/10 pt-4 font-mono text-[10px] uppercase tracking-widest text-arclogi-primary transition-colors duration-150 hover:text-white"
+                >
+                  Voice Access Layer
+                  <ArrowRight className="h-3 w-3 transition-transform duration-150 group-hover/vla:translate-x-1" />
+                </Link>
               </motion.div>
               <motion.div
                 className="border border-white/10 bg-[#1c1c1c] p-6 flex items-center min-h-[140px]"
@@ -308,7 +316,15 @@ const Home = () => {
                   <h3 className="mb-2 font-sans text-xl font-semibold text-white">Fast Prototyping</h3>
                   <p className="carbon-body text-xs leading-relaxed text-[#a8a8a8]">Test speech recognition and synthesis quickly from a browser workspace.</p>
                 </div>
-                <div className="mt-auto border-t border-white/10 pt-4 font-mono text-[10px] uppercase tracking-widest text-arclogi-primary">Browser Workspace</div>
+                {isLoggedIn && (
+                  <Link
+                    to="/dashboard"
+                    className="group/bw mt-auto flex items-center justify-between border-t border-white/10 pt-4 font-mono text-[10px] uppercase tracking-widest text-arclogi-primary transition-colors duration-150 hover:text-white"
+                  >
+                    Browser Workspace
+                    <ArrowRight className="h-3 w-3 transition-transform duration-150 group-hover/bw:translate-x-1" />
+                  </Link>
+                )}
               </motion.div>
             </div>
           </div>
