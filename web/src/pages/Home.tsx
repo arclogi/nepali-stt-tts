@@ -194,7 +194,7 @@ const Home = () => {
           </div>
         </section>
 
-        {/* How it works — editorial row layout */}
+        {/* How it works — symmetric 3-col editorial rows */}
         <section className="bg-white py-20">
           <div className="carbon-container">
             <div className="carbon-label mb-12">How it works</div>
@@ -204,16 +204,23 @@ const Home = () => {
               { num: '03', eyebrow: 'OUTPUT', title: 'Use output', body: 'Copy transcription, play synthesized audio, or download the generated WAV asset.' },
             ].map((step, index) => (
               <ScrollReveal key={step.num} y={16} delay={index * 0.12}>
-                <div className={`grid grid-cols-12 gap-0 items-start py-10${index < 2 ? ' border-b border-[#e0e0e0]' : ''}`}>
-                  <div className="col-span-2 font-mono text-[6rem] font-normal leading-none select-none text-[#e0e0e0]">
-                    {step.num}
+                <div className={`group grid grid-cols-3 items-start gap-8 py-10 border-l-2 border-l-transparent pl-4 -ml-4 transition-all duration-200 hover:border-l-arclogi-primary hover:bg-[#fafafa]${index < 2 ? ' border-b border-[#e0e0e0]' : ''}`}>
+                  {/* Zone 1 — number + eyebrow (equal third) */}
+                  <div className="flex items-center gap-4">
+                    <span className="font-mono text-[4rem] font-normal leading-none select-none text-[#e0e0e0] transition-colors duration-200 group-hover:text-[#c6c6c6]">
+                      {step.num}
+                    </span>
+                    <div className="carbon-label text-arclogi-primary">{step.eyebrow}</div>
                   </div>
-                  <div className="col-span-4 pt-1">
-                    <div className="carbon-label mb-3 text-arclogi-primary">{step.eyebrow}</div>
-                    <h3 className="font-sans text-2xl font-semibold leading-tight text-[#000000]">{step.title}</h3>
+                  {/* Zone 2 — title (equal third) */}
+                  <div className="pt-1">
+                    <h3 className="font-sans text-2xl font-semibold leading-tight text-[#000000] transition-colors duration-200 group-hover:text-arclogi-primary">
+                      {step.title}
+                    </h3>
                   </div>
-                  <div className="col-span-6 flex items-start gap-2 pt-1">
-                    <ArrowRight className="mt-[3px] h-4 w-4 shrink-0 text-arclogi-primary" />
+                  {/* Zone 3 — body (equal third) */}
+                  <div className="flex items-start gap-2 pt-1">
+                    <ArrowRight className="mt-[3px] h-4 w-4 shrink-0 text-arclogi-primary transition-transform duration-200 group-hover:translate-x-1" />
                     <p className="carbon-body text-sm leading-relaxed">{step.body}</p>
                   </div>
                 </div>
