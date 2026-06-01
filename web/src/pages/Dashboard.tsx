@@ -264,6 +264,16 @@ const TTS_VOICES = [
   { id: 'Prakash', name: 'Prakash', native: 'प्रकाश', subtitle: 'Natural, even male Nepali voice', badge: 'Neural Male', modelInfo: 'arclogi-vits-v1 • Good quality' },
 ];
 
+type HistoryItem = { id: number; service: string; content: string; timestamp: string };
+
+const relativeTime = (ts: string): string => {
+  const diff = Math.floor((Date.now() - new Date(ts + 'Z').getTime()) / 1000);
+  if (diff < 60) return `${diff}s ago`;
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
+};
+
 const Dashboard = () => {
   const location = useLocation();
   const [activeTab, setActiveTab] = useState<'asr' | 'tts'>('asr');
@@ -308,6 +318,20 @@ const Dashboard = () => {
     }
   }, []);
   useEffect(() => { refreshBilling(); }, [refreshBilling]);
+
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const fetchHistory = useCallback(async () => {
+    const jwt = localStorage.getItem('arclogi_token');
+    if (!jwt) return;
+    try {
+      const { data } = await axios.get<{ history: HistoryItem[] }>(`${API_BASE_URL}/auth/history`, {
+        headers: { Authorization: `Bearer ${jwt}` },
+      });
+      setHistory(data.history || []);
+    } catch { /* silent */ }
+  }, []);
+  useEffect(() => { fetchHistory(); }, [fetchHistory]);
+
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<DashboardResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -686,15 +710,16 @@ const Dashboard = () => {
                   playAudio();
                 }
                 setIsLoading(false);
+                fetchHistory();
                 return;
             }
-            if (type === 'asr' && res.data.status === 'SUCCESS') { setResult(res.data.result); setIsLoading(false); return; }
+            if (type === 'asr' && res.data.status === 'SUCCESS') { setResult(res.data.result); setIsLoading(false); fetchHistory(); return; }
             let data = res.data;
             if (type === 'tts' && contentType?.includes('application/json')) {
                 const text = await res.data.text(); data = JSON.parse(text);
             }
             if (data.status === 'FAILURE') { setError(`Engine reported a failure: ${data.error || 'Unknown error'}`); setIsLoading(false); }
-            else if (data.status === 'SUCCESS' && type === 'asr') { setResult(data.result); setIsLoading(false); }
+            else if (data.status === 'SUCCESS' && type === 'asr') { setResult(data.result); setIsLoading(false); fetchHistory(); }
             else { setTimeout(poll, 1500); }
         } catch (err) {
             if (axios.isAxiosError(err)) {
@@ -1076,6 +1101,27 @@ const Dashboard = () => {
                       </motion.div>
                     </div>
                   </div>
+
+                  {/* NST-114: Recent ASR transcripts */}
+                  {history.filter(h => h.service === 'asr').length > 0 && (
+                    <div className="carbon-card p-5 md:p-6">
+                      <div className="carbon-label text-arclogi-primary mb-3">Recent · ASR</div>
+                      <div className="space-y-px border border-[#e0e0e0] bg-[#e0e0e0]">
+                        {history.filter(h => h.service === 'asr').slice(0, 5).map((item) => (
+                          <button
+                            key={item.id}
+                            onClick={() => setResult({ transcription: item.content, latency_ms: 0 })}
+                            className="flex w-full items-start justify-between gap-4 bg-white px-4 py-3 text-left transition-colors hover:bg-[#f4f4f4] group"
+                          >
+                            <p className="flex-1 truncate text-sm text-[#161616]">{item.content}</p>
+                            <span className="flex-shrink-0 font-mono text-[10px] text-[#8d8d8d] transition-colors group-hover:text-arclogi-primary">
+                              {relativeTime(item.timestamp)}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </motion.div>
               )
             ) : (
@@ -1322,6 +1368,27 @@ const Dashboard = () => {
                       <AlertCircle className="h-5 w-5 mr-3 flex-shrink-0" />
                       {error}
                     </motion.div>
+                  )}
+
+                  {/* NST-114: Recent TTS history */}
+                  {history.filter(h => h.service === 'tts').length > 0 && (
+                    <div className="carbon-card mt-3 p-5 md:p-6">
+                      <div className="carbon-label text-arclogi-primary mb-3">Recent · TTS</div>
+                      <div className="space-y-px border border-[#e0e0e0] bg-[#e0e0e0]">
+                        {history.filter(h => h.service === 'tts').slice(0, 5).map((item) => (
+                          <button
+                            key={item.id}
+                            onClick={() => setTtsText(item.content)}
+                            className="flex w-full items-start justify-between gap-4 bg-white px-4 py-3 text-left transition-colors hover:bg-[#f4f4f4] group"
+                          >
+                            <p className="flex-1 truncate text-sm text-[#161616]">{item.content}</p>
+                            <span className="flex-shrink-0 font-mono text-[10px] text-[#8d8d8d] transition-colors group-hover:text-arclogi-primary">
+                              {relativeTime(item.timestamp)}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   )}
 
                 </motion.div>
