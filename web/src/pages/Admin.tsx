@@ -1458,7 +1458,7 @@ const SecurityControls = ({ settings, onToggle, logs }: { settings: SystemSettin
                                     </span>
                                     <span
                                         className={clsx(
-                                            "relative h-6 w-11 border transition-colors",
+                                            "relative h-6 w-11 overflow-hidden border transition-colors",
                                             on
                                                 ? "bg-arclogi-primary border-arclogi-primary"
                                                 : "bg-[#393939] border-[#525252] group-hover:border-[#8d8d8d]"
@@ -1466,9 +1466,9 @@ const SecurityControls = ({ settings, onToggle, logs }: { settings: SystemSettin
                                     >
                                         <motion.span
                                             initial={false}
-                                            animate={{ x: on ? 22 : 2 }}
+                                            animate={{ x: on ? 26 : 2 }}
                                             transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                                            className="absolute top-1/2 -translate-y-1/2 h-4 w-4 bg-white shadow-sm"
+                                            className="absolute top-[4px] h-4 w-4 bg-white"
                                         />
                                     </span>
                                 </button>
@@ -1609,7 +1609,7 @@ const SystemSettingsView = ({ settings, onToggle }: { settings: SystemSettings |
                                 </span>
                                 <span
                                     className={clsx(
-                                        "relative h-6 w-11 border transition-colors",
+                                        "relative h-6 w-11 overflow-hidden border transition-colors",
                                         v
                                             ? "bg-arclogi-primary border-arclogi-primary"
                                             : "bg-[#c6c6c6] border-[#a8a8a8] group-hover:border-[#525252]"
@@ -1617,9 +1617,9 @@ const SystemSettingsView = ({ settings, onToggle }: { settings: SystemSettings |
                                 >
                                     <motion.span
                                         initial={false}
-                                        animate={{ x: v ? 22 : 2 }}
+                                        animate={{ x: v ? 26 : 2 }}
                                         transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                                        className="absolute top-1/2 -translate-y-1/2 h-4 w-4 bg-white shadow-sm"
+                                        className="absolute top-[4px] h-4 w-4 bg-white"
                                     />
                                 </span>
                             </button>
