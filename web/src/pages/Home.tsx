@@ -193,22 +193,22 @@ const Home = () => {
               { num: '03', eyebrow: 'OUTPUT', title: 'Use output', body: 'Copy transcription, play synthesized audio, or download the generated WAV asset.' },
             ].map((step, index) => (
               <ScrollReveal key={step.num} y={16} delay={index * 0.12}>
-                <div className={`group grid grid-cols-3 items-start gap-8 py-10 border-l-2 border-l-transparent pl-4 -ml-4 transition-all duration-200 hover:border-l-arclogi-primary hover:bg-[#fafafa]${index < 2 ? ' border-b border-[#e0e0e0]' : ''}`}>
-                  {/* Zone 1 — number + eyebrow (equal third) */}
-                  <div className="flex items-center gap-4">
-                    <span className="font-mono text-[4rem] font-normal leading-none select-none text-[#e0e0e0] transition-colors duration-200 group-hover:text-[#c6c6c6]">
+                <div className={`group grid grid-cols-1 md:grid-cols-3 items-start gap-4 md:gap-8 py-8 md:py-10 border-l-2 border-l-transparent pl-4 -ml-4 transition-all duration-200 hover:border-l-arclogi-primary hover:bg-[#fafafa]${index < 2 ? ' border-b border-[#e0e0e0]' : ''}`}>
+                  {/* Zone 1 — number + eyebrow */}
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-5xl md:text-[4rem] font-normal leading-none select-none text-[#e0e0e0] transition-colors duration-200 group-hover:text-[#c6c6c6]">
                       {step.num}
                     </span>
                     <div className="carbon-label text-arclogi-primary">{step.eyebrow}</div>
                   </div>
-                  {/* Zone 2 — title (equal third) */}
-                  <div className="pt-1">
-                    <h3 className="font-sans text-2xl font-semibold leading-tight text-[#000000] transition-colors duration-200 group-hover:text-arclogi-primary">
+                  {/* Zone 2 — title */}
+                  <div>
+                    <h3 className="font-sans text-xl md:text-2xl font-semibold leading-tight text-[#000000] transition-colors duration-200 group-hover:text-arclogi-primary">
                       {step.title}
                     </h3>
                   </div>
-                  {/* Zone 3 — body (equal third) */}
-                  <div className="flex items-start gap-2 pt-1">
+                  {/* Zone 3 — body */}
+                  <div className="flex items-start gap-2">
                     <ArrowRight className="mt-[3px] h-4 w-4 shrink-0 text-arclogi-primary transition-transform duration-200 group-hover:translate-x-1" />
                     <p className="carbon-body text-sm leading-relaxed">{step.body}</p>
                   </div>
@@ -231,7 +231,7 @@ const Home = () => {
               { icon: <Database className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'MLOps', title: 'Dataset And Model Registry', body: 'Training jobs, model version promotion, rollback, artifacts, and dataset governance for research teams.', note: 'QUEUE  training_queue  POOL  solo', delay: 0.24 },
             ].map((tile) => (
               <ScrollReveal key={tile.label} y={16} delay={tile.delay}>
-                <div className="group h-full bg-white p-8 transition-all duration-200 hover:bg-[#fafafa]">
+                <div className="group h-full bg-white p-6 md:p-8 transition-all duration-200 hover:bg-[#fafafa]">
                   <div className="mb-4 flex h-8 w-8 items-center justify-center bg-[#f4f4f4] text-[#000] transition-colors duration-200 group-hover:bg-arclogi-primary/10">
                     {tile.icon}
                   </div>
@@ -261,9 +261,9 @@ const Home = () => {
                 Researchers and operators can use the same platform surface for everyday speech work and deeper model lifecycle tasks.
               </p>
             </div>
-            <div className="grid grid-cols-2 gap-px bg-[#2a2a2a]">
+            <div className="grid grid-cols-1 gap-px bg-[#2a2a2a] sm:grid-cols-2">
               <motion.div
-                className="border border-white/10 bg-[#1c1c1c] p-8 flex flex-col justify-between min-h-[220px]"
+                className="border border-white/10 bg-[#1c1c1c] p-6 md:p-8 flex flex-col justify-between min-h-[180px] md:min-h-[220px]"
                 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }} transition={{ delay: 0, duration: 0.4 }}
               >
@@ -307,7 +307,7 @@ const Home = () => {
                 </div>
               </motion.div>
               <motion.div
-                className="border border-white/10 bg-[#1c1c1c] p-8 flex flex-col justify-between min-h-[220px]"
+                className="border border-white/10 bg-[#1c1c1c] p-6 md:p-8 flex flex-col justify-between min-h-[180px] md:min-h-[220px]"
                 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }} transition={{ delay: 0.3, duration: 0.4 }}
               >
