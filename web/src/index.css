@@ -20,7 +20,7 @@
   --color-arclogi-text: #161616;
   --color-arclogi-muted: #525252;
 
-  --font-sans: "Basier Square Mono", "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
   --font-mono: "Basier Square Mono", "IBM Plex Mono", Menlo, Courier, monospace;
 }
 
@@ -113,6 +113,7 @@
   }
 
   .carbon-display {
+    font-family: var(--font-sans);
     color: var(--cds-text-primary);
     font-weight: 300;
     line-height: 1.17;
@@ -120,6 +121,7 @@
   }
 
   .carbon-heading {
+    font-family: var(--font-sans);
     color: var(--cds-text-primary);
     font-weight: 400;
     line-height: 1.25;
@@ -136,6 +138,7 @@
   }
 
   .carbon-body {
+    font-family: "Basier Square Mono", "IBM Plex Sans", sans-serif;
     color: var(--cds-text-secondary);
     font-size: 1rem;
     font-weight: 400;
