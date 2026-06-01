@@ -88,9 +88,10 @@ const Checkout = () => {
     );
   }
 
-  const price = billing === 'annual'
-    ? tier.priceAnnual ?? 0
-    : tier.priceMonthly ?? 0;
+  const price =
+    billing === 'annual'
+      ? (tier.priceAnnual ?? 0) * 12   // total annual charge
+      : tier.priceMonthly ?? 0;         // per-month charge
 
   const f = (k: keyof typeof fields) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setFields(prev => ({ ...prev, [k]: e.target.value }));

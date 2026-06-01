@@ -510,7 +510,12 @@ const TierCard = ({
 }) => {
   const ctaHref = tierCtaHref(tier, isLoggedIn, billing);
   const Icon = tier.icon;
-  const price = billing === 'monthly' ? tier.priceMonthly : tier.priceAnnual;
+  // For annual billing the headline shows the TOTAL yearly charge (priceAnnual × 12).
+  // priceAnnual is the per-month equivalent — multiply by 12 for the actual invoice.
+  const price =
+    billing === 'monthly'
+      ? tier.priceMonthly
+      : tier.priceAnnual !== null ? tier.priceAnnual * 12 : null;
   const showPrice = price !== null;
   const isFree = showPrice && price === 0;
   const isAnnualBundle =
@@ -520,8 +525,6 @@ const TierCard = ({
     tier.priceAnnual >= 0;
   const monthlyTotalPerYear =
     tier.priceMonthly !== null ? (tier.priceMonthly as number) * 12 : null;
-  const annualTotal =
-    tier.priceAnnual !== null ? (tier.priceAnnual as number) * 12 : null;
   const yearlySavings =
     tier.priceMonthly !== null && tier.priceAnnual !== null
       ? Math.max(0, ((tier.priceMonthly as number) - (tier.priceAnnual as number)) * 12)
@@ -531,7 +534,7 @@ const TierCard = ({
     unitLabel =
       billing === 'monthly'
         ? 'NPR / month · billed monthly'
-        : 'NPR / month · billed annually';
+        : 'NPR / year · billed once';
   }
 
   // NST-109: symmetric layout. Cards live in a 4-column grid; their
@@ -601,11 +604,10 @@ const TierCard = ({
               <div className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.32px] text-[#6f6f6f]">
                 {unitLabel}
               </div>
-              {isAnnualBundle && annualTotal !== null && monthlyTotalPerYear !== null && (
+              {isAnnualBundle && monthlyTotalPerYear !== null && tier.priceAnnual !== null && (
                 <div className="mt-3 space-y-1">
-                  <div className="font-mono text-[11px] text-[#161616]">
-                    <span className="text-[#525252]">Charged once /year:</span>{' '}
-                    <span className="font-semibold">NPR {formatNpr(annualTotal)}</span>
+                  <div className="font-mono text-[11px] text-[#525252]">
+                    NPR {formatNpr(tier.priceAnnual as number)} / month equivalent
                   </div>
                   <div className="font-mono text-[11px] text-[#6f6f6f]">
                     <span className="line-through">NPR {formatNpr(monthlyTotalPerYear)}</span>{' '}
