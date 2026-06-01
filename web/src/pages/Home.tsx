@@ -144,40 +144,62 @@ const Home = () => {
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
-                <div className="mt-12 grid grid-cols-3 gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
-                  {[
-                    ['9.01%', 'WER · held-out test'],
-                    ['4 voices', 'Sita · Gita · Bibek · Prakash'],
-                    ['v1.4.0', 'Production release'],
-                  ].map(([val, label]) => (
-                    <div key={label} className="bg-[#f4f4f4] px-6 py-5">
-                      <div className="font-mono text-lg font-semibold text-[#000000]">{val}</div>
-                      <div className="carbon-label mt-2">{label}</div>
-                    </div>
-                  ))}
+                <div className="mt-12 flex divide-x divide-[#e0e0e0] border border-[#e0e0e0] bg-[#f4f4f4]">
+                  <div className="flex flex-1 items-baseline gap-2.5 px-5 py-4">
+                    <span className="font-mono text-3xl font-semibold text-[#000000]">9.01%</span>
+                    <span className="carbon-label">WER</span>
+                  </div>
+                  <div className="flex flex-1 items-baseline gap-2.5 px-5 py-4">
+                    <span className="font-mono text-3xl font-semibold text-[#000000]">4</span>
+                    <span className="carbon-label">Neural voices</span>
+                  </div>
+                  <div className="flex items-center gap-2 px-5 py-4">
+                    <span className="h-2 w-2 rounded-full bg-[#24a148]" />
+                    <span className="font-mono text-sm font-semibold text-[#000000]">v1.4.0</span>
+                  </div>
                 </div>
               </div>
             </ScrollReveal>
 
             <ScrollReveal delay={0.1} y={12} className="lg:col-span-5">
-              <div className="carbon-card">
-                <div className="grid grid-cols-2 border-b border-[#e0e0e0]">
-                  <div className="border-r border-[#e0e0e0] px-7 py-7">
-                    <div className="font-mono text-4xl font-normal text-[#000000]">300M+</div>
-                    <div className="carbon-label mt-2.5">ASR parameters</div>
+              <div className="carbon-card overflow-hidden">
+                {/* Card header */}
+                <div className="flex items-center justify-between border-b border-[#e0e0e0] px-7 py-3.5">
+                  <span className="carbon-label">Gunj · platform</span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#24a148]" />
+                    <span className="font-mono text-[10px] text-[#525252]">live</span>
+                  </span>
+                </div>
+
+                {/* Asymmetric stats — 300M+ dominates */}
+                <div className="flex border-b border-[#e0e0e0]">
+                  <div className="flex-1 border-r border-[#e0e0e0] px-7 py-7">
+                    <div className="font-mono text-5xl font-normal leading-none text-[#000000]">300M+</div>
+                    <div className="carbon-label mt-3">ASR parameters</div>
+                    <div className="mt-1.5 font-mono text-[11px] text-[#8d8d8d]">Wav2Vec2 MMS-300M</div>
                   </div>
-                  <div className="px-7 py-7">
-                    <div className="font-mono text-4xl font-normal text-[#000000]">16kHz</div>
-                    <div className="carbon-label mt-2.5">Audio pipeline</div>
+                  <div className="flex flex-col justify-end px-6 py-7">
+                    <div className="font-mono text-2xl font-normal text-[#000000]">16kHz</div>
+                    <div className="carbon-label mt-1.5">Audio</div>
                   </div>
                 </div>
+
                 <VoiceDemoStrip />
-                <div className="px-7 py-6">
-                  <div className="carbon-label mb-4">Runtime Surface</div>
-                  <div className="space-y-3.5 font-mono text-sm text-[#3d3d3d]">
-                    <div className="flex justify-between border-b border-[#e0e0e0] pb-2.5"><span>ASR engine</span><span className="text-[#24a148]">ready</span></div>
-                    <div className="flex justify-between border-b border-[#e0e0e0] pb-2.5"><span>TTS engine</span><span className="text-[#24a148]">ready</span></div>
-                    <div className="flex justify-between"><span>Command deck</span><span className="text-arclogi-primary">secured</span></div>
+
+                {/* Runtime — 3-col compact grid */}
+                <div className="grid grid-cols-3 divide-x divide-[#e0e0e0]">
+                  <div className="px-5 py-4">
+                    <div className="carbon-label">ASR</div>
+                    <div className="mt-1.5 font-mono text-sm font-medium text-[#24a148]">ready</div>
+                  </div>
+                  <div className="px-5 py-4">
+                    <div className="carbon-label">TTS</div>
+                    <div className="mt-1.5 font-mono text-sm font-medium text-[#24a148]">ready</div>
+                  </div>
+                  <div className="px-5 py-4">
+                    <div className="carbon-label">Deck</div>
+                    <div className="mt-1.5 font-mono text-sm font-medium text-arclogi-primary">secured</div>
                   </div>
                 </div>
               </div>
