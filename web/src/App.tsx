@@ -91,8 +91,11 @@ function App() {
           await axios.post(`${API_BASE_URL}/auth/heartbeat`, {}, {
             headers: { Authorization: `Bearer ${token}` }
           });
-        } catch {
-          console.error("Heartbeat sync failure");
+        } catch (err) {
+          if (axios.isAxiosError(err) && err.response?.status === 401) {
+            localStorage.removeItem('arclogi_token');
+            window.location.replace('/login');
+          }
         }
       }
     };
