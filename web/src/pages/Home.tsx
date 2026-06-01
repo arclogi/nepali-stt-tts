@@ -225,13 +225,13 @@ const Home = () => {
           </div>
           <div className="carbon-container grid grid-cols-1 gap-px bg-[#e0e0e0] md:grid-cols-2">
             {[
-              { icon: <Mic className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'ASR', title: 'Wav2Vec2 MMS-300M · v1.4.0', body: 'Fine-tuned Nepali speech recognition with KenLM 4-gram rescoring — 9.01% WER, 2.35% CER on a 3,947-utterance held-out test set.', note: 'MODEL  wav2vec2-mms300m-nepali  WER 9.01%', accent: 'border-t-arclogi-primary', delay: 0 },
-              { icon: <Volume2 className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'TTS', title: 'VITS Multi-Speaker · arclogi-vits-v1', body: 'Multi-speaker neural Nepali text-to-speech with four selectable voices — two female, two male — browser playback, and downloadable WAV output.', note: '', accent: 'border-t-arclogi-primary', delay: 0.08 },
-              { icon: <Activity className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'Telemetry', title: 'Live Runtime Signals', body: 'Real-time compute, latency, queue, memory, and model usage observability through the control plane.', note: '', accent: 'border-t-[#8d8d8d] hover:border-t-arclogi-primary', delay: 0.16 },
-              { icon: <Database className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'MLOps', title: 'Dataset And Model Registry', body: 'Training jobs, model version promotion, rollback, artifacts, and dataset governance for research teams.', note: 'QUEUE  training_queue  POOL  solo', accent: 'border-t-[#8d8d8d] hover:border-t-arclogi-primary', delay: 0.24 },
+              { icon: <Mic className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'ASR', title: 'Wav2Vec2 MMS-300M · v1.4.0', body: 'Fine-tuned Nepali speech recognition with KenLM 4-gram rescoring — 9.01% WER, 2.35% CER on a 3,947-utterance held-out test set.', note: 'MODEL  wav2vec2-mms300m-nepali  WER 9.01%', delay: 0 },
+              { icon: <Volume2 className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'TTS', title: 'VITS Multi-Speaker · arclogi-vits-v1', body: 'Multi-speaker neural Nepali text-to-speech with four selectable voices — two female, two male — browser playback, and downloadable WAV output.', note: '', delay: 0.08 },
+              { icon: <Activity className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'Telemetry', title: 'Live Runtime Signals', body: 'Real-time compute, latency, queue, memory, and model usage observability through the control plane.', note: '', delay: 0.16 },
+              { icon: <Database className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'MLOps', title: 'Dataset And Model Registry', body: 'Training jobs, model version promotion, rollback, artifacts, and dataset governance for research teams.', note: 'QUEUE  training_queue  POOL  solo', delay: 0.24 },
             ].map((tile) => (
               <ScrollReveal key={tile.label} y={16} delay={tile.delay}>
-                <div className={`group h-full border-t-2 bg-white p-8 transition-all duration-200 hover:bg-[#fafafa] ${tile.accent}`}>
+                <div className="group h-full bg-white p-8 transition-all duration-200 hover:bg-[#fafafa]">
                   <div className="mb-4 flex h-8 w-8 items-center justify-center bg-[#f4f4f4] text-[#000] transition-colors duration-200 group-hover:bg-arclogi-primary/10">
                     {tile.icon}
                   </div>
