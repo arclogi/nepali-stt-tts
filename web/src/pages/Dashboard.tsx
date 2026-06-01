@@ -1114,21 +1114,36 @@ const Dashboard = () => {
                     </div>
                   </div>
 
-                  {/* NST-114: Recent ASR transcripts */}
+                  {/* NST-114: Recent ASR transcripts — matches profile Neural archive */}
                   {history.filter(h => h.service === 'asr').length > 0 && (
                     <div className="carbon-card p-5 md:p-6">
-                      <div className="carbon-label text-arclogi-primary mb-3">Recent · ASR</div>
-                      <div className="space-y-px border border-[#e0e0e0] bg-[#e0e0e0]">
-                        {history.filter(h => h.service === 'asr').slice(0, 5).map((item) => (
+                      <div className="mb-5 flex items-start justify-between gap-4 flex-wrap">
+                        <div>
+                          <div className="carbon-label text-arclogi-primary mb-1 inline-flex items-center gap-2">
+                            <Mic className="h-3 w-3" /> Neural archive
+                          </div>
+                          <h2 className="font-sans text-lg font-semibold text-[#000000]">Recent transcriptions</h2>
+                          <p className="carbon-body text-xs mt-1">Auto-saved ASR outputs from this account. Click to reload.</p>
+                        </div>
+                        <span className="inline-flex items-center border border-[#c6c6c6] bg-white px-3 py-1.5 text-xs font-semibold text-[#525252]">
+                          {history.filter(h => h.service === 'asr').length} records
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-[#e0e0e0] border border-[#e0e0e0] max-h-[420px] overflow-y-auto">
+                        {history.filter(h => h.service === 'asr').map((item) => (
                           <button
                             key={item.id}
                             onClick={() => setResult({ transcription: item.content, latency_ms: 0 })}
-                            className="flex w-full items-start justify-between gap-4 bg-white px-4 py-3 text-left transition-colors hover:bg-[#f4f4f4] group"
+                            className="bg-white p-4 text-left transition-colors hover:bg-[#f4f4f4]"
                           >
-                            <p className="flex-1 truncate text-sm text-[#161616]">{item.content}</p>
-                            <span className="flex-shrink-0 font-mono text-[10px] text-[#8d8d8d] transition-colors group-hover:text-arclogi-primary">
-                              {relativeTime(item.timestamp)}
-                            </span>
+                            <div className="mb-2 flex items-center justify-between gap-3">
+                              <span className="carbon-label text-arclogi-primary inline-flex items-center gap-1.5">
+                                <span className="flex h-5 w-5 items-center justify-center bg-[#edf5ff]"><Mic className="h-2.5 w-2.5" /></span>
+                                ASR · Output
+                              </span>
+                              <span className="font-mono text-[10px] text-[#8d8d8d] tabular-nums">{relativeTime(item.timestamp)}</span>
+                            </div>
+                            <p className="text-sm leading-relaxed text-[#161616] line-clamp-3">{item.content}</p>
                           </button>
                         ))}
                       </div>
@@ -1382,21 +1397,36 @@ const Dashboard = () => {
                     </motion.div>
                   )}
 
-                  {/* NST-114: Recent TTS history */}
+                  {/* NST-114: Recent TTS history — matches profile Neural archive */}
                   {history.filter(h => h.service === 'tts').length > 0 && (
                     <div className="carbon-card mt-3 p-5 md:p-6">
-                      <div className="carbon-label text-arclogi-primary mb-3">Recent · TTS</div>
-                      <div className="space-y-px border border-[#e0e0e0] bg-[#e0e0e0]">
-                        {history.filter(h => h.service === 'tts').slice(0, 5).map((item) => (
+                      <div className="mb-5 flex items-start justify-between gap-4 flex-wrap">
+                        <div>
+                          <div className="carbon-label text-arclogi-primary mb-1 inline-flex items-center gap-2">
+                            <Volume2 className="h-3 w-3" /> Neural archive
+                          </div>
+                          <h2 className="font-sans text-lg font-semibold text-[#000000]">Recent synthesis</h2>
+                          <p className="carbon-body text-xs mt-1">Auto-saved TTS inputs from this account. Click to reload.</p>
+                        </div>
+                        <span className="inline-flex items-center border border-[#c6c6c6] bg-white px-3 py-1.5 text-xs font-semibold text-[#525252]">
+                          {history.filter(h => h.service === 'tts').length} records
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-[#e0e0e0] border border-[#e0e0e0] max-h-[420px] overflow-y-auto">
+                        {history.filter(h => h.service === 'tts').map((item) => (
                           <button
                             key={item.id}
                             onClick={() => setTtsText(item.content)}
-                            className="flex w-full items-start justify-between gap-4 bg-white px-4 py-3 text-left transition-colors hover:bg-[#f4f4f4] group"
+                            className="bg-white p-4 text-left transition-colors hover:bg-[#f4f4f4]"
                           >
-                            <p className="flex-1 truncate text-sm text-[#161616]">{item.content}</p>
-                            <span className="flex-shrink-0 font-mono text-[10px] text-[#8d8d8d] transition-colors group-hover:text-arclogi-primary">
-                              {relativeTime(item.timestamp)}
-                            </span>
+                            <div className="mb-2 flex items-center justify-between gap-3">
+                              <span className="carbon-label text-[#161616] inline-flex items-center gap-1.5">
+                                <span className="flex h-5 w-5 items-center justify-center bg-[#161616] text-white"><Volume2 className="h-2.5 w-2.5" /></span>
+                                TTS · Input
+                              </span>
+                              <span className="font-mono text-[10px] text-[#8d8d8d] tabular-nums">{relativeTime(item.timestamp)}</span>
+                            </div>
+                            <p className="text-sm leading-relaxed text-[#161616] line-clamp-3">{item.content}</p>
                           </button>
                         ))}
                       </div>
