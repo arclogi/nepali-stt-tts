@@ -127,7 +127,7 @@ const Home = () => {
           <div className="carbon-container grid w-full gap-8 lg:grid-cols-12 lg:items-stretch">
             <ScrollReveal y={12} className="flex flex-col justify-center lg:col-span-6">
               <div>
-                <div className="carbon-label mb-6 text-arclogi-primary">Enterprise Nepali Speech Intelligence</div>
+                <div className="carbon-label mb-6 text-[#0043ce]">Enterprise Nepali Speech Intelligence</div>
                 <h1 className="carbon-display text-5xl md:text-6xl xl:text-7xl">
                   Gunj is the operational voice platform for Nepali ASR, TTS, and model governance.
                 </h1>
