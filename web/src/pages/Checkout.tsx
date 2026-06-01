@@ -35,8 +35,8 @@ const Checkout = () => {
   const [params] = useSearchParams();
   const tierParam   = params.get('tier');
   const billingParam = (params.get('billing') ?? 'annual') as Billing;
-  const tier    = findTier(tierParam);
-  const billing: Billing = billingParam === 'monthly' ? 'monthly' : 'annual';
+  const tier = findTier(tierParam);
+  const [billing, setBilling] = useState<Billing>(billingParam === 'monthly' ? 'monthly' : 'annual');
 
   // Decode email from JWT
   const userEmail = (() => {
@@ -381,16 +381,52 @@ const Checkout = () => {
             <div className="space-y-4">
               <div className="border border-[#e0e0e0] bg-white p-6">
                 <div className="carbon-label mb-4">Order summary</div>
+
+                {/* Billing cycle toggle */}
+                {tier.priceMonthly !== null && tier.priceAnnual !== null && tier.priceMonthly > 0 && (
+                  <div className="mb-4 flex gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
+                    <button
+                      type="button"
+                      onClick={() => setBilling('monthly')}
+                      className={`flex-1 py-2 text-xs font-semibold uppercase tracking-widest transition-colors ${
+                        billing === 'monthly' ? 'bg-[#161616] text-white' : 'bg-white text-[#525252] hover:bg-[#f4f4f4]'
+                      }`}
+                    >
+                      Monthly
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBilling('annual')}
+                      className={`flex-1 py-2 text-xs font-semibold uppercase tracking-widest transition-colors ${
+                        billing === 'annual' ? 'bg-arclogi-primary text-white' : 'bg-white text-[#525252] hover:bg-[#f4f4f4]'
+                      }`}
+                    >
+                      Annual
+                      {tier.priceAnnual < tier.priceMonthly && (
+                        <span className={`ml-1.5 text-[9px] ${billing === 'annual' ? 'text-white/70' : 'text-[#24a148]'}`}>
+                          save {Math.round((1 - tier.priceAnnual / tier.priceMonthly) * 100)}%
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                )}
+
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="font-sans text-lg font-semibold text-[#000000]">{tier.name}</div>
-                    <div className="carbon-body text-xs mt-0.5">{billing === 'annual' ? 'Annual plan' : 'Monthly plan'}</div>
+                    <div className="carbon-body text-xs mt-0.5">{billing === 'annual' ? 'Annual plan · billed once' : 'Monthly plan'}</div>
                   </div>
                   <div className="text-right">
-                    <div className="font-mono text-lg font-semibold text-[#000000]">NPR {formatNpr(price)}</div>
+                    <div className="font-mono text-xl font-semibold text-[#000000]">NPR {formatNpr(price)}</div>
                     <div className="carbon-label mt-0.5">/{billing === 'annual' ? 'year' : 'month'}</div>
                   </div>
                 </div>
+
+                {billing === 'annual' && tier.priceAnnual !== null && (
+                  <div className="mt-2 font-mono text-[11px] text-[#525252]">
+                    NPR {formatNpr(tier.priceAnnual as number)} / month equivalent
+                  </div>
+                )}
 
                 {tier.features && (
                   <ul className="mt-5 space-y-2 border-t border-[#e0e0e0] pt-4">
