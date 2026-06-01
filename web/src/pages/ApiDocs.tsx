@@ -549,34 +549,29 @@ const ApiDocs = () => {
             </div>
 
             <div className="grid gap-px border border-[#393939] bg-[#393939] md:grid-cols-2 lg:grid-cols-4">
-              <Link to="/dashboard" className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]">
-                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff]"><Terminal className="h-5 w-5" /></div>
-                <div>
-                  <h3 className="text-base font-semibold text-white">Open workspace</h3>
-                  <p className="mt-1 text-sm leading-6 text-[#c6c6c6]">Issue a token and try inference.</p>
-                </div>
-              </Link>
-              <Link to="/contact" className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]">
-                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff]"><Globe className="h-5 w-5" /></div>
-                <div>
-                  <h3 className="text-base font-semibold text-white">Contact ArcLogi</h3>
-                  <p className="mt-1 text-sm leading-6 text-[#c6c6c6]">Enterprise quotas and partnerships.</p>
-                </div>
-              </Link>
-              <Link to="/privacy" className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]">
-                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff]"><ShieldCheck className="h-5 w-5" /></div>
-                <div>
-                  <h3 className="text-base font-semibold text-white">Privacy Policy</h3>
-                  <p className="mt-1 text-sm leading-6 text-[#c6c6c6]">Data handling and retention.</p>
-                </div>
-              </Link>
-              <Link to="/terms" className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]">
-                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff]"><FileText className="h-5 w-5" /></div>
-                <div>
-                  <h3 className="text-base font-semibold text-white">Terms of Service</h3>
-                  <p className="mt-1 text-sm leading-6 text-[#c6c6c6]">Usage and obligations.</p>
-                </div>
-              </Link>
+              {[
+                { to: '/dashboard', icon: Terminal,    title: 'Open workspace',   body: 'Issue a token and try inference.' },
+                { to: '/contact',   icon: Globe,       title: 'Contact ArcLogi',  body: 'Enterprise quotas and partnerships.' },
+                { to: '/privacy',   icon: ShieldCheck, title: 'Privacy Policy',   body: 'Data handling and retention.' },
+                { to: '/terms',     icon: FileText,    title: 'Terms of Service', body: 'Usage and obligations.' },
+              ].map(({ to, icon: Icon, title, body }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  className="group flex flex-col gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff] transition-colors group-hover:bg-[#4c4c4c]">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <ArrowRight className="h-4 w-4 text-[#6f6f6f] transition-all duration-150 group-hover:translate-x-1 group-hover:text-[#78a9ff]" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-semibold text-white">{title}</h3>
+                    <p className="mt-1 text-sm leading-6 text-[#c6c6c6]">{body}</p>
+                  </div>
+                </Link>
+              ))}
             </div>
           </div>
         </section>

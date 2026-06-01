@@ -239,6 +239,9 @@
   }
 
   .carbon-button-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     min-height: 48px;
     border: 0;
     border-radius: 0;
@@ -247,6 +250,7 @@
     padding: 14px 16px;
     font-size: 0.875rem;
     font-weight: 600;
+    line-height: 1.29;
   }
 
   .carbon-button-ghost:hover {
