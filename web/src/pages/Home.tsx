@@ -172,14 +172,47 @@ const Home = () => {
                 </div>
 
                 {/* Platform capability stats */}
-                <div className="flex flex-1 border-b border-[#e0e0e0]">
-                  <div className="flex flex-1 flex-col justify-center border-r border-[#e0e0e0] px-8 py-9">
-                    <div className="font-mono text-6xl font-normal leading-none text-[#000000]">ASR + TTS</div>
-                    <div className="carbon-label mt-4">Dual speech engines</div>
+                <div className="flex border-b border-[#e0e0e0]">
+                  <div className="flex flex-1 flex-col justify-center border-r border-[#e0e0e0] px-8 py-8">
+                    <div className="font-mono text-5xl font-normal leading-none text-[#000000]">ASR + TTS</div>
+                    <div className="carbon-label mt-3">Dual speech engines</div>
                   </div>
-                  <div className="flex flex-col justify-center px-7 py-9">
-                    <div className="font-mono text-3xl font-normal text-[#000000]">Nepali</div>
+                  <div className="flex flex-col justify-center px-7 py-8">
+                    <div className="font-mono text-2xl font-normal text-[#000000]">Nepali</div>
                     <div className="carbon-label mt-2">Language</div>
+                  </div>
+                </div>
+
+                {/* Metrics strip */}
+                <div className="flex divide-x divide-[#e0e0e0] border-b border-[#e0e0e0]">
+                  {[
+                    ['9.01%', 'WER · test set'],
+                    ['< 2s', 'Avg. synthesis'],
+                    ['REST', 'API access'],
+                  ].map(([val, label]) => (
+                    <div key={val} className="flex-1 px-5 py-4">
+                      <div className="font-mono text-lg font-semibold text-[#000000]">{val}</div>
+                      <div className="carbon-label mt-1">{label}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Voice cards */}
+                <div className="border-b border-[#e0e0e0] px-8 py-5">
+                  <div className="carbon-label mb-3">Available voices</div>
+                  <div className="grid grid-cols-4 gap-2">
+                    {[
+                      { name: 'Sita', native: 'सिता', gender: 'Female' },
+                      { name: 'Gita', native: 'गीता', gender: 'Female' },
+                      { name: 'Bibek', native: 'विवेक', gender: 'Male' },
+                      { name: 'Prakash', native: 'प्रकाश', gender: 'Male' },
+                    ].map((v) => (
+                      <div key={v.name} className="border border-[#e0e0e0] bg-[#f4f4f4] px-3 py-3">
+                        <div className="text-sm font-semibold text-[#000000]">{v.name}</div>
+                        <div className="mt-0.5 font-mono text-[11px] text-[#525252]">{v.native}</div>
+                        <div className="mt-2 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#8d8d8d]">{v.gender}</div>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
