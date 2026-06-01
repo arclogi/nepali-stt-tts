@@ -1,13 +1,15 @@
 @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&display=swap");
 @import "tailwindcss";
 
-@font-face {
-  font-family: "Basier Square Mono";
-  src: url("/fonts/basiersquaremono-regular-webfont.woff2") format("woff2"),
-       url("/fonts/basiersquaremono-regular-webfont.woff") format("woff");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
+@layer base {
+  @font-face {
+    font-family: "Basier Square Mono";
+    src: url("/fonts/basiersquaremono-regular-webfont.woff2") format("woff2"),
+         url("/fonts/basiersquaremono-regular-webfont.woff") format("woff");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
 }
 
 @theme {
