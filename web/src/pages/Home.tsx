@@ -93,8 +93,8 @@ const Home = () => {
         <NoiseTexture />
 
         <section className="relative flex min-h-[calc(100vh-3.5rem)] items-center border-b border-[#e0e0e0] bg-white py-16 md:py-20">
-          <div className="carbon-container grid w-full gap-8 lg:grid-cols-12 lg:items-start">
-            <ScrollReveal y={12} className="flex flex-col justify-center lg:col-span-7">
+          <div className="carbon-container grid w-full gap-8 lg:grid-cols-12 lg:items-stretch">
+            <ScrollReveal y={12} className="flex flex-col justify-center lg:col-span-8">
               <div>
                 <div className="carbon-label mb-6 text-[#0043ce]">Enterprise Nepali Speech Intelligence</div>
                 <h1 className="carbon-display text-5xl md:text-6xl xl:text-7xl">
@@ -116,8 +116,8 @@ const Home = () => {
               </div>
             </ScrollReveal>
 
-            <ScrollReveal delay={0.1} y={12} className="flex flex-col lg:col-span-5">
-              <div className="carbon-card overflow-hidden">
+            <ScrollReveal delay={0.1} y={12} className="flex flex-col lg:col-span-4">
+              <div className="carbon-card flex h-full flex-col overflow-hidden">
                 {/* Card header */}
                 <div className="flex items-center justify-between border-b border-[#e0e0e0] px-5 py-2.5">
                   <span className="carbon-label">Gunj · platform</span>
@@ -128,7 +128,7 @@ const Home = () => {
                 </div>
 
                 {/* Platform capability stats */}
-                <div className="flex border-b border-[#e0e0e0]">
+                <div className="flex flex-1 border-b border-[#e0e0e0]">
                   <div className="flex flex-1 flex-col justify-center border-r border-[#e0e0e0] px-5 py-4">
                     <div className="font-mono text-3xl font-normal leading-none text-[#000000]">ASR + TTS</div>
                     <div className="carbon-label mt-2">Dual speech engines</div>
