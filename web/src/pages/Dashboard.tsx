@@ -332,6 +332,14 @@ const Dashboard = () => {
   }, []);
   useEffect(() => { fetchHistory(); }, [fetchHistory]);
 
+  // Auto-refresh history every 30 s and whenever the tab regains focus
+  useEffect(() => {
+    const interval = setInterval(fetchHistory, 30_000);
+    const onFocus = () => fetchHistory();
+    window.addEventListener('focus', onFocus);
+    return () => { clearInterval(interval); window.removeEventListener('focus', onFocus); };
+  }, [fetchHistory]);
+
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<DashboardResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
