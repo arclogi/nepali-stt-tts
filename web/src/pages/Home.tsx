@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
+import { NeuralGrid, NoiseTexture, PageTransition } from '../components/VisualElements';
 
 const architectureTiles = [
   {
