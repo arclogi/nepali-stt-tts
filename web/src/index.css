@@ -61,8 +61,8 @@
   --cds-layer-01: #f4f4f4;
   --cds-layer-02: #e0e0e0;
   --cds-layer-hover: #e8e8e8;
-  --cds-text-primary: #161616;
-  --cds-text-secondary: #525252;
+  --cds-text-primary: #000000;
+  --cds-text-secondary: #3d3d3d;
   --cds-text-placeholder: #6f6f6f;
   --cds-border-subtle: #e0e0e0;
   --cds-border-strong: #c6c6c6;
@@ -145,7 +145,7 @@
   .carbon-display {
     font-family: var(--font-sans);
     color: var(--cds-text-primary);
-    font-weight: 400;
+    font-weight: 500;
     line-height: 1.17;
     letter-spacing: 0;
   }
@@ -153,7 +153,7 @@
   .carbon-heading {
     font-family: var(--font-sans);
     color: var(--cds-text-primary);
-    font-weight: 400;
+    font-weight: 500;
     line-height: 1.25;
     letter-spacing: 0;
   }

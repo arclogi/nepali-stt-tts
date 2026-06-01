@@ -187,10 +187,10 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
                 </div>
               </div>
 
-              <nav className="flex flex-wrap items-center gap-y-2 font-mono text-[11px] font-semibold uppercase tracking-[0.32px]">
+              <nav className="flex flex-wrap items-center gap-y-2 text-sm font-medium">
                 <Link
                   to="/api-docs"
-                  className="px-4 py-1 text-arclogi-primary transition-colors hover:text-[#161616]"
+                  className="px-4 py-1 text-arclogi-primary transition-colors hover:text-[#000000]"
                 >
                   API Docs
                 </Link>

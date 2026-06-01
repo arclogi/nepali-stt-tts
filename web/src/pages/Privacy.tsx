@@ -173,24 +173,24 @@ const Privacy = () => (
             </div>
           </ScrollReveal>
 
-          <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] xl:grid-cols-3">
             {sections.map((s, i) => {
-              const isLast = i === sections.length - 1;
-              const mdSpan = sections.length % 2 === 1 && isLast ? 'md:col-span-2' : '';
-              const xlSpan = sections.length % 3 !== 0 && isLast ? 'xl:col-span-3' : '';
-              const span = [mdSpan, xlSpan].filter(Boolean).join(' ');
+              // Asymmetric spans: [2,1], [1,1,1], [1,2], [3]
+              const xlSpans = [2, 1, 1, 1, 1, 1, 2, 3];
+              const xlSpan = xlSpans[i] === 2 ? 'xl:col-span-2' : xlSpans[i] === 3 ? 'xl:col-span-3' : '';
+              const paddings = ['p-9 md:p-11', 'p-6 md:p-8', 'p-5 md:p-7', 'p-7 md:p-9', 'p-6 md:p-8', 'p-5 md:p-7', 'p-8 md:p-10', 'p-10 md:p-12'];
               return (
                 <article
                   key={s.id}
                   id={s.id}
-                  className={`scroll-mt-28 bg-white p-6 md:p-8 ${span}`}
+                  className={`scroll-mt-28 bg-white ${paddings[i] ?? 'p-6 md:p-8'} ${xlSpan}`}
                 >
                   <div className="flex items-center justify-between border-b border-[#e0e0e0] pb-3">
                     <div className="font-mono text-sm text-arclogi-primary">Section {s.label}</div>
                     <CheckCircle2 className="h-4 w-4 text-[#24a148]" />
                   </div>
-                  <h3 className="mt-4 text-xl font-semibold text-[#161616]">{s.title}</h3>
-                  <p className="mt-3 text-sm leading-6 text-[#525252]">{s.body}</p>
+                  <h3 className="mt-4 text-xl font-semibold text-[#0a0a0a]">{s.title}</h3>
+                  <p className="carbon-body mt-3 text-sm leading-6">{s.body}</p>
                 </article>
               );
             })}
@@ -212,29 +212,29 @@ const Privacy = () => (
             </p>
           </div>
 
-          <div className="grid gap-px border border-[#393939] bg-[#393939] md:grid-cols-2 lg:grid-cols-4">
-            <a href="mailto:info@arclogi.com" className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]">
+          <div className="grid gap-px border border-[#393939] bg-[#393939] lg:grid-cols-12">
+            <a href="mailto:info@arclogi.com" className="flex items-start gap-4 bg-[#262626] p-8 transition-colors hover:bg-[#393939] lg:col-span-4">
               <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff]"><Mail className="h-5 w-5" /></div>
               <div>
                 <h3 className="text-base font-semibold text-white">Email Support</h3>
                 <p className="mt-1 text-sm leading-6 text-[#c6c6c6]">info@arclogi.com</p>
               </div>
             </a>
-            <Link to="/terms" className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]">
+            <Link to="/terms" className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939] lg:col-span-3">
               <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff]"><FileText className="h-5 w-5" /></div>
               <div>
                 <h3 className="text-base font-semibold text-white">Read the Terms</h3>
                 <p className="mt-1 text-sm leading-6 text-[#c6c6c6]">Service usage and obligations.</p>
               </div>
             </Link>
-            <Link to="/api-docs" className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff]"><Database className="h-5 w-5" /></div>
+            <Link to="/api-docs" className="flex items-start gap-4 bg-[#1a1a1a] p-5 transition-colors hover:bg-[#393939] lg:col-span-2">
+              <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff]"><Database className="h-4 w-4" /></div>
               <div>
-                <h3 className="text-base font-semibold text-white">API Reference</h3>
-                <p className="mt-1 text-sm leading-6 text-[#c6c6c6]">Endpoints, errors, and quotas.</p>
+                <h3 className="text-sm font-semibold text-white">API Docs</h3>
+                <p className="mt-1 text-xs leading-5 text-[#6f6f6f]">Endpoints &amp; quotas.</p>
               </div>
             </Link>
-            <Link to="/contact" className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]">
+            <Link to="/contact" className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939] lg:col-span-3">
               <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff]"><Globe className="h-5 w-5" /></div>
               <div>
                 <h3 className="text-base font-semibold text-white">Contact ArcLogi</h3>

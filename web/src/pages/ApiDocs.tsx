@@ -74,7 +74,7 @@ const SectionHead = ({ id, label, icon: Icon, title }: { id: string; label: stri
       </div>
       <div>
         <div className="font-mono text-xs uppercase tracking-[0.32px] text-arclogi-primary">Section {label}</div>
-        <h2 className="text-2xl font-semibold text-[#161616] md:text-3xl">{title}</h2>
+        <h2 className="text-2xl font-semibold text-[#0a0a0a] md:text-3xl">{title}</h2>
       </div>
     </div>
   </div>
@@ -181,13 +181,13 @@ const ApiDocs = () => {
               <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2">
                 <div className="bg-white p-6 md:p-8">
                   <div className="carbon-label mb-3">What it is</div>
-                  <p className="text-sm leading-7 text-[#525252]">
+                  <p className="carbon-body text-sm leading-7">
                     The Gunj API provides programmatic access to the underlying neural <strong className="text-[#161616]">Automatic Speech Recognition</strong> and <strong className="text-[#161616]">Text-to-Speech</strong> engines for the Nepali language.
                   </p>
                 </div>
                 <div className="bg-white p-6 md:p-8">
                   <div className="carbon-label mb-3">Who it's for</div>
-                  <p className="text-sm leading-7 text-[#525252]">
+                  <p className="carbon-body text-sm leading-7">
                     Developers, data scientists, and ML researchers integrating Nepali linguistic capabilities into enterprise applications, mobile platforms, IVR, or telephony workflows.
                   </p>
                 </div>
@@ -205,7 +205,7 @@ const ApiDocs = () => {
                 </div>
                 <div className="bg-white p-6 md:p-8">
                   <div className="carbon-label mb-3">Notes</div>
-                  <p className="text-sm leading-7 text-[#525252]">
+                  <p className="carbon-body text-sm leading-7">
                     All endpoints share the same prefix. Use HTTPS only — plain HTTP is rejected at the ingress. Cloudflare is in <code className="font-mono text-arclogi-primary">Full (strict)</code> mode.
                   </p>
                 </div>
@@ -229,7 +229,7 @@ const ApiDocs = () => {
               <SectionHead id="tokens" label="04" icon={Key} title="API Tokens (premium)" />
               <div className="space-y-6">
                 <div className="border border-[#e0e0e0] bg-white p-6 md:p-8">
-                  <p className="text-sm leading-7 text-[#525252]">
+                  <p className="carbon-body text-sm leading-7">
                     Long-lived API tokens are for <strong>your own server-side code</strong> — cURL
                     scripts, Python services, mobile backends, anywhere a stable credential is
                     cleaner than the workspace JWT. They are <strong>never injected into the
@@ -512,13 +512,13 @@ const ApiDocs = () => {
               <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2">
                 <div className="bg-white p-6 md:p-8">
                   <div className="carbon-label mb-3">Versioning Policy</div>
-                  <p className="text-sm leading-7 text-[#525252]">
+                  <p className="carbon-body text-sm leading-7">
                     Endpoints are governed beneath the <code className="font-mono font-semibold text-arclogi-primary">/v1/</code> path. Breaking changes ship under a new <code className="font-mono font-semibold text-arclogi-primary">/v2/</code> path with at least a 90-day migration window.
                   </p>
                 </div>
                 <div className="bg-white p-6 md:p-8">
                   <div className="carbon-label mb-3">Developer Support</div>
-                  <p className="text-sm leading-7 text-[#525252]">
+                  <p className="carbon-body text-sm leading-7">
                     For integration support, error matrices, or escalations, contact the ArcLogi developer team:
                   </p>
                   <a
