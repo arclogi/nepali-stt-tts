@@ -186,9 +186,9 @@ const Home = () => {
                 {/* Metrics strip */}
                 <div className="flex divide-x divide-[#e0e0e0] border-b border-[#e0e0e0]">
                   {[
-                    ['9.01%', 'WER · test set'],
-                    ['< 2s', 'Avg. synthesis'],
-                    ['REST', 'API access'],
+                    ['2.35%', 'CER · test set'],
+                    ['86M', 'TTS parameters'],
+                    ['16kHz', 'Sample rate'],
                   ].map(([val, label]) => (
                     <div key={val} className="flex-1 px-5 py-4">
                       <div className="font-mono text-lg font-semibold text-[#000000]">{val}</div>
@@ -197,20 +197,19 @@ const Home = () => {
                   ))}
                 </div>
 
-                {/* Voice cards */}
+                {/* Model stack */}
                 <div className="border-b border-[#e0e0e0] px-8 py-5">
-                  <div className="carbon-label mb-3">Available voices</div>
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="carbon-label mb-3">Model stack</div>
+                  <div className="space-y-2.5">
                     {[
-                      { name: 'Sita', native: 'सिता', gender: 'Female' },
-                      { name: 'Gita', native: 'गीता', gender: 'Female' },
-                      { name: 'Bibek', native: 'विवेक', gender: 'Male' },
-                      { name: 'Prakash', native: 'प्रकाश', gender: 'Male' },
-                    ].map((v) => (
-                      <div key={v.name} className="border border-[#e0e0e0] bg-[#f4f4f4] px-3 py-3">
-                        <div className="text-sm font-semibold text-[#000000]">{v.name}</div>
-                        <div className="mt-0.5 font-mono text-[11px] text-[#525252]">{v.native}</div>
-                        <div className="mt-2 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#8d8d8d]">{v.gender}</div>
+                      ['ASR', 'Wav2Vec2 MMS-300M'],
+                      ['LM', 'KenLM 4-gram unpruned'],
+                      ['TTS', 'VITS multi-speaker'],
+                      ['Infra', 'Celery queue-backed'],
+                    ].map(([layer, detail]) => (
+                      <div key={layer} className="flex items-baseline gap-3">
+                        <span className="w-10 shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#8d8d8d]">{layer}</span>
+                        <span className="font-mono text-sm text-[#161616]">{detail}</span>
                       </div>
                     ))}
                   </div>
