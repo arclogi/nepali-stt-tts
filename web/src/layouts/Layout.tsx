@@ -187,38 +187,38 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
                 </div>
               </div>
 
-              <nav className="flex flex-wrap items-center gap-y-2 text-sm font-medium">
+              <nav className="grid grid-cols-3 text-sm font-medium md:flex md:flex-wrap md:items-center md:gap-y-2">
                 <Link
                   to="/api-docs"
-                  className="px-4 py-1 text-arclogi-primary transition-colors hover:text-[#000000]"
+                  className="py-1.5 px-2 text-center text-arclogi-primary transition-colors hover:text-[#000000] md:px-4 md:text-left"
                 >
                   API Docs
                 </Link>
-                <span aria-hidden className="h-3 w-px bg-[#c6c6c6]" />
+                <span aria-hidden className="hidden h-3 w-px bg-[#c6c6c6] md:block" />
                 <Link
                   to="/pricing"
-                  className="px-4 py-1 text-[#525252] transition-colors hover:text-arclogi-primary"
+                  className="py-1.5 px-2 text-center text-[#525252] transition-colors hover:text-arclogi-primary md:px-4 md:text-left"
                 >
                   Pricing
                 </Link>
-                <span aria-hidden className="h-3 w-px bg-[#c6c6c6]" />
+                <span aria-hidden className="hidden h-3 w-px bg-[#c6c6c6] md:block" />
                 <Link
                   to="/terms"
-                  className="px-4 py-1 text-[#525252] transition-colors hover:text-arclogi-primary"
+                  className="py-1.5 px-2 text-center text-[#525252] transition-colors hover:text-arclogi-primary md:px-4 md:text-left"
                 >
                   Terms
                 </Link>
-                <span aria-hidden className="h-3 w-px bg-[#c6c6c6]" />
+                <span aria-hidden className="hidden h-3 w-px bg-[#c6c6c6] md:block" />
                 <Link
                   to="/privacy"
-                  className="px-4 py-1 text-[#525252] transition-colors hover:text-arclogi-primary"
+                  className="py-1.5 px-2 text-center text-[#525252] transition-colors hover:text-arclogi-primary md:px-4 md:text-left"
                 >
                   Privacy
                 </Link>
-                <span aria-hidden className="h-3 w-px bg-[#c6c6c6]" />
+                <span aria-hidden className="hidden h-3 w-px bg-[#c6c6c6] md:block" />
                 <Link
                   to="/contact"
-                  className="px-4 py-1 text-[#525252] transition-colors hover:text-arclogi-primary"
+                  className="py-1.5 px-2 text-center text-[#525252] transition-colors hover:text-arclogi-primary md:px-4 md:text-left"
                 >
                   Contact
                 </Link>
