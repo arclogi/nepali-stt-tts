@@ -67,7 +67,7 @@ const VoiceDemoStrip = () => {
   };
 
   return (
-    <div className="border-b border-[#e0e0e0] px-5 py-4">
+    <div className="border-b border-[#e0e0e0] px-6 py-6">
       <audio
         ref={audioRef}
         src="/gunj-intro.wav"
@@ -76,7 +76,7 @@ const VoiceDemoStrip = () => {
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
       />
-      <div className="mb-2.5 flex items-center justify-between">
+      <div className="mb-3 flex items-center justify-between">
         <span className="carbon-label">Voice demo</span>
         <span className="carbon-label text-arclogi-primary">Sita · नेपाली</span>
       </div>
@@ -123,18 +123,18 @@ const Home = () => {
         <NeuralGrid />
         <NoiseTexture />
 
-        <section className="relative border-b border-[#e0e0e0] bg-white py-10 md:py-14">
-          <div className="carbon-container grid gap-8 lg:grid-cols-12 lg:items-center">
+        <section className="relative border-b border-[#e0e0e0] bg-white py-16 md:py-24">
+          <div className="carbon-container grid gap-10 lg:grid-cols-12 lg:items-center">
             <ScrollReveal y={12} className="lg:col-span-7">
-              <div className="max-w-[820px]">
-                <div className="carbon-label mb-4 text-arclogi-primary">Enterprise Nepali Speech Intelligence</div>
-                <h1 className="carbon-display text-4xl md:text-5xl">
+              <div className="max-w-[860px]">
+                <div className="carbon-label mb-5 text-arclogi-primary">Enterprise Nepali Speech Intelligence</div>
+                <h1 className="carbon-display text-5xl md:text-6xl">
                   Gunj is the operational voice platform for Nepali ASR, TTS, and model governance.
                 </h1>
-                <p className="carbon-body carbon-readable mt-5">
+                <p className="carbon-body carbon-readable mt-7 text-base leading-7">
                   Built by ArcLogi for high-fidelity speech recognition, neural synthesis, live telemetry, and production model operations.
                 </p>
-                <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                   <Link to="/dashboard#asr" className="carbon-button">
                     Try ASR
                     <ArrowRight className="h-4 w-4" />
@@ -144,27 +144,40 @@ const Home = () => {
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
+                {/* Model spec strip — fills vertical balance vs card */}
+                <div className="mt-10 grid grid-cols-3 gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
+                  {[
+                    ['9.01%', 'WER · held-out test'],
+                    ['4 voices', 'Sita · Gita · Bibek · Prakash'],
+                    ['v1.4.0', 'Production release'],
+                  ].map(([val, label]) => (
+                    <div key={label} className="bg-[#f4f4f4] px-5 py-4">
+                      <div className="font-mono text-base font-semibold text-[#000000]">{val}</div>
+                      <div className="carbon-label mt-1.5">{label}</div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </ScrollReveal>
 
             <ScrollReveal delay={0.1} y={12} className="lg:col-span-5">
               <div className="carbon-card">
                 <div className="grid grid-cols-2 border-b border-[#e0e0e0]">
-                  <div className="border-r border-[#e0e0e0] px-5 py-4">
-                    <div className="font-mono text-2xl font-normal text-[#161616]">300M+</div>
-                    <div className="carbon-label mt-1.5">ASR parameters</div>
+                  <div className="border-r border-[#e0e0e0] px-6 py-6">
+                    <div className="font-mono text-3xl font-normal text-[#000000]">300M+</div>
+                    <div className="carbon-label mt-2">ASR parameters</div>
                   </div>
-                  <div className="px-5 py-4">
-                    <div className="font-mono text-2xl font-normal text-[#161616]">16kHz</div>
-                    <div className="carbon-label mt-1.5">Audio pipeline</div>
+                  <div className="px-6 py-6">
+                    <div className="font-mono text-3xl font-normal text-[#000000]">16kHz</div>
+                    <div className="carbon-label mt-2">Audio pipeline</div>
                   </div>
                 </div>
                 <VoiceDemoStrip />
-                <div className="px-5 py-4">
-                  <div className="carbon-label mb-2">Runtime Surface</div>
-                  <div className="space-y-2 font-mono text-sm text-[#525252]">
-                    <div className="flex justify-between border-b border-[#e0e0e0] pb-1.5"><span>ASR engine</span><span className="text-[#24a148]">ready</span></div>
-                    <div className="flex justify-between border-b border-[#e0e0e0] pb-1.5"><span>TTS engine</span><span className="text-[#24a148]">ready</span></div>
+                <div className="px-6 py-5">
+                  <div className="carbon-label mb-3">Runtime Surface</div>
+                  <div className="space-y-3 font-mono text-sm text-[#3d3d3d]">
+                    <div className="flex justify-between border-b border-[#e0e0e0] pb-2"><span>ASR engine</span><span className="text-[#24a148]">ready</span></div>
+                    <div className="flex justify-between border-b border-[#e0e0e0] pb-2"><span>TTS engine</span><span className="text-[#24a148]">ready</span></div>
                     <div className="flex justify-between"><span>Command deck</span><span className="text-arclogi-primary">secured</span></div>
                   </div>
                 </div>
