@@ -125,7 +125,7 @@ const Home = () => {
 
         <section className="relative flex min-h-[calc(100vh-3.5rem)] items-center border-b border-[#e0e0e0] bg-white py-16 md:py-20">
           <div className="carbon-container grid w-full gap-8 lg:grid-cols-12 lg:items-stretch">
-            <ScrollReveal y={12} className="flex flex-col justify-center lg:col-span-6">
+            <ScrollReveal y={12} className="flex flex-col justify-center lg:col-span-7">
               <div>
                 <div className="carbon-label mb-6 text-arclogi-primary">Enterprise Nepali Speech Intelligence</div>
                 <h1 className="carbon-display text-5xl md:text-6xl xl:text-7xl">
@@ -160,7 +160,7 @@ const Home = () => {
               </div>
             </ScrollReveal>
 
-            <ScrollReveal delay={0.1} y={12} className="flex flex-col lg:col-span-6">
+            <ScrollReveal delay={0.1} y={12} className="flex flex-col lg:col-span-5">
               <div className="carbon-card flex h-full flex-col overflow-hidden">
                 {/* Card header */}
                 <div className="flex items-center justify-between border-b border-[#e0e0e0] px-8 py-4">
