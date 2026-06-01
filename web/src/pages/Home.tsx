@@ -4,39 +4,6 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
 
-const architectureTiles = [
-  {
-    icon: <Mic className="h-5 w-5" />,
-    label: 'ASR',
-    title: 'Wav2Vec2 MMS-300M · v1.4.0',
-    body: 'Fine-tuned Nepali speech recognition with KenLM 4-gram rescoring — 9.01% WER, 2.35% CER on a 3,947-utterance held-out test set.',
-  },
-  {
-    icon: <Volume2 className="h-5 w-5" />,
-    label: 'TTS',
-    title: 'VITS Multi-Speaker · arclogi-vits-v1',
-    body: 'Multi-speaker neural Nepali text-to-speech with four selectable voices — two female, two male — browser playback, and downloadable WAV output.',
-  },
-  {
-    icon: <Activity className="h-5 w-5" />,
-    label: 'Telemetry',
-    title: 'Live Runtime Signals',
-    body: 'Real-time compute, latency, queue, memory, and model usage observability through the control plane.',
-  },
-  {
-    icon: <Database className="h-5 w-5" />,
-    label: 'MLOps',
-    title: 'Dataset And Model Registry',
-    body: 'Training jobs, model version promotion, rollback, artifacts, and dataset governance for research teams.',
-  },
-];
-
-const useCases = [
-  { icon: <Globe className="h-5 w-5" />, title: 'Public Services', body: 'Build Nepali language voice access for government and enterprise workflows.' },
-  { icon: <Waves className="h-5 w-5" />, title: 'Media Operations', body: 'Create transcripts and generated speech for Nepali content pipelines.' },
-  { icon: <Shield className="h-5 w-5" />, title: 'Secure Admin', body: 'Use 2FA, roles, audit logs, and live feature controls for governed deployment.' },
-  { icon: <Zap className="h-5 w-5" />, title: 'Fast Prototyping', body: 'Test speech recognition and synthesis quickly from a browser workspace.' },
-];
 
 /* Equalizer bar params — computed once at module load (no per-render randomness). */
 const EQ_BARS = Array.from({ length: 20 }, (_, i) => {
@@ -227,78 +194,144 @@ const Home = () => {
           </div>
         </section>
 
-        <section className="carbon-band py-12 md:py-16">
+        {/* How it works — editorial row layout */}
+        <section className="bg-white py-20">
           <div className="carbon-container">
-            <div className="mb-8 grid gap-4 md:grid-cols-12">
-              <div className="md:col-span-7">
-                <div className="carbon-label mb-3">How it works</div>
-                <h2 className="carbon-heading text-3xl md:text-4xl">A compact speech workflow for Nepali audio teams.</h2>
-              </div>
-              <p className="carbon-body md:col-span-5">
-                Upload, record, or type Nepali language input. Gunj processes it through the neural pipeline and returns transcription or synthesized speech with operational metadata.
-              </p>
-            </div>
-
-            <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-3">
-              {[
-                ['01', 'Provide input', 'Upload audio, record from the microphone, or enter Nepali text for synthesis.'],
-                ['02', 'Run inference', 'The ASR or TTS engine processes the request with telemetry and queue awareness.'],
-                ['03', 'Use output', 'Copy transcription, play synthesized audio, or download the generated WAV asset.'],
-              ].map(([step, title, body]) => (
-                <div key={step} className="bg-white p-6">
-                  <div className="font-mono text-sm text-arclogi-primary">{step}</div>
-                  <h3 className="mt-6 text-xl font-semibold text-[#161616]">{title}</h3>
-                  <p className="mt-3 text-sm leading-6 text-[#525252]">{body}</p>
+            <div className="carbon-label mb-12">How it works</div>
+            {[
+              { num: '01', eyebrow: 'INPUT', title: 'Provide input', body: 'Upload audio, record from the microphone, or enter Nepali text for synthesis.' },
+              { num: '02', eyebrow: 'PROCESS', title: 'Run inference', body: 'The ASR or TTS engine processes the request with telemetry and queue awareness.' },
+              { num: '03', eyebrow: 'OUTPUT', title: 'Use output', body: 'Copy transcription, play synthesized audio, or download the generated WAV asset.' },
+            ].map((step, index) => (
+              <ScrollReveal key={step.num} y={16} delay={index * 0.12}>
+                <div className={`grid grid-cols-12 gap-0 items-start py-10${index < 2 ? ' border-b border-[#e0e0e0]' : ''}`}>
+                  <div className="col-span-2 font-mono text-[6rem] font-normal leading-none select-none text-[#e0e0e0]">
+                    {step.num}
+                  </div>
+                  <div className="col-span-4 pt-1">
+                    <div className="carbon-label mb-3 text-arclogi-primary">{step.eyebrow}</div>
+                    <h3 className="font-sans text-2xl font-semibold leading-tight text-[#000000]">{step.title}</h3>
+                  </div>
+                  <div className="col-span-6 flex items-start gap-2 pt-1">
+                    <ArrowRight className="mt-[3px] h-4 w-4 shrink-0 text-arclogi-primary" />
+                    <p className="carbon-body text-sm leading-relaxed">{step.body}</p>
+                  </div>
                 </div>
-              ))}
-            </div>
+              </ScrollReveal>
+            ))}
           </div>
         </section>
 
-        <section id="tech-specs" className="bg-white py-12 md:py-16">
-          <div className="carbon-container">
-            <div className="mb-8 grid gap-4 md:grid-cols-12">
-              <div className="md:col-span-7">
-                <div className="carbon-label mb-3">Architecture</div>
-                <h2 className="carbon-heading text-3xl md:text-4xl">Speech AI infrastructure with MLOps controls.</h2>
-              </div>
-              <p className="carbon-body md:col-span-5">
-                The product surface supports public workspace use, authenticated command operations, model lifecycle work, and hardware observability.
-              </p>
-            </div>
-
-            <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2 xl:grid-cols-4">
-              {architectureTiles.map((tile) => (
-                <div key={tile.title} className="carbon-tile bg-[#f4f4f4] p-6">
-                  <div className="mb-6 flex h-10 w-10 items-center justify-center bg-white text-arclogi-primary">{tile.icon}</div>
-                  <div className="carbon-label text-arclogi-primary">{tile.label}</div>
-                  <h3 className="mt-3 text-xl font-semibold text-[#161616]">{tile.title}</h3>
-                  <p className="mt-3 text-sm leading-6 text-[#525252]">{tile.body}</p>
+        {/* Architecture — asymmetric 2-row tile grid */}
+        <section id="tech-specs" className="bg-[#f4f4f4] py-20">
+          <div className="carbon-container mb-10">
+            <div className="carbon-label">Architecture</div>
+          </div>
+          <div className="carbon-container grid grid-cols-12 gap-px bg-[#e0e0e0]">
+            <ScrollReveal y={16} delay={0} className="col-span-12 md:col-span-7">
+              <div className="h-full border-t-2 border-t-arclogi-primary bg-white p-8">
+                <div className="mb-4 flex h-8 w-8 items-center justify-center bg-[#f4f4f4]"><Mic className="h-4 w-4 text-[#000]" /></div>
+                <div className="carbon-label mb-1">ASR</div>
+                <h3 className="mb-2 font-sans text-lg font-semibold text-[#000000]">Wav2Vec2 MMS-300M · v1.4.0</h3>
+                <p className="carbon-body text-xs leading-relaxed">Fine-tuned Nepali speech recognition with KenLM 4-gram rescoring — 9.01% WER, 2.35% CER on a 3,947-utterance held-out test set.</p>
+                <div className="mt-4 bg-[#f4f4f4] px-3 py-2 font-mono text-[10px] tracking-wide text-[#6f6f6f]">
+                  MODEL&nbsp;&nbsp;wav2vec2-mms300m-nepali&nbsp;&nbsp;WER 9.01%
                 </div>
-              ))}
-            </div>
+              </div>
+            </ScrollReveal>
+            <ScrollReveal y={16} delay={0.08} className="col-span-12 md:col-span-5">
+              <div className="h-full border-t-2 border-t-arclogi-primary bg-white p-8">
+                <div className="mb-4 flex h-8 w-8 items-center justify-center bg-[#f4f4f4]"><Volume2 className="h-4 w-4 text-[#000]" /></div>
+                <div className="carbon-label mb-1">TTS</div>
+                <h3 className="mb-2 font-sans text-lg font-semibold text-[#000000]">VITS Multi-Speaker · arclogi-vits-v1</h3>
+                <p className="carbon-body text-xs leading-relaxed">Multi-speaker neural Nepali text-to-speech with four selectable voices — two female, two male — browser playback, and downloadable WAV output.</p>
+              </div>
+            </ScrollReveal>
+            <ScrollReveal y={16} delay={0.16} className="col-span-12 md:col-span-5">
+              <div className="h-full border-t-2 border-t-[#8d8d8d] bg-white p-8">
+                <div className="mb-4 flex h-8 w-8 items-center justify-center bg-[#f4f4f4]"><Activity className="h-4 w-4 text-[#000]" /></div>
+                <div className="carbon-label mb-1">Telemetry</div>
+                <h3 className="mb-2 font-sans text-lg font-semibold text-[#000000]">Live Runtime Signals</h3>
+                <p className="carbon-body text-xs leading-relaxed">Real-time compute, latency, queue, memory, and model usage observability through the control plane.</p>
+              </div>
+            </ScrollReveal>
+            <ScrollReveal y={16} delay={0.24} className="col-span-12 md:col-span-7">
+              <div className="h-full border-t-2 border-t-[#8d8d8d] bg-white p-8">
+                <div className="mb-4 flex h-8 w-8 items-center justify-center bg-[#f4f4f4]"><Database className="h-4 w-4 text-[#000]" /></div>
+                <div className="carbon-label mb-1">MLOps</div>
+                <h3 className="mb-2 font-sans text-lg font-semibold text-[#000000]">Dataset And Model Registry</h3>
+                <p className="carbon-body text-xs leading-relaxed">Training jobs, model version promotion, rollback, artifacts, and dataset governance for research teams.</p>
+                <div className="mt-4 bg-[#f4f4f4] px-3 py-2 font-mono text-[10px] tracking-wide text-[#6f6f6f]">
+                  QUEUE&nbsp;&nbsp;training_queue&nbsp;&nbsp;POOL&nbsp;&nbsp;solo
+                </div>
+              </div>
+            </ScrollReveal>
           </div>
         </section>
 
-        <section className="carbon-dark py-12 md:py-16">
-          <div className="carbon-container grid gap-8 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-7">
+        {/* Command Ready — full-width header + bento grid */}
+        <section className="bg-[#161616] py-20">
+          <div className="carbon-container">
+            <div className="mb-12">
               <div className="carbon-label mb-4 text-[#78a9ff]">Command Ready</div>
-              <h2 className="text-4xl font-light leading-tight text-white md:text-5xl">
+              <h2 className="mb-4 font-sans text-4xl font-semibold leading-tight text-white md:text-5xl">
                 Start with the workspace. Scale through the command deck.
               </h2>
-              <p className="mt-6 max-w-2xl text-base leading-7 text-[#c6c6c6]">
+              <p className="carbon-body max-w-2xl text-sm leading-relaxed text-[#a8a8a8]">
                 Researchers and operators can use the same platform surface for everyday speech work and deeper model lifecycle tasks.
               </p>
             </div>
-            <div className="grid gap-px border border-[#393939] bg-[#393939] sm:grid-cols-2 lg:col-span-5">
-              {useCases.map((item) => (
-                <div key={item.title} className="bg-[#262626] p-6">
-                  <div className="mb-5 flex h-10 w-10 items-center justify-center bg-[#393939] text-[#78a9ff]">{item.icon}</div>
-                  <h3 className="text-lg font-semibold text-white">{item.title}</h3>
-                  <p className="mt-3 text-sm leading-6 text-[#c6c6c6]">{item.body}</p>
+            <div className="grid grid-cols-2 gap-px bg-[#2a2a2a]">
+              <motion.div
+                className="border border-white/10 bg-[#1c1c1c] p-8 flex flex-col justify-between min-h-[220px]"
+                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }} transition={{ delay: 0, duration: 0.4 }}
+              >
+                <div>
+                  <Globe className="mb-4 h-6 w-6 text-arclogi-primary" />
+                  <h3 className="mb-2 font-sans text-xl font-semibold text-white">Public Services</h3>
+                  <p className="carbon-body text-xs leading-relaxed text-[#a8a8a8]">Build Nepali language voice access for government and enterprise workflows.</p>
                 </div>
-              ))}
+                <div className="mt-auto border-t border-white/10 pt-4 font-mono text-[10px] uppercase tracking-widest text-arclogi-primary">Voice Access Layer</div>
+              </motion.div>
+              <motion.div
+                className="border border-white/10 bg-[#1c1c1c] p-6 flex items-center min-h-[140px]"
+                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }} transition={{ delay: 0.1, duration: 0.4 }}
+              >
+                <div className="flex items-center gap-4">
+                  <Waves className="h-5 w-5 shrink-0 text-arclogi-primary" />
+                  <div>
+                    <h3 className="font-sans text-base font-semibold text-white">Media Operations</h3>
+                    <p className="carbon-body mt-1 text-xs text-[#a8a8a8]">Transcripts and generated speech for Nepali content pipelines.</p>
+                  </div>
+                </div>
+              </motion.div>
+              <motion.div
+                className="border border-white/10 bg-[#1c1c1c] p-6 flex items-center min-h-[140px]"
+                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }} transition={{ delay: 0.2, duration: 0.4 }}
+              >
+                <div className="flex items-center gap-4">
+                  <Shield className="h-5 w-5 shrink-0 text-arclogi-primary" />
+                  <div>
+                    <h3 className="font-sans text-base font-semibold text-white">Secure Admin</h3>
+                    <p className="carbon-body mt-1 text-xs text-[#a8a8a8]">2FA, roles, audit logs, and live feature controls for governed deployment.</p>
+                  </div>
+                </div>
+              </motion.div>
+              <motion.div
+                className="border border-white/10 bg-[#1c1c1c] p-8 flex flex-col justify-between min-h-[220px]"
+                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }} transition={{ delay: 0.3, duration: 0.4 }}
+              >
+                <div>
+                  <Zap className="mb-4 h-6 w-6 text-arclogi-primary" />
+                  <h3 className="mb-2 font-sans text-xl font-semibold text-white">Fast Prototyping</h3>
+                  <p className="carbon-body text-xs leading-relaxed text-[#a8a8a8]">Test speech recognition and synthesis quickly from a browser workspace.</p>
+                </div>
+                <div className="mt-auto border-t border-white/10 pt-4 font-mono text-[10px] uppercase tracking-widest text-arclogi-primary">Browser Workspace</div>
+              </motion.div>
             </div>
           </div>
         </section>
