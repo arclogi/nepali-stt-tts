@@ -1072,7 +1072,7 @@ const Dashboard = () => {
                                 <span className="text-[10px] font-semibold uppercase tracking-widest text-[#6f6f6f]">Transcription Ready</span>
                               </div>
                               <div className="flex items-center gap-2">
-                                <span className="text-[11px] font-semibold text-white/50 tabular-nums">{result.latency_ms} ms</span>
+                                <span className="text-[11px] font-semibold text-white/50 tabular-nums">{result.latency_ms > 0 ? `${(result.latency_ms / 1000).toFixed(2)} s` : ''}</span>
                                 <button
                                   onClick={copyToClipboard}
                                   className="inline-flex items-center gap-1.5 border border-white/20 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/15 transition-colors"
@@ -1318,7 +1318,7 @@ const Dashboard = () => {
                                   />
                                 </div>
                                 <div className="flex items-center gap-2 flex-shrink-0">
-                                  <span className="hidden sm:block text-[10px] font-semibold tabular-nums text-[#6f6f6f] border border-white/10 px-2 py-1">{result.latency_ms} ms</span>
+                                  {result.latency_ms > 0 && <span className="hidden sm:block text-[10px] font-semibold tabular-nums text-[#6f6f6f] border border-white/10 px-2 py-1">{(result.latency_ms / 1000).toFixed(2)} s</span>}
                                   <button
                                     onClick={downloadAudio}
                                     className="inline-flex items-center gap-1.5 px-2.5 py-2 bg-white/5 border border-white/10 text-white hover:bg-white/20 transition-all"
