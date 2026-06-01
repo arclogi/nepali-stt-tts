@@ -258,8 +258,8 @@ const VoiceCard = ({ name, subtitle, badge, selected, modelInfo, onClick }: {
 
 /* ─── TTS voices — multi-speaker arclogi-vits-v1 ─── */
 const TTS_VOICES = [
-  { id: 'Sita', name: 'Sita', native: 'सीता', subtitle: 'Studio-grade female Nepali voice', badge: 'Neural Female', modelInfo: 'arclogi-vits-v1 • Best quality' },
-  { id: 'Gita', name: 'Gita', native: 'गीता', subtitle: 'Warm, natural female Nepali voice', badge: 'Neural Female', modelInfo: 'arclogi-vits-v1 • Good quality' },
+  { id: 'Gita', name: 'Gita', native: 'गीता', subtitle: 'Warm, natural female Nepali voice', badge: 'Neural Female', modelInfo: 'arclogi-vits-v1 • Best quality' },
+  { id: 'Sita', name: 'Sita', native: 'सीता', subtitle: 'Studio-grade female Nepali voice', badge: 'Neural Female', modelInfo: 'arclogi-vits-v1 • Good quality' },
   { id: 'Bibek', name: 'Bibek', native: 'विवेक', subtitle: 'Clear, grounded male Nepali voice', badge: 'Neural Male', modelInfo: 'arclogi-vits-v1 • Best quality' },
   { id: 'Prakash', name: 'Prakash', native: 'प्रकाश', subtitle: 'Natural, even male Nepali voice', badge: 'Neural Male', modelInfo: 'arclogi-vits-v1 • Good quality' },
 ];
