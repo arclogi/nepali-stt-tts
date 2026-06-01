@@ -815,63 +815,55 @@ const Dashboard = () => {
 
           {/* ─── Header ─── */}
           <ScrollReveal>
-            <div className="mb-6 grid gap-6 border-b border-[#e0e0e0] pb-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-              <div>
-                <div className="carbon-label mb-3 text-arclogi-primary inline-flex items-center gap-2">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Gunj Workspace
-                </div>
-                <h1 className="carbon-heading text-4xl md:text-5xl">
-                  {activeTab === 'asr' ? 'Speech to text' : 'Text to speech'}
-                </h1>
-                <p className="carbon-body carbon-readable mt-4">
-                  {activeTab === 'asr'
-                    ? 'Upload or record Nepali audio for accurate transcription from our neural engine.'
-                    : 'Convert Nepali text into natural, human-like speech using our neural TTS engine.'
-                  }
-                </p>
+            <div className="mb-6 border-b border-[#e0e0e0] pb-0">
+              <div className="carbon-label mb-4 text-arclogi-primary inline-flex items-center gap-2">
+                <Sparkles className="h-3.5 w-3.5" />
+                Gunj Workspace
               </div>
-
-              {/* Matched-pair toggle: ASR primary-filled, TTS outlined ghost,
-                  swap roles on tab change. Same height + footprint, different
-                  weight — reads as a paired CTA in the Carbon idiom. */}
-              <div className="flex w-full flex-col gap-2 sm:flex-row sm:w-auto">
-                <button
-                  onClick={() => { setActiveTab('asr'); setResult(null); setError(null); }}
-                  aria-pressed={activeTab === 'asr'}
-                  className={clsx(
-                    "group inline-flex min-h-12 items-center justify-between gap-4 border px-4 text-sm font-semibold transition-colors min-w-[200px]",
-                    activeTab === 'asr'
-                      ? "border-arclogi-primary bg-arclogi-primary text-white hover:bg-[#0353e9]"
-                      : "border-[#c6c6c6] bg-white text-[#161616] hover:bg-[#f4f4f4] hover:border-arclogi-primary"
-                  )}
-                >
-                  <span className="flex items-center gap-3">
+              <div className="flex items-start justify-between gap-6">
+                <div className="flex-1">
+                  <h1 className="font-sans text-4xl font-semibold text-[#000000] md:text-5xl">
+                    {activeTab === 'asr' ? 'Speech to text' : 'Text to speech'}
+                  </h1>
+                  <p className="carbon-body mt-3 max-w-xl">
+                    {activeTab === 'asr'
+                      ? 'Upload or record Nepali audio for accurate transcription from our neural engine.'
+                      : 'Convert Nepali text into natural, human-like speech using our neural TTS engine.'}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-0 border border-[#e0e0e0]">
+                  <button
+                    onClick={() => { setActiveTab('asr'); setResult(null); setError(null); }}
+                    aria-pressed={activeTab === 'asr'}
+                    className={clsx(
+                      "flex items-center gap-2 border-r border-[#e0e0e0] px-5 py-3 text-sm font-semibold transition-colors",
+                      activeTab === 'asr'
+                        ? "bg-arclogi-primary text-white"
+                        : "bg-white text-[#525252] hover:bg-[#f4f4f4] hover:text-[#000000]"
+                    )}
+                  >
                     <Mic className="h-4 w-4" />
-                    Speech to text
-                  </span>
-                  {activeTab === 'asr'
-                    ? <ArrowRight className="h-4 w-4" />
-                    : <span className="carbon-label opacity-70">ASR</span>}
-                </button>
-                <button
-                  onClick={() => { setActiveTab('tts'); setResult(null); setError(null); }}
-                  aria-pressed={activeTab === 'tts'}
-                  className={clsx(
-                    "group inline-flex min-h-12 items-center justify-between gap-4 border px-4 text-sm font-semibold transition-colors min-w-[200px]",
-                    activeTab === 'tts'
-                      ? "border-[#161616] bg-[#161616] text-white hover:bg-[#262626]"
-                      : "border-[#c6c6c6] bg-white text-[#161616] hover:bg-[#f4f4f4] hover:border-[#161616]"
-                  )}
-                >
-                  <span className="flex items-center gap-3">
+                    ASR
+                  </button>
+                  <button
+                    onClick={() => { setActiveTab('tts'); setResult(null); setError(null); }}
+                    aria-pressed={activeTab === 'tts'}
+                    className={clsx(
+                      "flex items-center gap-2 px-5 py-3 text-sm font-semibold transition-colors",
+                      activeTab === 'tts'
+                        ? "bg-[#161616] text-white"
+                        : "bg-white text-[#525252] hover:bg-[#f4f4f4] hover:text-[#000000]"
+                    )}
+                  >
                     <Volume2 className="h-4 w-4" />
-                    Text to speech
-                  </span>
-                  {activeTab === 'tts'
-                    ? <ArrowRight className="h-4 w-4" />
-                    : <span className="carbon-label opacity-70">TTS</span>}
-                </button>
+                    TTS
+                  </button>
+                </div>
+              </div>
+              {/* Active tab underline strip */}
+              <div className="mt-6 flex gap-0">
+                <div className={clsx("h-0.5 flex-1 transition-colors duration-200", activeTab === 'asr' ? "bg-arclogi-primary" : "bg-[#e0e0e0]")} />
+                <div className={clsx("h-0.5 flex-1 transition-colors duration-200", activeTab === 'tts' ? "bg-[#161616]" : "bg-[#e0e0e0]")} />
               </div>
             </div>
           </ScrollReveal>
@@ -879,9 +871,9 @@ const Dashboard = () => {
           {/* ─── Engine specs band ─── */}
           <ScrollReveal delay={0.1}>
             <div className="mb-4 flex flex-wrap gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
-              <div className="flex-1 min-w-[180px] bg-white px-6 py-4">
+              <div className="flex-1 min-w-[180px] bg-[#f4f4f4] px-6 py-4">
                 <div className="carbon-label text-arclogi-primary mb-1">Active engine</div>
-                <p className="text-sm font-semibold text-[#161616]">
+                <p className="font-sans text-sm font-semibold text-[#000000]">
                   {activeTab === 'asr' ? 'Wav2Vec2 · MMS-300M · v1.4.0' : 'VITS Multi-Speaker · arclogi-vits-v1'}
                 </p>
               </div>
@@ -889,8 +881,8 @@ const Dashboard = () => {
                 ? [['300M', 'Parameters'], ['9.01%', 'WER (test)'], ['2.35%', 'CER (test)'], ['CTC + KenLM', 'Decoder']]
                 : [['86M', 'Parameters'], ['22.05 kHz', 'Output rate'], ['4 voices', 'Speakers'], ['CPU · 2 workers', 'Inference']]
               ).map(([v, k]) => (
-                <div key={k} className="bg-white px-5 py-4">
-                  <div className="font-mono text-base font-semibold text-[#161616]">{v}</div>
+                <div key={k} className="bg-[#f4f4f4] px-5 py-4">
+                  <div className="font-mono text-base font-semibold text-[#000000]">{v}</div>
                   <div className="carbon-label mt-1">{k}</div>
                 </div>
               ))}
@@ -918,7 +910,7 @@ const Dashboard = () => {
                     <div className="flex items-center justify-between gap-4 mb-5 flex-wrap">
                       <div>
                         <div className="carbon-label text-arclogi-primary mb-1">Step 1 · Upload &amp; Transcribe</div>
-                        <h2 className="carbon-heading text-xl">Upload audio, read the transcript</h2>
+                        <h2 className="font-sans text-xl font-semibold text-[#000000]">Upload audio, read the transcript</h2>
                       </div>
                       <span className="inline-flex items-center gap-2 border border-[#c6c6c6] bg-white px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.32px] text-[#0043ce]">
                         <span className="h-1.5 w-1.5 bg-arclogi-primary" />
@@ -933,7 +925,7 @@ const Dashboard = () => {
                           {/* File Upload */}
                           <div className={clsx("relative", isLoading && "opacity-50 pointer-events-none")}>
                             <input type="file" accept="audio/*" onChange={handleFileChange} className="hidden" id="audio-upload" disabled={isLoading} />
-                            <label htmlFor="audio-upload" className="relative flex flex-col h-32 items-center justify-center border-2 border-dashed border-[#c6c6c6] rounded-xl p-3 cursor-pointer overflow-hidden transition-all hover:bg-[#f4f4f4] hover:border-arclogi-primary/30 group">
+                            <label htmlFor="audio-upload" className="relative flex flex-col h-32 items-center justify-center border border-dashed border-[#c6c6c6] p-3 cursor-pointer overflow-hidden transition-all hover:bg-[#f4f4f4] hover:border-arclogi-primary group">
                               <div className="relative z-10 text-center">
                                 <div className="bg-[#edf5ff] p-2.5 inline-block mb-2 group-hover:bg-arclogi-primary/15 transition-colors">
                                   <Upload className="h-4 w-4 text-arclogi-primary" />
@@ -953,7 +945,7 @@ const Dashboard = () => {
                             onClick={isRecording ? stopRecording : startRecording}
                             disabled={isLoading}
                             className={clsx(
-                              "relative flex flex-col h-32 w-full items-center justify-center border border-dashed p-3 transition-colors overflow-hidden group rounded-xl",
+                              "relative flex flex-col h-32 w-full items-center justify-center border border-dashed p-3 transition-colors overflow-hidden group",
                               isRecording ? "border-[#da1e28] bg-[#fff1f1]" : "border-[#c6c6c6] hover:bg-[#f4f4f4] hover:border-arclogi-primary",
                               isLoading && "opacity-50 pointer-events-none cursor-not-allowed"
                             )}
@@ -1137,7 +1129,7 @@ const Dashboard = () => {
                     <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
                       <div>
                         <div className="carbon-label text-arclogi-primary mb-0.5">Step 1 · Voice</div>
-                        <h2 className="carbon-heading text-base">Select voice profile</h2>
+                        <h2 className="font-sans text-base font-semibold text-[#000000]">Select voice profile</h2>
                       </div>
                       <span className="carbon-tag">Premium neural</span>
                     </div>
@@ -1164,7 +1156,7 @@ const Dashboard = () => {
                       <div>
                         <div className="carbon-label text-arclogi-primary mb-1">Step 2 · Script &amp; Audio</div>
                         <div className="flex items-center gap-3 flex-wrap">
-                          <h2 className="carbon-heading text-xl">Enter text, then listen</h2>
+                          <h2 className="font-sans text-xl font-semibold text-[#000000]">Enter text, then listen</h2>
                           <span className="inline-flex items-center gap-1.5 border border-[#c6c6c6] bg-[#f4f4f4] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.32px]">
                             <Volume2 className="h-3 w-3 text-arclogi-primary" />
                             <span className="text-[#161616]">{activeVoice?.name}</span>
