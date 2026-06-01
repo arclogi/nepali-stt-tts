@@ -1,12 +1,8 @@
 import { useRef, useState } from 'react';
-import {
-  Activity, ArrowRight, Database, Globe, Mic,
-  Pause, Play, Shield, Volume2, Waves, Zap,
-  Radio, Cpu,
-} from 'lucide-react';
+import { Activity, ArrowRight, Database, Globe, Mic, Pause, Play, Shield, Volume2, Waves, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { NeuralGrid, NoiseTexture, PageTransition } from '../components/VisualElements';
+import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
 
 const architectureTiles = [
   {
@@ -43,47 +39,35 @@ const useCases = [
 ];
 
 /* Equalizer bar params — computed once at module load (no per-render randomness). */
-const EQ_BARS = Array.from({ length: 28 }, (_, i) => {
-  const idle = 3 + Math.round(Math.abs(Math.sin(i * 1.3)) * 6);
-  const peak = 14 + Math.round(Math.abs(Math.sin(i * 0.6 + 0.8)) * 28);
+const EQ_BARS = Array.from({ length: 20 }, (_, i) => {
+  const idle = 4 + Math.round(Math.abs(Math.sin(i * 1.3)) * 7);
+  const peak = 12 + Math.round(Math.abs(Math.sin(i * 0.6 + 0.8)) * 22);
   return {
     idleSeq: [idle, idle + 3, idle, idle + 5, idle],
     peakSeq: [peak * 0.4, peak, peak * 0.55, peak * 0.9, peak * 0.4],
-    dur: 0.9 + (i % 6) * 0.14,
-    delay: (i % 9) * 0.06,
+    dur: 1.0 + (i % 6) * 0.16,
+    delay: (i % 9) * 0.07,
   };
 });
 
-/* Capability chips — marquee row */
-const CHIPS = [
-  'Wav2Vec2 MMS-300M', 'KenLM 4-gram LM', 'VITS Multi-Speaker',
-  '9.01% WER', '2.35% CER', '4 Neural Voices', '22.05 kHz Output',
-  'Redis + Celery', 'FastAPI Gateway', 'MLflow Tracking', 'Hot-swap Models',
-  'Shadow Deployment', 'Role-based Access', 'JWT + 2FA',
-];
-
-/* Status rows for card */
-const STATUS_ROWS = [
-  { label: 'ASR engine', value: 'ready', color: '#24a148' },
-  { label: 'TTS engine', value: 'ready', color: '#24a148' },
-  { label: 'Command deck', value: 'secured', color: '#0f62fe' },
-  { label: 'Model registry', value: 'arclogi-v1', color: '#78a9ff' },
-];
-
-/* Dark voice demo for the card */
-const DarkVoiceDemoStrip = () => {
+/* Voice-demo strip — a section inside the hero card; plays a pre-rendered Sita intro. */
+const VoiceDemoStrip = () => {
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const toggle = () => {
     const a = audioRef.current;
     if (!a) return;
-    if (a.paused) { a.currentTime = 0; a.play().catch(() => undefined); }
-    else { a.pause(); }
+    if (a.paused) {
+      a.currentTime = 0;
+      a.play().catch(() => undefined);
+    } else {
+      a.pause();
+    }
   };
 
   return (
-    <div className="border-b border-[#2a2a2a] px-5 py-5">
+    <div className="border-b border-[#e0e0e0] p-6">
       <audio
         ref={audioRef}
         src="/gunj-intro.wav"
@@ -93,13 +77,9 @@ const DarkVoiceDemoStrip = () => {
         onEnded={() => setPlaying(false)}
       />
       <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Radio className="h-3 w-3 text-[#78a9ff]" />
-          <span className="font-mono text-[10px] uppercase tracking-[0.32px] text-[#6f6f6f]">Voice Demo</span>
-        </div>
-        <span className="font-mono text-[10px] uppercase tracking-[0.32px] text-[#78a9ff]">Sita · नेपाली</span>
+        <span className="carbon-label">Voice demo</span>
+        <span className="carbon-label text-arclogi-primary">Sita · नेपाली</span>
       </div>
-
       <button
         type="button"
         onClick={toggle}
@@ -107,20 +87,21 @@ const DarkVoiceDemoStrip = () => {
         aria-pressed={playing}
         className="group flex w-full items-center gap-3 text-left"
       >
-        <span className={`flex h-10 w-10 flex-shrink-0 items-center justify-center transition-colors ${playing ? 'bg-[#0353e9]' : 'bg-arclogi-primary group-hover:bg-[#0353e9]'}`}>
+        {/* play / pause — carbon square */}
+        <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center bg-arclogi-primary text-white transition-colors group-hover:bg-[#0353e9]">
           {playing
-            ? <Pause className="h-4 w-4 fill-current text-white" />
-            : <Play className="h-4 w-4 translate-x-[1px] fill-current text-white" />}
+            ? <Pause className="h-5 w-5 fill-current" />
+            : <Play className="h-5 w-5 translate-x-[1px] fill-current" />}
         </span>
-        <span className="flex h-9 flex-1 items-center gap-[2.5px]" aria-hidden>
+        {/* continuous full-width equalizer */}
+        <span className="flex h-10 flex-1 items-center gap-[3px]" aria-hidden>
           {EQ_BARS.map((b, i) => (
             <motion.span
               key={i}
-              className="flex-1 rounded-full"
-              style={{ backgroundColor: playing ? '#0f62fe' : '#2a2a2a' }}
+              className="flex-1 rounded-full bg-arclogi-primary"
               animate={{ height: playing ? b.peakSeq : b.idleSeq }}
               transition={{
-                duration: playing ? b.dur * 0.55 : b.dur * 1.8,
+                duration: playing ? b.dur * 0.6 : b.dur * 1.7,
                 repeat: Infinity,
                 ease: 'easeInOut',
                 delay: b.delay,
@@ -129,29 +110,13 @@ const DarkVoiceDemoStrip = () => {
           ))}
         </span>
       </button>
-
-      <div className="mt-3 flex justify-between font-mono text-[11px]">
-        <span className="text-[#525252]">{playing ? 'Synthesizing Nepali…' : 'Hear Gunj speak'}</span>
-        <span className={playing ? 'text-[#24a148]' : 'text-arclogi-primary'}>
-          {playing ? '● live' : 'tap to play'}
-        </span>
+      <div className="mt-3 flex justify-between font-mono text-sm text-[#525252]">
+        <span>{playing ? 'Playing — Gunj speaking' : 'Hear Gunj speak'}</span>
+        <span className="text-arclogi-primary">{playing ? 'live' : 'tap to play'}</span>
       </div>
     </div>
   );
 };
-
-/* Pulsing live dot */
-const LiveDot = ({ color = '#24a148' }: { color?: string }) => (
-  <span className="relative flex h-2 w-2">
-    <motion.span
-      className="absolute inline-flex h-full w-full rounded-full"
-      style={{ backgroundColor: color }}
-      animate={{ scale: [1, 2.2, 1], opacity: [0.8, 0, 0.8] }}
-      transition={{ duration: 2, repeat: Infinity, ease: 'easeOut' }}
-    />
-    <span className="relative inline-flex h-2 w-2 rounded-full" style={{ backgroundColor: color }} />
-  </span>
-);
 
 const Home = () => {
   return (
@@ -160,245 +125,56 @@ const Home = () => {
         <NeuralGrid />
         <NoiseTexture />
 
-        {/* ── HERO ─────────────────────────────────────────────────────────── */}
-        <section className="relative overflow-hidden border-b border-[#e0e0e0] bg-white">
-
-          {/* Animated scan line */}
-          <motion.div
-            className="pointer-events-none absolute left-0 right-0 z-0 h-[1px]"
-            style={{ background: 'linear-gradient(90deg, transparent, #0f62fe22, #0f62fe55, #0f62fe22, transparent)' }}
-            animate={{ top: ['8%', '92%'] }}
-            transition={{ duration: 14, repeat: Infinity, repeatType: 'reverse', ease: 'linear' }}
-          />
-
-          {/* Vertical rule at container midpoint (decorative) */}
-          <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-[#f0f0f0]" />
-
-          <div className="carbon-container relative z-10">
-
-            {/* ── Top overline */}
-            <div className="flex items-center gap-2.5 border-b border-[#e0e0e0] py-5">
-              <LiveDot />
-              <span className="carbon-label text-arclogi-primary">Enterprise Nepali Speech Intelligence</span>
-              <span className="ml-auto font-mono text-[10px] uppercase tracking-[0.32px] text-[#c6c6c6]">ArcLogi · gunj.arclogi.com</span>
-            </div>
-
-            {/* ── Main grid */}
-            <div className="grid gap-0 lg:grid-cols-12 lg:items-stretch">
-
-              {/* Left: Headline + description + stats + CTAs */}
-              <div className="flex flex-col justify-between gap-10 border-b border-[#e0e0e0] py-14 pr-0 lg:col-span-7 lg:border-b-0 lg:border-r lg:py-16 lg:pr-12 xl:py-20 xl:pr-16">
-
-                <motion.div
-                  initial={{ opacity: 0, y: 24 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.7, ease: [0.25, 0.1, 0.25, 1] }}
-                >
-                  {/* Headline — Syne ExtraBold */}
-                  <h1
-                    style={{ fontFamily: "'Syne', 'IBM Plex Sans', sans-serif", fontWeight: 800 }}
-                    className="text-[52px] leading-[0.92] tracking-[-0.02em] text-[#161616] md:text-[68px] xl:text-[82px]"
-                  >
-                    <span className="block">Gunj is the</span>
-                    <span className="block text-arclogi-primary">operational</span>
-                    <span className="block">voice platform</span>
-                    <span className="block text-[#8d8d8d]">for Nepali ASR,</span>
-                    <span className="block text-[#8d8d8d]">TTS &amp; governance.</span>
-                  </h1>
-                </motion.div>
-
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
-                  className="space-y-8"
-                >
-                  <p className="carbon-body max-w-lg text-[15px] leading-[1.7]">
-                    Built by ArcLogi — a fine-tuned Wav2Vec2 acoustic model with KenLM 4-gram rescoring for ASR, and a multi-speaker VITS neural engine for TTS, served through a production FastAPI + Celery platform with live telemetry and MLOps controls.
-                  </p>
-
-                  {/* 4-stat grid */}
-                  <div className="grid grid-cols-4 gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
-                    {[
-                      ['300M+', 'Parameters'],
-                      ['9.01%', 'WER'],
-                      ['4', 'Voices'],
-                      ['22kHz', 'Output'],
-                    ].map(([val, label]) => (
-                      <div key={label} className="bg-white px-4 py-4">
-                        <div className="font-mono text-xl font-semibold text-[#161616]">{val}</div>
-                        <div className="carbon-label mt-1.5">{label}</div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* CTAs */}
-                  <div className="flex flex-col gap-3 sm:flex-row">
-                    <Link to="/dashboard#asr" className="carbon-button">
-                      Try ASR
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                    <Link to="/dashboard#tts" className="carbon-button">
-                      Try TTS
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                    <Link to="/pricing" className="carbon-button-ghost">
-                      View pricing
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  </div>
-                </motion.div>
+        <section className="relative border-b border-[#e0e0e0] bg-white py-16 md:py-24">
+          <div className="carbon-container grid gap-10 lg:grid-cols-12 lg:items-end">
+            <ScrollReveal y={12} className="lg:col-span-7">
+              <div className="max-w-[920px]">
+                <div className="carbon-label mb-6 text-arclogi-primary">Enterprise Nepali Speech Intelligence</div>
+                <h1 className="carbon-display text-5xl md:text-6xl">
+                  Gunj is the operational voice platform for Nepali ASR, TTS, and model governance.
+                </h1>
+                <p className="carbon-body carbon-readable mt-8">
+                  Built by ArcLogi for high-fidelity speech recognition, neural synthesis, live telemetry, and production model operations.
+                </p>
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                  <Link to="/dashboard#asr" className="carbon-button">
+                    Try ASR
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <Link to="/dashboard#tts" className="carbon-button">
+                    Try TTS
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
               </div>
+            </ScrollReveal>
 
-              {/* Right: Live Command Card */}
-              <motion.div
-                initial={{ opacity: 0, x: 24 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.7, delay: 0.15, ease: [0.25, 0.1, 0.25, 1] }}
-                className="flex flex-col lg:col-span-5 lg:pl-10 xl:pl-12"
-              >
-                <div className="my-auto py-14 xl:py-20">
-                  {/* Card — dark terminal */}
-                  <div className="relative overflow-hidden border border-[#232323] bg-[#161616]">
-
-                    {/* Subtle glow top edge */}
-                    <div className="pointer-events-none absolute left-0 right-0 top-0 h-px bg-gradient-to-r from-transparent via-[#0f62fe55] to-transparent" />
-
-                    {/* Card header */}
-                    <div className="flex items-center justify-between border-b border-[#2a2a2a] px-5 py-3.5">
-                      <div className="flex items-center gap-2">
-                        <LiveDot />
-                        <span className="font-mono text-[10px] uppercase tracking-[0.4px] text-[#6f6f6f]">
-                          Live Intelligence Engine
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <Cpu className="h-3 w-3 text-[#393939]" />
-                        <span className="font-mono text-[10px] text-[#393939]">v1.4.0</span>
-                      </div>
-                    </div>
-
-                    {/* Metric strip */}
-                    <div className="grid grid-cols-3 border-b border-[#2a2a2a]">
-                      {[
-                        ['300M+', 'ASR params'],
-                        ['9.01%', 'WER'],
-                        ['16kHz', 'Pipeline'],
-                      ].map(([val, label], i) => (
-                        <div
-                          key={label}
-                          className={`px-5 py-5 ${i < 2 ? 'border-r border-[#2a2a2a]' : ''}`}
-                        >
-                          <div
-                            style={{ fontFamily: "'Syne', monospace", fontWeight: 700 }}
-                            className="text-2xl leading-none text-white"
-                          >
-                            {val}
-                          </div>
-                          <div className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.4px] text-[#525252]">
-                            {label}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Voice demo */}
-                    <DarkVoiceDemoStrip />
-
-                    {/* Status rows */}
-                    <div className="px-5 py-5 space-y-0">
-                      <div className="mb-3 font-mono text-[9px] uppercase tracking-[0.4px] text-[#393939]">
-                        Runtime Surface
-                      </div>
-                      {STATUS_ROWS.map((row, i) => (
-                        <div
-                          key={row.label}
-                          className={`flex items-center justify-between py-2.5 ${i < STATUS_ROWS.length - 1 ? 'border-b border-[#1e1e1e]' : ''}`}
-                        >
-                          <div className="flex items-center gap-3">
-                            <span className="font-mono text-[10px] text-[#393939]">—</span>
-                            <span className="font-mono text-xs text-[#6f6f6f]">{row.label}</span>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            {(row.color === '#24a148') && (
-                              <motion.span
-                                className="h-1.5 w-1.5 rounded-full"
-                                style={{ backgroundColor: row.color }}
-                                animate={{ opacity: [1, 0.4, 1] }}
-                                transition={{ duration: 2.5, repeat: Infinity, delay: i * 0.4 }}
-                              />
-                            )}
-                            <span className="font-mono text-xs" style={{ color: row.color }}>
-                              {row.value}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Card footer */}
-                    <div className="border-t border-[#1e1e1e] px-5 py-3 flex items-center justify-between">
-                      <span className="font-mono text-[9px] uppercase tracking-[0.4px] text-[#2e2e2e]">
-                        arclogi-vits-v1 · mms-300m
-                      </span>
-                      <Link
-                        to="/dashboard"
-                        className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.32px] text-arclogi-primary transition-colors hover:text-white"
-                      >
-                        Open workspace
-                        <ArrowRight className="h-2.5 w-2.5" />
-                      </Link>
-                    </div>
+            <ScrollReveal delay={0.1} y={12} className="lg:col-span-5">
+              <div className="carbon-card">
+                <div className="grid grid-cols-2 border-b border-[#e0e0e0]">
+                  <div className="border-r border-[#e0e0e0] p-6">
+                    <div className="font-mono text-4xl font-normal text-[#161616]">300M+</div>
+                    <div className="carbon-label mt-2">ASR parameters</div>
                   </div>
-
-                  {/* Below-card: architecture quick-ref */}
-                  <div className="mt-4 grid grid-cols-2 gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
-                    {[
-                      [<Mic className="h-3 w-3" />, 'ASR', 'Wav2Vec2 + KenLM'],
-                      [<Volume2 className="h-3 w-3" />, 'TTS', 'VITS · 4 voices'],
-                      [<Activity className="h-3 w-3" />, 'Telemetry', 'WebSocket live'],
-                      [<Database className="h-3 w-3" />, 'MLOps', 'Registry + versioning'],
-                    ].map(([icon, label, detail]) => (
-                      <div key={String(label)} className="flex items-center gap-3 bg-[#f4f4f4] px-4 py-3">
-                        <span className="text-arclogi-primary">{icon}</span>
-                        <div>
-                          <div className="font-mono text-[9px] uppercase tracking-[0.32px] text-arclogi-primary">{String(label)}</div>
-                          <div className="font-mono text-[10px] text-[#525252]">{String(detail)}</div>
-                        </div>
-                      </div>
-                    ))}
+                  <div className="p-6">
+                    <div className="font-mono text-4xl font-normal text-[#161616]">16kHz</div>
+                    <div className="carbon-label mt-2">Audio pipeline</div>
                   </div>
                 </div>
-              </motion.div>
-            </div>
-
-            {/* ── Capability ticker */}
-            <div className="border-t border-[#e0e0e0] py-4 overflow-hidden">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="font-mono text-[9px] uppercase tracking-[0.4px] text-[#c6c6c6]">Stack</span>
+                <VoiceDemoStrip />
+                <div className="p-6">
+                  <div className="carbon-label mb-3">Runtime Surface</div>
+                  <div className="space-y-3 font-mono text-sm text-[#525252]">
+                    <div className="flex justify-between border-b border-[#e0e0e0] pb-2"><span>ASR engine</span><span className="text-[#24a148]">ready</span></div>
+                    <div className="flex justify-between border-b border-[#e0e0e0] pb-2"><span>TTS engine</span><span className="text-[#24a148]">ready</span></div>
+                    <div className="flex justify-between"><span>Command deck</span><span className="text-arclogi-primary">secured</span></div>
+                  </div>
+                </div>
               </div>
-              <div className="relative flex overflow-hidden">
-                <motion.div
-                  className="flex flex-shrink-0 gap-3"
-                  animate={{ x: ['0%', '-50%'] }}
-                  transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}
-                >
-                  {[...CHIPS, ...CHIPS].map((chip, i) => (
-                    <span
-                      key={i}
-                      className="flex-shrink-0 border border-[#e0e0e0] bg-[#f4f4f4] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.32px] text-[#525252]"
-                    >
-                      {chip}
-                    </span>
-                  ))}
-                </motion.div>
-              </div>
-            </div>
-
+            </ScrollReveal>
           </div>
         </section>
 
-        {/* ── HOW IT WORKS ─────────────────────────────────────────────────── */}
         <section className="carbon-band py-12 md:py-16">
           <div className="carbon-container">
             <div className="mb-8 grid gap-4 md:grid-cols-12">
@@ -427,7 +203,6 @@ const Home = () => {
           </div>
         </section>
 
-        {/* ── ARCHITECTURE ─────────────────────────────────────────────────── */}
         <section id="tech-specs" className="bg-white py-12 md:py-16">
           <div className="carbon-container">
             <div className="mb-8 grid gap-4 md:grid-cols-12">
@@ -453,7 +228,6 @@ const Home = () => {
           </div>
         </section>
 
-        {/* ── DARK CTA ─────────────────────────────────────────────────────── */}
         <section className="carbon-dark py-12 md:py-16">
           <div className="carbon-container grid gap-8 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-7">
@@ -477,7 +251,6 @@ const Home = () => {
           </div>
         </section>
 
-        {/* ── BOTTOM CTA ───────────────────────────────────────────────────── */}
         <section className="bg-white py-12 md:py-16">
           <div className="carbon-container flex flex-col justify-between gap-6 border-t border-[#e0e0e0] pt-8 md:flex-row md:items-center">
             <div>
