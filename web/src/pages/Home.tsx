@@ -216,50 +216,34 @@ const Home = () => {
           </div>
         </section>
 
-        {/* Architecture — asymmetric 2-row tile grid */}
+        {/* Architecture — symmetric 2×2 equal tile grid */}
         <section id="tech-specs" className="bg-[#f4f4f4] py-20">
           <div className="carbon-container mb-10">
             <div className="carbon-label">Architecture</div>
           </div>
-          <div className="carbon-container grid grid-cols-12 gap-px bg-[#e0e0e0]">
-            <ScrollReveal y={16} delay={0} className="col-span-12 md:col-span-7">
-              <div className="h-full border-t-2 border-t-arclogi-primary bg-white p-8">
-                <div className="mb-4 flex h-8 w-8 items-center justify-center bg-[#f4f4f4]"><Mic className="h-4 w-4 text-[#000]" /></div>
-                <div className="carbon-label mb-1">ASR</div>
-                <h3 className="mb-2 font-sans text-lg font-semibold text-[#000000]">Wav2Vec2 MMS-300M · v1.4.0</h3>
-                <p className="carbon-body text-xs leading-relaxed">Fine-tuned Nepali speech recognition with KenLM 4-gram rescoring — 9.01% WER, 2.35% CER on a 3,947-utterance held-out test set.</p>
-                <div className="mt-4 bg-[#f4f4f4] px-3 py-2 font-mono text-[10px] tracking-wide text-[#6f6f6f]">
-                  MODEL&nbsp;&nbsp;wav2vec2-mms300m-nepali&nbsp;&nbsp;WER 9.01%
+          <div className="carbon-container grid grid-cols-1 gap-px bg-[#e0e0e0] md:grid-cols-2">
+            {[
+              { icon: <Mic className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'ASR', title: 'Wav2Vec2 MMS-300M · v1.4.0', body: 'Fine-tuned Nepali speech recognition with KenLM 4-gram rescoring — 9.01% WER, 2.35% CER on a 3,947-utterance held-out test set.', note: 'MODEL  wav2vec2-mms300m-nepali  WER 9.01%', accent: 'border-t-arclogi-primary', delay: 0 },
+              { icon: <Volume2 className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'TTS', title: 'VITS Multi-Speaker · arclogi-vits-v1', body: 'Multi-speaker neural Nepali text-to-speech with four selectable voices — two female, two male — browser playback, and downloadable WAV output.', note: '', accent: 'border-t-arclogi-primary', delay: 0.08 },
+              { icon: <Activity className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'Telemetry', title: 'Live Runtime Signals', body: 'Real-time compute, latency, queue, memory, and model usage observability through the control plane.', note: '', accent: 'border-t-[#8d8d8d] hover:border-t-arclogi-primary', delay: 0.16 },
+              { icon: <Database className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'MLOps', title: 'Dataset And Model Registry', body: 'Training jobs, model version promotion, rollback, artifacts, and dataset governance for research teams.', note: 'QUEUE  training_queue  POOL  solo', accent: 'border-t-[#8d8d8d] hover:border-t-arclogi-primary', delay: 0.24 },
+            ].map((tile) => (
+              <ScrollReveal key={tile.label} y={16} delay={tile.delay}>
+                <div className={`group h-full border-t-2 bg-white p-8 transition-all duration-200 hover:bg-[#fafafa] ${tile.accent}`}>
+                  <div className="mb-4 flex h-8 w-8 items-center justify-center bg-[#f4f4f4] text-[#000] transition-colors duration-200 group-hover:bg-arclogi-primary/10">
+                    {tile.icon}
+                  </div>
+                  <div className="carbon-label mb-1 transition-colors duration-200 group-hover:text-arclogi-primary">{tile.label}</div>
+                  <h3 className="mb-2 font-sans text-lg font-semibold text-[#000000] transition-colors duration-200 group-hover:text-arclogi-primary">{tile.title}</h3>
+                  <p className="carbon-body text-xs leading-relaxed">{tile.body}</p>
+                  {tile.note && (
+                    <div className="mt-4 bg-[#f4f4f4] px-3 py-2 font-mono text-[10px] tracking-wide text-[#6f6f6f] transition-colors duration-200 group-hover:bg-arclogi-primary/5 group-hover:text-arclogi-primary">
+                      {tile.note}
+                    </div>
+                  )}
                 </div>
-              </div>
-            </ScrollReveal>
-            <ScrollReveal y={16} delay={0.08} className="col-span-12 md:col-span-5">
-              <div className="h-full border-t-2 border-t-arclogi-primary bg-white p-8">
-                <div className="mb-4 flex h-8 w-8 items-center justify-center bg-[#f4f4f4]"><Volume2 className="h-4 w-4 text-[#000]" /></div>
-                <div className="carbon-label mb-1">TTS</div>
-                <h3 className="mb-2 font-sans text-lg font-semibold text-[#000000]">VITS Multi-Speaker · arclogi-vits-v1</h3>
-                <p className="carbon-body text-xs leading-relaxed">Multi-speaker neural Nepali text-to-speech with four selectable voices — two female, two male — browser playback, and downloadable WAV output.</p>
-              </div>
-            </ScrollReveal>
-            <ScrollReveal y={16} delay={0.16} className="col-span-12 md:col-span-5">
-              <div className="h-full border-t-2 border-t-[#8d8d8d] bg-white p-8">
-                <div className="mb-4 flex h-8 w-8 items-center justify-center bg-[#f4f4f4]"><Activity className="h-4 w-4 text-[#000]" /></div>
-                <div className="carbon-label mb-1">Telemetry</div>
-                <h3 className="mb-2 font-sans text-lg font-semibold text-[#000000]">Live Runtime Signals</h3>
-                <p className="carbon-body text-xs leading-relaxed">Real-time compute, latency, queue, memory, and model usage observability through the control plane.</p>
-              </div>
-            </ScrollReveal>
-            <ScrollReveal y={16} delay={0.24} className="col-span-12 md:col-span-7">
-              <div className="h-full border-t-2 border-t-[#8d8d8d] bg-white p-8">
-                <div className="mb-4 flex h-8 w-8 items-center justify-center bg-[#f4f4f4]"><Database className="h-4 w-4 text-[#000]" /></div>
-                <div className="carbon-label mb-1">MLOps</div>
-                <h3 className="mb-2 font-sans text-lg font-semibold text-[#000000]">Dataset And Model Registry</h3>
-                <p className="carbon-body text-xs leading-relaxed">Training jobs, model version promotion, rollback, artifacts, and dataset governance for research teams.</p>
-                <div className="mt-4 bg-[#f4f4f4] px-3 py-2 font-mono text-[10px] tracking-wide text-[#6f6f6f]">
-                  QUEUE&nbsp;&nbsp;training_queue&nbsp;&nbsp;POOL&nbsp;&nbsp;solo
-                </div>
-              </div>
-            </ScrollReveal>
+              </ScrollReveal>
+            ))}
           </div>
         </section>
 
