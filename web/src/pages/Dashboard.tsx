@@ -976,26 +976,31 @@ const Dashboard = () => {
                           </button>
                         </div>
 
-                        {/* Audio preview + Transcribe (when file selected) */}
+                        {/* Audio preview (when file selected) */}
                         {file && !isRecording && (
-                          <div className="space-y-2">
-                            <div className="bg-white border border-[#e0e0e0] p-3">
-                              <p className="carbon-label mb-1.5">Preview</p>
-                              <audio src={URL.createObjectURL(file)} controls className="w-full outline-none h-8" />
-                            </div>
-                            <MagneticButton
-                              onClick={() => handleTranscribe()}
-                              disabled={isLoading}
-                              className={clsx("carbon-button w-full justify-center", isLoading && "cursor-wait opacity-70")}
-                            >
-                              {isLoading ? (
-                                <span className="flex items-center whitespace-nowrap"><Loader2 className="h-4 w-4 animate-spin mr-3" />Processing</span>
-                              ) : (
-                                <span className="flex items-center whitespace-nowrap"><Play className="h-4 w-4 mr-3 fill-current" />Transcribe audio</span>
-                              )}
-                            </MagneticButton>
+                          <div className="bg-white border border-[#e0e0e0] p-3">
+                            <p className="carbon-label mb-1.5">Preview</p>
+                            <audio src={URL.createObjectURL(file)} controls className="w-full outline-none h-8" />
                           </div>
                         )}
+
+                        {/* Transcribe button — always rendered to prevent layout shift */}
+                        <button
+                          type="button"
+                          onClick={() => handleTranscribe()}
+                          disabled={isLoading || !file || isRecording}
+                          className={clsx(
+                            "carbon-button w-full justify-center",
+                            (!file || isRecording) && "opacity-40 cursor-not-allowed",
+                            isLoading && "cursor-wait opacity-70"
+                          )}
+                        >
+                          {isLoading ? (
+                            <span className="flex items-center whitespace-nowrap"><Loader2 className="h-4 w-4 animate-spin mr-3" />Processing</span>
+                          ) : (
+                            <span className="flex items-center whitespace-nowrap"><Play className="h-4 w-4 mr-3 fill-current" />Transcribe audio</span>
+                          )}
+                        </button>
 
                         {/* Processing Status */}
                         {isLoading && processingFileName && (
