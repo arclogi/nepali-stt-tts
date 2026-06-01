@@ -83,3 +83,39 @@ def send_password_reset_otp(to_email: str, otp: str, ttl_minutes: int) -> bool:
         "unchanged.</p></div>"
     )
     return send_email(to_email, subject, plain, html)
+
+
+def send_upgrade_approval(to_email: str, tier: str, billing_cycle: str) -> bool:
+    """Send tier upgrade approval confirmation."""
+    tier_label = tier.capitalize()
+    subject = f"Gunj · Your {tier_label} plan is now active"
+    plain = (
+        f"Great news — your Gunj {tier_label} plan has been approved and activated.\n\n"
+        f"Billing cycle: {billing_cycle}\n\n"
+        "You can now access all features included in your plan. Log in to the "
+        "workspace to get started.\n\n"
+        "— ArcLogi Team\n"
+        "info@arclogi.com"
+    )
+    html = (
+        "<div style=\"font-family:Helvetica,Arial,sans-serif;background:#161616;"
+        "color:#f4f4f4;padding:32px;max-width:520px;margin:auto\">"
+        "<p style=\"font-size:11px;letter-spacing:0.32em;text-transform:uppercase;"
+        "color:#78a9ff;margin-bottom:16px\">ArcLogi · Gunj</p>"
+        f"<h1 style=\"font-size:22px;font-weight:600;margin:0 0 12px;color:#ffffff\">"
+        f"{tier_label} plan activated</h1>"
+        "<p style=\"font-size:14px;line-height:1.7;color:#c6c6c6\">"
+        f"Your <strong style=\"color:#ffffff\">{tier_label}</strong> plan ({billing_cycle}) "
+        "has been reviewed and is now live on your account.</p>"
+        "<div style=\"background:#262626;border-left:3px solid #0f62fe;"
+        "padding:16px 20px;margin:24px 0;border-radius:2px\">"
+        "<p style=\"margin:0;font-size:13px;color:#f4f4f4\">You can now log in and "
+        "use all features included in your tier.</p></div>"
+        "<a href=\"https://gunj.arclogi.com/dashboard\" "
+        "style=\"display:inline-block;background:#0f62fe;color:#ffffff;"
+        "padding:12px 24px;font-size:13px;font-weight:600;text-decoration:none;"
+        "letter-spacing:0.04em\">Open Workspace →</a>"
+        "<p style=\"font-size:11px;color:#6f6f6f;margin-top:32px\">"
+        "Questions? Reply to this email or write to info@arclogi.com</p></div>"
+    )
+    return send_email(to_email, subject, plain, html)

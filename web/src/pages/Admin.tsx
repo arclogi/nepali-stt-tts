@@ -5,7 +5,7 @@ import {
   LogOut, Search, Plus, Trash2, Loader2, CheckCircle2,
   Cpu, Server, ShieldAlert, ShieldCheck, Database,
   Terminal, BrainCircuit, Play, Archive, RotateCcw, Download,
-  Menu, X, Eye, Clock, Lock, Unlock
+  Menu, X, Eye, Clock, Lock, Unlock, Wallet, CheckCheck, XCircle
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -1962,6 +1962,132 @@ const UserTrackingView = ({ data }: { data: UserTrackingData | null }) => {
     );
 };
 
+// ── Upgrade Requests ──────────────────────────────────────────────────────────
+interface UpgradeRequest {
+  id: number; user_email: string; tier: string; billing_cycle: string;
+  amount_npr: number; payment_method: string; wallet_number?: string;
+  transaction_id?: string; depositor_name?: string; voucher_number?: string;
+  reference_id?: string; note?: string; receipt_path?: string;
+  status: string; created_at: string;
+}
+
+const UpgradeRequestsView = ({ token }: { token: string | null }) => {
+  const [requests, setRequests] = useState<UpgradeRequest[]>([]);
+  const [loading, setLoading]   = useState(true);
+  const [filter, setFilter]     = useState<'pending' | 'approved' | 'rejected'>('pending');
+  const [acting, setActing]     = useState<number | null>(null);
+
+  const fetchRequests = async (status = filter) => {
+    if (!token) return;
+    setLoading(true);
+    try {
+      const { data } = await axios.get(`${API_BASE_URL}/billing/upgrade-requests?status=${status}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setRequests(data.requests || []);
+    } catch { setRequests([]); }
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => { fetchRequests(filter); }, [filter]);
+
+  const act = async (id: number, action: 'approve' | 'reject') => {
+    if (!token) return;
+    setActing(id);
+    try {
+      await axios.post(`${API_BASE_URL}/billing/upgrade-requests/${id}/${action}`, {}, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      fetchRequests(filter);
+    } catch (e) { alert('Action failed'); }
+    finally { setActing(null); }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <div className="carbon-label text-arclogi-primary mb-1">Billing</div>
+          <h2 className="carbon-heading text-2xl">Upgrade Requests</h2>
+        </div>
+        <div className="flex gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
+          {(['pending', 'approved', 'rejected'] as const).map(s => (
+            <button key={s} onClick={() => setFilter(s)}
+              className={`px-4 py-2 text-xs font-semibold uppercase tracking-widest transition-colors ${
+                filter === s ? 'bg-arclogi-primary text-white' : 'bg-white text-[#525252] hover:bg-[#f4f4f4]'
+              }`}>
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-6 w-6 animate-spin text-arclogi-primary" />
+        </div>
+      ) : requests.length === 0 ? (
+        <div className="border border-[#e0e0e0] bg-white py-12 text-center">
+          <Wallet className="mx-auto h-8 w-8 text-[#c6c6c6] mb-3" />
+          <p className="carbon-label">No {filter} requests</p>
+        </div>
+      ) : (
+        <div className="space-y-px bg-[#e0e0e0] border border-[#e0e0e0]">
+          {requests.map(req => (
+            <div key={req.id} className="bg-white p-5">
+              <div className="flex items-start justify-between gap-4 flex-wrap">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap mb-2">
+                    <span className="font-mono text-sm font-semibold text-[#161616]">{req.user_email}</span>
+                    <span className={`px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-widest border ${
+                      req.status === 'pending'  ? 'border-[#f1c21b] text-[#8a6a00] bg-[#fdf8e1]' :
+                      req.status === 'approved' ? 'border-[#24a148] text-[#0e6027] bg-[#defbe6]' :
+                                                  'border-[#da1e28] text-[#a2191f] bg-[#fff1f1]'
+                    }`}>{req.status}</span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-1 text-xs text-[#525252]">
+                    <div><span className="carbon-label">Tier</span> <span className="font-semibold text-[#161616] capitalize">{req.tier}</span></div>
+                    <div><span className="carbon-label">Cycle</span> {req.billing_cycle}</div>
+                    <div><span className="carbon-label">Method</span> {req.payment_method}</div>
+                    <div><span className="carbon-label">Amount</span> NPR {req.amount_npr.toLocaleString('en-IN')}</div>
+                    {req.wallet_number  && <div><span className="carbon-label">Wallet</span> {req.wallet_number}</div>}
+                    {req.transaction_id && <div><span className="carbon-label">Txn ID</span> {req.transaction_id}</div>}
+                    {req.depositor_name && <div><span className="carbon-label">Depositor</span> {req.depositor_name}</div>}
+                    {req.voucher_number && <div><span className="carbon-label">Voucher</span> {req.voucher_number}</div>}
+                    {req.reference_id   && <div><span className="carbon-label">Ref</span> {req.reference_id}</div>}
+                    <div className="col-span-2 sm:col-span-4"><span className="carbon-label">Submitted</span> {new Date(req.created_at).toLocaleString()}</div>
+                    {req.note && <div className="col-span-2 sm:col-span-4"><span className="carbon-label">Note</span> {req.note}</div>}
+                  </div>
+                </div>
+                {req.status === 'pending' && (
+                  <div className="flex gap-2 shrink-0">
+                    <button
+                      onClick={() => act(req.id, 'approve')}
+                      disabled={acting === req.id}
+                      className="inline-flex items-center gap-1.5 bg-[#24a148] px-4 py-2 text-xs font-semibold text-white hover:bg-[#198038] transition-colors disabled:opacity-50"
+                    >
+                      {acting === req.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCheck className="h-3.5 w-3.5" />}
+                      Approve
+                    </button>
+                    <button
+                      onClick={() => act(req.id, 'reject')}
+                      disabled={acting === req.id}
+                      className="inline-flex items-center gap-1.5 border border-[#da1e28] bg-white px-4 py-2 text-xs font-semibold text-[#a2191f] hover:bg-[#fff1f1] transition-colors disabled:opacity-50"
+                    >
+                      <XCircle className="h-3.5 w-3.5" />
+                      Reject
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const Admin = () => {
   const [activeView, setActiveView] = useState('dashboard');
   const [loading, setLoading] = useState(true);
@@ -2002,13 +2128,14 @@ const Admin = () => {
     { id: 'logs', label: 'System Logs', roles: ['super_admin', 'researcher', 'staff'] },
     { id: 'security', label: 'Security', roles: ['super_admin', 'researcher', 'staff'] },
     { id: 'settings', label: 'System', roles: ['super_admin', 'researcher', 'staff'] },
+    { id: 'billing', label: 'Upgrade Requests', roles: ['super_admin'] },
   ];
 
   const sidebarWithIcons = sidebarConfig.map(item => {
     const icons: Record<string, LucideIcon> = {
       dashboard: Activity, users: Users, tracking: Eye, mlops: BrainCircuit,
       asr: Mic, tts: Volume2, analytics: BarChart3,
-      logs: Terminal, security: Shield, settings: Settings
+      logs: Terminal, security: Shield, settings: Settings, billing: Wallet
     };
     return { ...item, icon: icons[item.id] };
   });
@@ -2522,6 +2649,7 @@ const Admin = () => {
               {activeView === 'logs' && <SystemLogsView logs={systemLogs} />}
               {activeView === 'security' && <SecurityControls settings={settings} onToggle={handleToggleSetting} logs={auditLogs} />}
               {activeView === 'settings' && <SystemSettingsView settings={settings} onToggle={handleToggleSetting} />}
+              {activeView === 'billing' && <UpgradeRequestsView token={token} />}
             </motion.div>
           </AnimatePresence>
         </main>
