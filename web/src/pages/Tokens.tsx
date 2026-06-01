@@ -17,7 +17,7 @@ import {
   RefreshCw,
   Rocket,
   ShieldCheck,
-  Sparkles,
+  Waves,
   Trash2,
   Volume2,
   Wallet,
@@ -80,7 +80,7 @@ const EXPIRY_OPTIONS: { id: string; label: string; days: number }[] = [
 const SERVICES: { id: Service; label: string; icon: typeof Mic; description: string }[] = [
   { id: 'asr', label: 'ASR only', icon: Mic, description: 'Speech-to-text · /asr/transcribe' },
   { id: 'tts', label: 'TTS only', icon: Volume2, description: 'Text-to-speech · /tts/synthesize' },
-  { id: 'both', label: 'ASR + TTS', icon: Sparkles, description: 'One token, both endpoints' },
+  { id: 'both', label: 'ASR + TTS', icon: Waves, description: 'One token, both endpoints' },
 ];
 
 const formatNumber = (n: number) => new Intl.NumberFormat('en-IN').format(n);
@@ -543,7 +543,7 @@ const TokenRowView = ({
         ? { label: 'Exhausted', tone: 'border-[#f1c21b] text-[#7d5e00]' }
         : { label: 'Active', tone: 'border-[#24a148] text-[#24a148]' };
   const ServiceIcon =
-    token.service === 'asr' ? Mic : token.service === 'tts' ? Volume2 : Sparkles;
+    token.service === 'asr' ? Mic : token.service === 'tts' ? Volume2 : Waves;
 
   return (
     <div className="grid grid-cols-1 gap-px border-b border-[#e0e0e0] bg-[#e0e0e0] last:border-b-0 md:grid-cols-12">

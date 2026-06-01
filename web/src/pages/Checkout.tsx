@@ -8,7 +8,7 @@ import {
   Check,
   Loader2,
   ShieldCheck,
-  Sparkles,
+  Waves,
   Wallet,
 } from 'lucide-react';
 import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
@@ -267,7 +267,7 @@ const OrderSummary = ({
     return (
       <div className="text-center">
         <div className="mx-auto flex h-12 w-12 items-center justify-center bg-[#24a148] text-white">
-          <Sparkles className="h-5 w-5" />
+          <Waves className="h-5 w-5" />
         </div>
         <h3 className="carbon-heading mt-4 text-xl">
           Selection saved — your {tier.name} plan is queued.

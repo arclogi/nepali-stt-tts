@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import axios from 'axios';
-import { Upload, Play, Pause, Loader2, Sparkles, Zap, Cpu, AlertCircle, Download, Waves, Copy, Check, Mic, Square, ShieldAlert, Volume2, ArrowRight, X, Shuffle } from 'lucide-react';
+import { Upload, Play, Pause, Loader2, Waves, Zap, Cpu, AlertCircle, Download, Copy, Check, Mic, Square, ShieldAlert, Volume2, ArrowRight, X, Shuffle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
 import { NeuralGrid, FloatingOrbs, NoiseTexture, MagneticButton, PageTransition, ScrollReveal } from '../components/VisualElements';
@@ -817,7 +817,7 @@ const Dashboard = () => {
           <ScrollReveal>
             <div className="mb-6 border-b border-[#e0e0e0] pb-0">
               <div className="carbon-label mb-4 text-arclogi-primary inline-flex items-center gap-2">
-                <Sparkles className="h-3.5 w-3.5" />
+                <Waves className="h-3.5 w-3.5" />
                 Gunj Workspace
               </div>
               <div className="flex items-start justify-between gap-6">
@@ -1242,7 +1242,7 @@ const Dashboard = () => {
                             {isLoading ? (
                               <span className="flex items-center whitespace-nowrap"><Loader2 className="h-4 w-4 animate-spin mr-2" />Synthesizing</span>
                             ) : (
-                              <span className="flex items-center whitespace-nowrap"><Sparkles className="h-4 w-4 mr-2" />Convert to speech<ArrowRight className="h-4 w-4 ml-2" /></span>
+                              <span className="flex items-center whitespace-nowrap"><Waves className="h-4 w-4 mr-2" />Convert to speech<ArrowRight className="h-4 w-4 ml-2" /></span>
                             )}
                           </MagneticButton>
                         </div>
