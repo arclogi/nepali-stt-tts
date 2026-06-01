@@ -124,9 +124,9 @@ const Home = () => {
         <NoiseTexture />
 
         <section className="relative flex min-h-[calc(100vh-3.5rem)] items-center border-b border-[#e0e0e0] bg-white py-16 md:py-20">
-          <div className="carbon-container grid w-full gap-12 lg:grid-cols-12 lg:items-center">
-            <ScrollReveal y={12} className="lg:col-span-6">
-              <div className="max-w-[920px]">
+          <div className="carbon-container grid w-full gap-8 lg:grid-cols-12 lg:items-stretch">
+            <ScrollReveal y={12} className="flex flex-col justify-center lg:col-span-6">
+              <div>
                 <div className="carbon-label mb-6 text-arclogi-primary">Enterprise Nepali Speech Intelligence</div>
                 <h1 className="carbon-display text-5xl md:text-6xl xl:text-7xl">
                   Gunj is the operational voice platform for Nepali ASR, TTS, and model governance.
@@ -160,8 +160,8 @@ const Home = () => {
               </div>
             </ScrollReveal>
 
-            <ScrollReveal delay={0.1} y={12} className="lg:col-span-6">
-              <div className="carbon-card overflow-hidden">
+            <ScrollReveal delay={0.1} y={12} className="flex flex-col lg:col-span-6">
+              <div className="carbon-card flex h-full flex-col overflow-hidden">
                 {/* Card header */}
                 <div className="flex items-center justify-between border-b border-[#e0e0e0] px-8 py-4">
                   <span className="carbon-label">Gunj · platform</span>
@@ -172,12 +172,12 @@ const Home = () => {
                 </div>
 
                 {/* Platform capability stats */}
-                <div className="flex border-b border-[#e0e0e0]">
-                  <div className="flex-1 border-r border-[#e0e0e0] px-8 py-9">
+                <div className="flex flex-1 border-b border-[#e0e0e0]">
+                  <div className="flex flex-1 flex-col justify-center border-r border-[#e0e0e0] px-8 py-9">
                     <div className="font-mono text-6xl font-normal leading-none text-[#000000]">ASR + TTS</div>
                     <div className="carbon-label mt-4">Dual speech engines</div>
                   </div>
-                  <div className="flex flex-col justify-end px-7 py-9">
+                  <div className="flex flex-col justify-center px-7 py-9">
                     <div className="font-mono text-3xl font-normal text-[#000000]">Nepali</div>
                     <div className="carbon-label mt-2">Language</div>
                   </div>
