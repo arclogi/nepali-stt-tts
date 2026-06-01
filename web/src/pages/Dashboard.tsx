@@ -901,7 +901,7 @@ const Dashboard = () => {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:items-stretch">
                       {/* Left: Upload + Mic + Preview + Transcribe */}
                       <div className="space-y-3">
                         <div className="grid grid-cols-2 gap-3">
@@ -1022,7 +1022,7 @@ const Dashboard = () => {
                       </div>
 
                       {/* Right: Transcription result panel */}
-                      <div className="carbon-dark-panel p-5 text-white min-h-[224px] flex flex-col">
+                      <motion.div layout transition={{ layout: { duration: 0.35, ease: [0.4, 0, 0.2, 1] } }} className="carbon-dark-panel p-5 text-white min-h-[128px] flex flex-col">
                         {!result && !isLoading && (
                           <div className="flex-1 flex flex-col items-center justify-center opacity-30 select-none">
                             <Waves className="h-8 w-8 mb-3" />
@@ -1073,7 +1073,7 @@ const Dashboard = () => {
                             )}
                           </div>
                         )}
-                      </div>
+                      </motion.div>
                     </div>
                   </div>
                 </motion.div>
