@@ -267,7 +267,14 @@ const TTS_VOICES = [
 type HistoryItem = { id: number; service: string; content: string; timestamp: string };
 
 const relativeTime = (ts: string): string => {
-  const diff = Math.floor((Date.now() - new Date(ts + 'Z').getTime()) / 1000);
+  // SQLite CURRENT_TIMESTAMP is UTC "YYYY-MM-DD HH:MM:SS". Convert to valid
+  // ISO 8601 (space -> 'T', append 'Z') so every browser parses it as UTC.
+  // The previous "ts + 'Z'" left a space in the string, which Safari/Firefox
+  // treat as Invalid Date and Chrome mis-parses — hence bogus "27d ago".
+  const parsed = new Date(ts.replace(' ', 'T') + 'Z').getTime();
+  if (Number.isNaN(parsed)) return '';
+  const diff = Math.floor((Date.now() - parsed) / 1000);
+  if (diff < 0) return 'just now';            // tolerate minor clock skew
   if (diff < 60) return `${diff}s ago`;
   if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
