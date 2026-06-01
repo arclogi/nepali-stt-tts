@@ -111,19 +111,6 @@ const Home = () => {
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
-                <div className="mt-12 flex divide-x divide-[#e0e0e0] border border-[#e0e0e0] bg-[#f4f4f4]">
-                  <div className="flex flex-1 flex-col items-center gap-0.5 px-5 py-4 md:flex-row md:items-baseline md:gap-2.5">
-                    <span className="font-mono text-3xl font-semibold text-[#000000]">9.01%</span>
-                    <span className="carbon-label">WER</span>
-                  </div>
-                  <div className="flex flex-1 flex-col items-center gap-0.5 px-5 py-4 md:flex-row md:items-baseline md:gap-2.5">
-                    <span className="font-mono text-3xl font-semibold text-[#000000]">4</span>
-                    <span className="carbon-label">Neural voices</span>
-                  </div>
-                  <div className="flex flex-1 items-center justify-center px-5 py-4 md:justify-start">
-                    <span className="font-mono text-sm font-semibold text-[#000000]">Nepal Made</span>
-                  </div>
-                </div>
               </div>
             </ScrollReveal>
 
