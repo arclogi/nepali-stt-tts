@@ -171,16 +171,15 @@ const Home = () => {
                   </span>
                 </div>
 
-                {/* Asymmetric stats — 300M+ dominates */}
+                {/* Platform capability stats */}
                 <div className="flex border-b border-[#e0e0e0]">
                   <div className="flex-1 border-r border-[#e0e0e0] px-8 py-9">
-                    <div className="font-mono text-6xl font-normal leading-none text-[#000000]">300M+</div>
-                    <div className="carbon-label mt-4">ASR parameters</div>
-                    <div className="mt-2 font-mono text-[11px] text-[#8d8d8d]">Wav2Vec2 MMS-300M</div>
+                    <div className="font-mono text-6xl font-normal leading-none text-[#000000]">ASR + TTS</div>
+                    <div className="carbon-label mt-4">Dual speech engines</div>
                   </div>
                   <div className="flex flex-col justify-end px-7 py-9">
-                    <div className="font-mono text-3xl font-normal text-[#000000]">16kHz</div>
-                    <div className="carbon-label mt-2">Audio pipeline</div>
+                    <div className="font-mono text-3xl font-normal text-[#000000]">Nepali</div>
+                    <div className="carbon-label mt-2">Language</div>
                   </div>
                 </div>
 
