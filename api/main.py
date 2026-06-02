@@ -29,6 +29,34 @@ logger = logging.getLogger(__name__)
 _DEV_SECRET = "arclogi-lab-neural-secret-key-2026-default-dev"
 
 
+def _validate_model_paths() -> None:
+    """Validate configured model artifact paths at startup.
+
+    Paths are env-driven (``TTS_CHECKPOINT_PATH`` / ``TTS_CONFIG_PATH`` /
+    ``ASR_MODEL_PATH``), so a deployment can point at any on-disk layout. The
+    gateway itself does not load weights (the Celery inference workers do, and
+    ``/ready`` gates on a successful preload), so a missing path here is a loud
+    warning rather than a hard-fail — the API still serves health, auth, and
+    admin while weights are being placed. Misconfiguration surfaces at boot
+    instead of silently as a 503 from ``/ready`` later.
+    """
+    expected = {
+        "ASR_MODEL_PATH": os.path.join(settings.ASR_MODEL_PATH, "model.safetensors"),
+        "TTS_CHECKPOINT_PATH": settings.TTS_CHECKPOINT_PATH,
+        "TTS_CONFIG_PATH": settings.TTS_CONFIG_PATH,
+    }
+    missing = {name: path for name, path in expected.items() if not os.path.isfile(path)}
+    if missing:
+        for name, path in missing.items():
+            logger.warning(
+                "Model path validation: %s -> %s is missing. Inference will be "
+                "unavailable until the weights are placed; /ready will report 503.",
+                name, path,
+            )
+    else:
+        logger.info("Model path validation: all configured ASR/TTS artifacts present.")
+
+
 @contextlib.asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Initializing API Gateway...")
@@ -43,6 +71,7 @@ async def lifespan(app: FastAPI):
             "Set a real key in .env: `python -c \"import secrets; print(secrets.token_urlsafe(32))\"` "
             "and re-run."
         )
+    _validate_model_paths()
     broadcast_task = asyncio.create_task(telemetry_service.broadcast_stats())
     yield
     logger.info("Shutting down API Gateway...")

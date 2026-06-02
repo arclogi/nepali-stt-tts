@@ -16,6 +16,7 @@ import os
 import re
 import json
 import time
+import hashlib
 import logging
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -63,6 +64,27 @@ _DIGIT_MAP = {
 _NUKTA_MAP = {'ड़': 'ड', 'ढ़': 'ढ', 'फ़': 'फ', 'ज़': 'ज', 'ख़': 'ख', 'ग़': 'ग'}
 
 _SENTENCE_SPLIT_RE = re.compile(r"([।॥!?\.])")
+
+
+def _stable_seed(text: str, speaker_id: str) -> int:
+    """Derive a stable 31-bit seed from the request inputs.
+
+    VITS sampling is stochastic (latent z + stochastic duration predictor), so
+    without a fixed seed identical `(text, voice)` requests render different
+    audio. We hash the *normalized* text + resolved speaker id with SHA-256
+    (Python's built-in ``hash`` is salted per-process, so it can't be used for
+    cross-process reproducibility). The 31-bit mask keeps the value inside
+    torch's accepted seed range.
+    """
+    digest = hashlib.sha256(f"{speaker_id}\x00{text}".encode("utf-8")).digest()
+    return int.from_bytes(digest[:8], "big") & 0x7FFFFFFF
+
+
+def _seed_rng(seed: int) -> None:
+    """Seed CPU (and CUDA, if present) torch RNGs for reproducible synthesis."""
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
 
 
 def _split_sentences(text: str) -> List[str]:
@@ -282,6 +304,12 @@ class VITSProvider(TTSProvider):
                 noise_scale_dp=tuning["noise_scale_dp"],
             )
 
+            # Deterministic output: derive a stable seed from the normalized
+            # text + speaker so identical requests reproduce byte-identical
+            # audio (README contract). Re-seeding per chunk with base+i keeps
+            # each sentence reproducible regardless of how many precede it.
+            base_seed = _stable_seed(clean, speaker_id)
+
             # The model was trained on single sentences — synthesize each
             # sentence separately and stitch with a short silence so prosody
             # stays in-distribution and natural.
@@ -289,6 +317,7 @@ class VITSProvider(TTSProvider):
             gap = np.zeros(int(DEFAULT_SENTENCE_PAUSE * self.sample_rate), dtype=np.float32)
             chunks: List[np.ndarray] = []
             for i, s in enumerate(sents):
+                _seed_rng(base_seed + i)
                 chunks.append(self._synth_chunk(s, sid, **scales))
                 if i < len(sents) - 1:
                     chunks.append(gap)

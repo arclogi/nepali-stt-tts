@@ -29,6 +29,28 @@ class ModelRegistry:
         self._initialized = True
         logger.info(f"ModelRegistry initialized with primary compute: {self.device}")
 
+    @staticmethod
+    def _validate_warmup(model_type: str, result: Any) -> None:
+        """Assert a warmup inference actually succeeded.
+
+        Providers return an error *dict* (rather than raising) when inference
+        fails — e.g. VITSProvider.infer yields ``{"error": ..., "audio_content":
+        None}``. Without this check a model whose warmup silently failed would
+        still be promoted, defeating the point of warming it. Raises on a bad
+        warmup so the caller aborts the swap and keeps the existing model.
+        """
+        if not isinstance(result, dict):
+            raise RuntimeError(f"{model_type.upper()} warmup returned no result.")
+        if result.get("error"):
+            raise RuntimeError(f"{model_type.upper()} warmup error: {result['error']}")
+        if model_type == "tts":
+            if not result.get("audio_content"):
+                raise RuntimeError("TTS warmup produced no audio.")
+        else:  # asr
+            text = result.get("transcription")
+            if text is None or str(text).startswith("Error:"):
+                raise RuntimeError(f"ASR warmup produced no transcription: {text!r}")
+
     def _get_provider_class(self, provider_name: str, model_type: str):
         if model_type == "asr":
             from api.ml.providers.wav2vec2 import Wav2Vec2Provider
@@ -73,12 +95,19 @@ class ModelRegistry:
             }
 
             try:
+                # Failure-safe hot-swap: Load -> Warm -> Validate -> Swap ->
+                # Cleanup. The existing active model is kept untouched until the
+                # replacement is fully loaded AND a warmup inference is confirmed
+                # good. Any failure raises into the except below, which discards
+                # the half-built new provider and leaves production unchanged.
                 ProviderClass = self._get_provider_class(provider_name, model_type)
                 new_provider = ProviderClass()
                 new_provider.model_id = model_id
+
+                # 1. Load
                 new_provider.load(config)
 
-                # Warmup inference
+                # 2. Warm
                 if model_type == "asr":
                     # Create a dummy 1s 16kHz sine wave audio bytes for warmup as a valid WAV
                     import struct
@@ -89,28 +118,32 @@ class ModelRegistry:
                     for i in range(16000):
                         sample = int(32767.0 * math.sin(2.0 * math.pi * 440.0 * i / 16000.0))
                         dummy_audio.extend(struct.pack('<h', sample))
-                    
+
                     wav_io = io.BytesIO()
                     with wave.open(wav_io, 'wb') as wav_file:
                         wav_file.setnchannels(1)
                         wav_file.setsampwidth(2)
                         wav_file.setframerate(16000)
                         wav_file.writeframes(dummy_audio)
-                    
-                    new_provider.infer(wav_io.getvalue())
+
+                    warmup_result = new_provider.infer(wav_io.getvalue())
                 else:
-                    new_provider.infer("वार्मअप परीक्षण")
+                    warmup_result = new_provider.infer("वार्मअप परीक्षण")
 
-                logger.info(f"Registry: Warmup successful for {model_type.upper()} {target['version_tag']}")
+                # 3. Validate — providers return an error dict instead of raising,
+                # so an unchecked warmup could promote a broken model.
+                self._validate_warmup(model_type, warmup_result)
+                logger.info(f"Registry: Warmup validated for {model_type.upper()} {target['version_tag']}")
 
-                # Swap out old model
+                # 4. Swap — only now is it safe to retire the old provider.
                 old_provider = self.active_models.get(model_type)
+                self.active_models[model_type] = new_provider
+
+                # 5. Cleanup — release the previous model's memory.
                 if old_provider:
                     old_provider.unload()
                     clear_device_cache()
 
-                self.active_models[model_type] = new_provider
-                
                 # Update DB state
                 with get_db_connection() as conn:
                     # Deactivate current active model

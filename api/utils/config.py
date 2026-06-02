@@ -25,7 +25,11 @@ class Settings(BaseSettings):
     ASR_VOCAB_PATH: str = str(BASE_DIR / "asr" / "model" / "wav2vec2-mms300m-nepali" / "final" / "vocab.json")
     ASR_LM_BINARY: str = str(BASE_DIR / "asr" / "model" / "wav2vec2-mms300m-nepali" / "lm" / "nepali_4gram_unpruned.arpa")
     
-    # TTS Settings — multi-speaker Nepali VITS (arclogi-vits-v1)
+    # TTS Settings — multi-speaker Nepali VITS (arclogi-vits-v1).
+    # Override per-deployment via the TTS_CHECKPOINT_PATH / TTS_CONFIG_PATH env
+    # vars (pydantic BaseSettings reads them automatically) when the on-disk
+    # model directory differs from the default layout. Validated at startup by
+    # api.main._validate_model_paths and gated by /ready.
     TTS_CHECKPOINT_PATH: str = str(BASE_DIR / "tts" / "model" / "vits_nepali_multispeaker" / "model.pth")
     TTS_CONFIG_PATH: str = str(BASE_DIR / "tts" / "model" / "vits_nepali_multispeaker" / "config.json")
     
