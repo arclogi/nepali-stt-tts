@@ -1,0 +1,46 @@
+# NST-116 quality-gate configuration.
+# Paths are relative to the project root. Edit thresholds here — the gate reads
+# them at runtime, so a change is reproducible and versioned with the repo.
+
+asr:
+  model_dir: asr/model/wav2vec2-mms300m-nepali/final
+  # Preferred KenLM artifact; the gate falls back to the .arpa if the .bin is
+  # absent, and to greedy decoding if neither is present (logged, not silent).
+  lm_binary: asr/model/wav2vec2-mms300m-nepali/lm/nepali_4gram_unpruned.bin
+  refs: bench/refs.tsv          # FROZEN regression set (utt_id \t spk \t text)
+  data_root: data               # audio at <data_root>/<utt_id[:2]>/<utt_id><ext>
+  audio_ext: .flac
+
+# TTS checkpoint/config default to the values in api.utils.config.settings
+# (env-overridable via TTS_CHECKPOINT_PATH / TTS_CONFIG_PATH). Leave blank to
+# inherit; set explicitly to pin a specific checkpoint for benchmarking.
+tts:
+  checkpoint: ""
+  config: ""
+
+perf:
+  device: cpu                   # benchmark device; cpu is the portable default
+  asr:
+    iterations: 20
+    warmup: 3
+    max_clips: 10               # cycle through the first N refs clips
+  tts:
+    iterations: 20
+    warmup: 3
+    voices: [Sita, Gita, Bibek, Prakash]
+    sentence: "नमस्ते, यो गुणस्तर परीक्षण हो।"
+
+thresholds:
+  # ASR accuracy — absolute percentage-point regression allowed vs baseline.
+  # Deterministic and reliable; these are the strict gates.
+  asr_delta_wer_pp: 0.3
+  asr_delta_cer_pp: 0.3
+  # Performance — percent regression allowed vs baseline (higher = worse).
+  # Latency is gated on the MEDIAN (p50), which is far more stable than the p95
+  # tail on a contended CPU; p95 is still captured and reported. Thresholds are
+  # set to catch GROSS regressions, not run-to-run jitter.
+  perf_lat_regression_pct: 30.0
+  perf_rtf_regression_pct: 30.0
+  # Peak RSS is REPORTED but NOT gated: a single-process run conflates the eval
+  # model + ASR + TTS and GC timing makes it nondeterministic. Reliable RSS
+  # gating needs per-service subprocess isolation (future work).

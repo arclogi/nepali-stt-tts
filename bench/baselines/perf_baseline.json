@@ -1,0 +1,43 @@
+{
+  "kind": "performance",
+  "name": "baseline-init",
+  "timestamp": "2026-06-02T10:09:05",
+  "services": {
+    "asr": {
+      "service": "asr",
+      "device": "cpu",
+      "iterations": 20,
+      "latency_s": {
+        "p50": 0.1957,
+        "p95": 0.3128,
+        "mean": 0.2116,
+        "min": 0.1618,
+        "max": 0.3171
+      },
+      "rtf_mean": 0.0638,
+      "throughput_audio_x": 15.786,
+      "peak_rss_mb": 2136.0
+    },
+    "tts": {
+      "service": "tts",
+      "device": "cpu",
+      "iterations": 20,
+      "voices": [
+        "Sita",
+        "Gita",
+        "Bibek",
+        "Prakash"
+      ],
+      "latency_s": {
+        "p50": 0.4629,
+        "p95": 0.5065,
+        "mean": 0.4639,
+        "min": 0.4229,
+        "max": 0.5193
+      },
+      "rtf_mean": 0.2024,
+      "throughput_synth_per_s": 2.156,
+      "peak_rss_mb": 1540.9
+    }
+  }
+}

@@ -41,6 +41,10 @@ agents_guideline.md
 bugreport.md
 deployment_guide.md
 
+# Quality-gate run outputs (baselines under bench/baselines/ ARE committed)
+bench/reports/
+bench/baselines/tts_audio/
+
 # Local agent context (do not commit)
 CLAUDE.md
 .claude/
