@@ -45,6 +45,15 @@ class ASRService:
             logger.error("ASR Provider not loaded via Registry.")
             return {"transcription": "Error: ASR Model not loaded.", "latency_ms": 0}
 
+        # NST-117 D3: opt-in inference cache (default OFF → fully inert). Key is
+        # namespaced by the active model_id so a hot-swap invalidates for free.
+        from api.services import inference_cache as _cache
+        cache_key = _cache.asr_key(audio_bytes, getattr(provider, "model_id", None)) if _cache.enabled() else None
+        if cache_key:
+            cached = _cache.get_asr(cache_key)
+            if cached is not None:
+                return cached
+
         try:
             # Phase 9: Shadow Deployment logic
             shadow_provider, shadow_percent = registry.get_shadow("asr")
@@ -71,7 +80,10 @@ class ASRService:
                     threading.Thread(target=shadow_task, daemon=True).start()
 
             # Execute main inference
-            return provider.infer(audio_bytes)
+            result = provider.infer(audio_bytes)
+            if cache_key:
+                _cache.set_asr(cache_key, result)
+            return result
         except Exception as e:
             # Audit H23: do NOT echo the raw exception string back to the
             # client (it lands in /asr/status JSON for unauthenticated

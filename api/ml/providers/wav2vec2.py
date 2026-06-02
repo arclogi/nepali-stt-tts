@@ -153,8 +153,10 @@ class Wav2Vec2Provider(ASRProvider):
                 "latency_ms": int((time.time() - start_time) * 1000),
             }
 
-        clear_device_cache()
-
+        # NST-117 D2: no per-request clear_device_cache() — on CPU empty_cache()
+        # is a no-op and the unconditional gc.collect() is a pure latency stall
+        # that prevents no leak (inference tensors free via refcounting). Cache
+        # clearing is retained on unload/hot-swap (see registry + unload()).
         return {
             "transcription": result.text,
             "confidence": round(float(result.confidence), 4),

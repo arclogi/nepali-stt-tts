@@ -339,7 +339,10 @@ class VITSProvider(TTSProvider):
             buf = io.BytesIO()
             sf.write(buf, wav, self.sample_rate, format="WAV", subtype="PCM_16")
             buf.seek(0)
-            clear_device_cache()
+            # NST-117 D2: no per-request clear_device_cache() — see vits.unload()
+            # and the registry hot-swap paths, which still clear on lifecycle
+            # events. On CPU/MPS the per-request call only added a gc.collect()
+            # stall without preventing any leak.
 
             return {
                 "audio_content": buf.read(),

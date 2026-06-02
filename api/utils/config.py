@@ -23,7 +23,10 @@ class Settings(BaseSettings):
     # ASR Settings — Nepali MMS-300M + KenLM 4-gram unpruned (v1.4.0)
     ASR_MODEL_PATH: str = str(BASE_DIR / "asr" / "model" / "wav2vec2-mms300m-nepali" / "final")
     ASR_VOCAB_PATH: str = str(BASE_DIR / "asr" / "model" / "wav2vec2-mms300m-nepali" / "final" / "vocab.json")
-    ASR_LM_BINARY: str = str(BASE_DIR / "asr" / "model" / "wav2vec2-mms300m-nepali" / "lm" / "nepali_4gram_unpruned.arpa")
+    # Prefer the KenLM binary (.bin) — faster startup, same accuracy. The provider
+    # auto-detects .bin then .arpa regardless, but the documented default should
+    # name the artifact actually used. Override with ASR_LM_BINARY.
+    ASR_LM_BINARY: str = str(BASE_DIR / "asr" / "model" / "wav2vec2-mms300m-nepali" / "lm" / "nepali_4gram_unpruned.bin")
     
     # TTS Settings — multi-speaker Nepali VITS (arclogi-vits-v1).
     # Override per-deployment via the TTS_CHECKPOINT_PATH / TTS_CONFIG_PATH env
@@ -33,6 +36,11 @@ class Settings(BaseSettings):
     TTS_CHECKPOINT_PATH: str = str(BASE_DIR / "tts" / "model" / "vits_nepali_multispeaker" / "model.pth")
     TTS_CONFIG_PATH: str = str(BASE_DIR / "tts" / "model" / "vits_nepali_multispeaker" / "config.json")
     
+    # Inference cache (NST-117 D3) — Redis-backed ASR/TTS result cache.
+    # Default OFF so it is behaviorally inert until explicitly enabled.
+    INFERENCE_CACHE_ENABLED: bool = False
+    INFERENCE_CACHE_TTL_SECONDS: int = 86400  # 24h
+
     # Device Settings
     DEVICE: str = "auto"
 

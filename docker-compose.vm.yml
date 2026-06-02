@@ -4,8 +4,11 @@ services:
     ports:
       - "127.0.0.1:6380:6379"
     restart: always
-    # 64GB VM: allow Redis to use up to 2GB for caching
+    # NST-117: VM is 31GB/8vCPU (verified via free -h). Redis app-level cap 2GB.
     command: redis-server --maxmemory 2gb --maxmemory-policy allkeys-lru
+    # Container ceiling slightly above the app-level maxmemory.
+    mem_limit: 2560m
+    memswap_limit: 2560m
 
   db_migration:
     image: nepali-stt-tts-backend:latest
@@ -68,11 +71,16 @@ services:
       db_migration:
         condition: service_completed_successfully
     restart: always
+    # NST-117 D3: ceiling for the 2 uvicorn workers (no model preload at boot).
+    mem_limit: 4g
+    memswap_limit: 6g
 
-  # 64GB VM: ASR worker concurrency raised from 1 → 2 for parallel inference
+  # NST-117: ASR worker concurrency is env-driven (default 2 on this 31GB VM;
+  # set ASR_WORKER_CONCURRENCY=1 on memory-constrained hosts — each prefork
+  # child loads its own copy of the model weights).
   asr_worker:
     image: nepali-stt-tts-backend:latest
-    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q asr_queue --loglevel=info --concurrency=2
+    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q asr_queue --loglevel=info --concurrency=${ASR_WORKER_CONCURRENCY:-2}
     volumes:
       - "./asr:/app/asr:ro"
       - "./tts:/app/tts:ro"
@@ -90,11 +98,16 @@ services:
     depends_on:
       - backend
     restart: always
+    # NST-117 D3: ASR-300M weights + KenLM resident; concurrency duplicates per
+    # child. Generous ceiling; +2g swap headroom for graceful degradation.
+    mem_limit: 6g
+    memswap_limit: 8g
 
-  # 64GB VM: TTS worker concurrency raised from 1 → 2 for parallel synthesis
+  # NST-117: TTS worker concurrency env-driven (default 2; set
+  # TTS_WORKER_CONCURRENCY=1 on low-memory hosts).
   tts_worker:
     image: nepali-stt-tts-backend:latest
-    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q tts_queue --loglevel=info --concurrency=2
+    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q tts_queue --loglevel=info --concurrency=${TTS_WORKER_CONCURRENCY:-2}
     volumes:
       - "./asr:/app/asr:ro"
       - "./tts:/app/tts:ro"
@@ -112,6 +125,9 @@ services:
     depends_on:
       - backend
     restart: always
+    # NST-117 D3: VITS now ~330MB after checkpoint strip; +2g swap headroom.
+    mem_limit: 6g
+    memswap_limit: 8g
 
   # Training stays at concurrency=1: training is RAM-heavy per job.
   # `-B` embeds the Celery beat scheduler here (one beat process for the whole
@@ -139,6 +155,10 @@ services:
     depends_on:
       - backend
     restart: always
+    # NST-117 D3: training is the spiky/RAM-heavy job; generous ceiling so a
+    # runaway job is OOM-contained here rather than starving inference workers.
+    mem_limit: 12g
+    memswap_limit: 14g
 
   mlflow:
     image: ghcr.io/mlflow/mlflow
@@ -152,6 +172,8 @@ services:
     volumes:
       - "./mlflow_data:/app"
     restart: unless-stopped
+    mem_limit: 2g
+    memswap_limit: 2g
 
   frontend:
     build:
@@ -166,3 +188,5 @@ services:
     depends_on:
       - backend
     restart: always
+    mem_limit: 512m
+    memswap_limit: 512m
