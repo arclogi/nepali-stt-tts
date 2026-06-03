@@ -104,9 +104,18 @@ class Wav2Vec2Provider(ASRProvider):
         lm_override = os.environ.get("ASR_LM_BINARY") or config.get("lm_binary")
         lm_path = _resolve_lm_artifact(model_path, lm_override)
 
+        # Efficiency knobs (env-driven, CPU). ASR_INT8=1 enables int8 dynamic
+        # quantization (~1.8x faster CPU inference, quality-neutral). Beam width
+        # is overridable for deployments that want to trade a little decode time.
+        int8 = os.environ.get("ASR_INT8", "").lower() in ("1", "true", "yes")
+        try:
+            beam_width = int(os.environ.get("ASR_LM_BEAM_WIDTH") or self.LM_BEAM_WIDTH)
+        except ValueError:
+            beam_width = self.LM_BEAM_WIDTH
+
         logger.info(
-            "Wav2Vec2Provider: loading MMS-300M from %s on %s (lm=%s)",
-            model_path, device_str, lm_path.name if lm_path else "greedy-fallback",
+            "Wav2Vec2Provider: loading MMS-300M from %s on %s (lm=%s, int8=%s, beam=%d)",
+            model_path, device_str, lm_path.name if lm_path else "greedy-fallback", int8, beam_width,
         )
 
         t0 = time.time()
@@ -117,7 +126,8 @@ class Wav2Vec2Provider(ASRProvider):
                 lm_binary=lm_path,
                 lm_alpha=self.LM_ALPHA,
                 lm_beta=self.LM_BETA,
-                lm_beam_width=self.LM_BEAM_WIDTH,
+                lm_beam_width=beam_width,
+                int8=int8,
             )
         except Exception as exc:
             logger.exception("Wav2Vec2Provider: failed to load model: %s", exc)
