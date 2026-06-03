@@ -239,6 +239,13 @@ class ASR:
 
         processor = Wav2Vec2Processor.from_pretrained(str(model_dir))
         model = Wav2Vec2ForCTC.from_pretrained(str(model_dir))
+        # fp16-stored weights (NST-118 quantization) must run as fp32 off-CUDA —
+        # CPU/MPS lack half-precision kernels for most ops. from_pretrained
+        # already loads fp32 by default; this makes the upcast explicit so a
+        # half checkpoint can never reach a CPU op. On CUDA we leave dtype as
+        # loaded (AMP handles half there).
+        if device != "cuda":
+            model = model.float()
         model.to(device).eval()
 
         lm_decoder = None
