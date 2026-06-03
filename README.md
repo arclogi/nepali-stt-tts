@@ -64,7 +64,8 @@ Use the credentials below to access the admin panel (`/admin`) for the first tim
 
 ## Model Assets
 
-Model weights are required for operation.
+Model weights are required for operation
+They are inisde the "quantized models" folder other folders are old weights dont use them.
 
 Download from: https://arclogi-my.sharepoint.com/:f:/p/kritish_dhital/IgDOLyp-HiHKQ5Upj3RIeP31ARFnqr5Ape1uMC6TmDDkLr4?e=x5DQpx
 
