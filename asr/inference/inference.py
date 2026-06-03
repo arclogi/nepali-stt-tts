@@ -395,12 +395,23 @@ def _build_lm_decoder(processor, lm_path: Path, alpha: float, beta: float):
             labels.append(" ")
         else:
             labels.append(tok)
-    # pyctcdecode's load_unigram_set_from_arpa uses Python's default open(),
-    # which on Windows defaults to cp1252 and chokes on Devanagari .arpa files.
-    # If we're loading an .arpa, pre-extract the unigram set ourselves with utf-8.
+    # Supply the unigram set to pyctcdecode. It can only auto-extract unigrams
+    # from a .arpa, never a .bin — and without them .bin decoding is measurably
+    # worse (NST-118: +0.33 pp WER on a 300-utt sample, past the NST-116 gate's
+    # 0.3 pp tolerance). So for a .bin we read the unigrams from the sibling
+    # .arpa when present (same corpus) — giving .bin's fast startup AND .arpa's
+    # decode quality. We also pre-extract for .arpa itself because pyctcdecode's
+    # default open() is cp1252 on Windows and corrupts Devanagari.
     kwargs = {"kenlm_model_path": str(lm_path), "alpha": alpha, "beta": beta}
+    unigram_src = None
     if lm_path.suffix == ".arpa":
-        kwargs["unigrams"] = _load_unigrams_utf8(lm_path)
+        unigram_src = lm_path
+    elif lm_path.suffix == ".bin":
+        sibling = lm_path.with_suffix(".arpa")
+        if sibling.exists():
+            unigram_src = sibling
+    if unigram_src is not None:
+        kwargs["unigrams"] = _load_unigrams_utf8(unigram_src)
     return build_ctcdecoder(labels, **kwargs)
 
 
