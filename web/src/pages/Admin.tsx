@@ -14,7 +14,7 @@ import {
   Tooltip, ResponsiveContainer, BarChart, Bar,
   LineChart, Line
 } from 'recharts';
-import { NeuralGrid, PageTransition } from '../components/VisualElements';
+import { NeuralGrid, PageTransition, ToggleSwitch } from '../components/VisualElements';
 import { DatasetManagement } from '../components/DatasetManagement';
 import { API_BASE_URL, WS_TELEMETRY_URL } from '../utils/config';
 import type {
@@ -1445,33 +1445,7 @@ const SecurityControls = ({ settings, onToggle, logs }: { settings: SystemSettin
                                     <div className="text-sm font-semibold text-white">{p.label}</div>
                                     <div className="text-[11px] text-[#8d8d8d] truncate">{p.desc}</div>
                                 </div>
-                                <button
-                                    onClick={() => onToggle(p.key)}
-                                    aria-pressed={on}
-                                    role="switch"
-                                    className={clsx(
-                                        "inline-flex items-center gap-2 flex-shrink-0 group focus:outline-none"
-                                    )}
-                                >
-                                    <span className="font-mono text-[10px] uppercase tracking-widest text-[#8d8d8d] group-hover:text-white transition-colors">
-                                        {on ? 'On' : 'Off'}
-                                    </span>
-                                    <span
-                                        className={clsx(
-                                            "relative h-6 w-11 overflow-hidden border transition-colors",
-                                            on
-                                                ? "bg-arclogi-primary border-arclogi-primary"
-                                                : "bg-[#393939] border-[#525252] group-hover:border-[#8d8d8d]"
-                                        )}
-                                    >
-                                        <motion.span
-                                            initial={false}
-                                            animate={{ x: on ? 26 : 2 }}
-                                            transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                                            className="absolute top-[4px] h-4 w-4 bg-white"
-                                        />
-                                    </span>
-                                </button>
+                                <ToggleSwitch on={on} onClick={() => onToggle(p.key)} variant="dark" label={p.label} />
                             </div>
                         );
                     })}
@@ -1595,34 +1569,7 @@ const SystemSettingsView = ({ settings, onToggle }: { settings: SystemSettings |
                                 <p className="text-sm font-semibold text-[#161616] capitalize">{k.replace(/_/g, ' ')}</p>
                                 <p className="text-[11px] text-[#6f6f6f]">{SETTING_DESCRIPTIONS[k] || 'Toggle state for module governance'}</p>
                             </div>
-                            <button
-                                onClick={() => onToggle(k)}
-                                aria-pressed={!!v}
-                                role="switch"
-                                className="inline-flex items-center gap-2 flex-shrink-0 group focus:outline-none"
-                            >
-                                <span className={clsx(
-                                    "carbon-label tabular-nums transition-colors",
-                                    v ? "text-arclogi-primary" : "text-[#8d8d8d] group-hover:text-[#525252]"
-                                )}>
-                                    {v ? 'On' : 'Off'}
-                                </span>
-                                <span
-                                    className={clsx(
-                                        "relative h-6 w-11 overflow-hidden border transition-colors",
-                                        v
-                                            ? "bg-arclogi-primary border-arclogi-primary"
-                                            : "bg-[#c6c6c6] border-[#a8a8a8] group-hover:border-[#525252]"
-                                    )}
-                                >
-                                    <motion.span
-                                        initial={false}
-                                        animate={{ x: v ? 26 : 2 }}
-                                        transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                                        className="absolute top-[4px] h-4 w-4 bg-white"
-                                    />
-                                </span>
-                            </button>
+                            <ToggleSwitch on={!!v} onClick={() => onToggle(k)} variant="light" label={k.replace(/_/g, ' ')} />
                         </li>
                     ))}
                 </ul>

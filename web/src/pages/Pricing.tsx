@@ -125,7 +125,7 @@ const computeAnnualDiscountPct = (tiers: Tier[]): number => {
 };
 
 const Pricing = () => {
-  const [billing, setBilling] = useState<Billing>('annual');
+  const [billing, setBilling] = useState<Billing>('monthly');
   const annualDiscountPct = computeAnnualDiscountPct(TIERS);
   // Cheap login probe — the JWT in localStorage is enough to decide whether
   // a tier CTA should route directly to /checkout or first via /login. We
