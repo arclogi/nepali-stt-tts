@@ -232,45 +232,61 @@ const Profile = () => {
 
                     {/* ─── Identity banner ─── */}
                     <header className="mb-4 border border-[#e0e0e0] bg-white">
-                        <div className="flex flex-wrap items-center gap-6 p-6 md:p-8 border-b border-[#e0e0e0]">
-                            {/* Avatar */}
-                            <div className="relative flex h-20 w-20 items-center justify-center bg-[#edf5ff] border border-arclogi-primary/30 overflow-hidden flex-shrink-0">
-                                {user?.profile_picture ? (
-                                    <img src={user.profile_picture} alt="Profile" className="h-full w-full object-cover" />
-                                ) : (
-                                    <User className="h-8 w-8 text-arclogi-primary" />
-                                )}
-                                <label htmlFor="avatar-upload" className="absolute inset-x-0 bottom-0 flex items-center justify-center bg-[#161616]/80 text-white text-[9px] font-semibold uppercase tracking-[0.2em] py-0.5 cursor-pointer opacity-0 hover:opacity-100 transition-opacity">
-                                    <Camera className="h-3 w-3 mr-1" /> Edit
+                        {/* Top strip — context label + live session state */}
+                        <div className="flex items-center justify-between border-b border-[#e0e0e0] px-6 py-2.5 md:px-8">
+                            <span className="carbon-label inline-flex items-center gap-2 text-arclogi-primary">
+                                <User className="h-3.5 w-3.5" /> Account
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#24a148]" />
+                                <span className="font-mono text-[10px] uppercase tracking-[0.32px] text-[#525252]">Active session</span>
+                            </span>
+                        </div>
+
+                        <div className="flex flex-col gap-6 p-6 md:flex-row md:items-center md:p-8">
+                            {/* Avatar with a discoverable upload badge */}
+                            <div className="relative flex-shrink-0">
+                                <div className="flex h-20 w-20 items-center justify-center overflow-hidden border border-arclogi-primary/30 bg-[#edf5ff]">
+                                    {user?.profile_picture ? (
+                                        <img src={user.profile_picture} alt="Profile" className="h-full w-full object-cover" />
+                                    ) : (
+                                        <User className="h-8 w-8 text-arclogi-primary" />
+                                    )}
+                                </div>
+                                <label
+                                    htmlFor="avatar-upload"
+                                    className="absolute -bottom-2 -right-2 flex h-8 w-8 cursor-pointer items-center justify-center border border-[#e0e0e0] bg-white text-arclogi-primary transition-colors hover:bg-arclogi-primary hover:text-white"
+                                    title="Update profile photo"
+                                >
+                                    <Camera className="h-3.5 w-3.5" />
                                     <input id="avatar-upload" type="file" className="hidden" accept="image/*" onChange={handlePictureUpload} />
                                 </label>
                             </div>
 
                             {/* Name / role / email */}
-                            <div className="flex-1 min-w-0">
-                                <div className="carbon-label text-arclogi-primary mb-2">Account</div>
-                                <h1 className="text-3xl md:text-4xl font-semibold text-[#161616] truncate">
+                            <div className="min-w-0 flex-1">
+                                <h1 className="truncate text-3xl font-semibold text-[#161616] md:text-4xl">
                                     {user?.full_name || user?.email?.split('@')[0] || 'Profile'}
                                 </h1>
                                 <div className="mt-2 flex flex-wrap items-center gap-3">
                                     <span className="carbon-tag capitalize">{user?.role.replace('_', ' ')}</span>
-                                    <span className="flex items-center gap-1.5 text-sm text-[#525252] font-medium">
+                                    <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#525252]">
                                         <Mail className="h-3.5 w-3.5 flex-shrink-0" />{user?.email}
                                     </span>
                                 </div>
                             </div>
 
                             {/* Stats strip */}
-                            <div className="flex gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
-                                <div className="bg-white px-6 py-4 text-center">
+                            <div className="grid grid-cols-3 gap-px self-stretch border border-[#e0e0e0] bg-[#e0e0e0] md:self-auto">
+                                <div className="flex flex-col justify-center bg-white px-5 py-4 text-center">
                                     <div className="font-mono text-2xl font-normal text-[#161616]">{history.filter(h => h.service === 'asr').length}</div>
                                     <div className="carbon-label mt-1">ASR</div>
                                 </div>
-                                <div className="bg-white px-6 py-4 text-center">
+                                <div className="flex flex-col justify-center bg-white px-5 py-4 text-center">
                                     <div className="font-mono text-2xl font-normal text-[#161616]">{history.filter(h => h.service === 'tts').length}</div>
                                     <div className="carbon-label mt-1">TTS</div>
                                 </div>
-                                <div className="bg-white px-6 py-4 text-center">
+                                <div className="flex flex-col justify-center bg-white px-5 py-4 text-center">
                                     <div className={clsx("font-mono text-2xl font-normal", user?.is_2fa_enabled ? "text-[#24a148]" : "text-[#a26500]")}>
                                         {user?.is_2fa_enabled ? "On" : "Off"}
                                     </div>
@@ -278,7 +294,8 @@ const Profile = () => {
                                 </div>
                             </div>
                         </div>
-                        <p className="px-6 md:px-8 py-3 text-sm text-[#525252]">
+
+                        <p className="border-t border-[#e0e0e0] px-6 py-3 text-sm text-[#525252] md:px-8">
                             Manage your identity, security protocols, and neural archive of transcription and synthesis activity.
                         </p>
                     </header>
@@ -308,10 +325,17 @@ const Profile = () => {
 
                         {/* Identity metadata */}
                         <section className="flex flex-col bg-white p-6 md:p-8">
-                            <div className="mb-5">
-                                <div className="carbon-label text-arclogi-primary mb-1">Identity metadata</div>
-                                <h2 className="carbon-heading text-xl">Display name and bio</h2>
-                                <p className="text-sm text-[#525252] mt-1">Public-facing fields shown on shared workspace artefacts.</p>
+                            <div className="mb-5 flex items-start justify-between gap-3">
+                                <div>
+                                    <div className="carbon-label text-arclogi-primary mb-1 inline-flex items-center gap-2">
+                                        <Pencil className="h-3 w-3" /> Identity metadata
+                                    </div>
+                                    <h2 className="carbon-heading text-xl">Display name and bio</h2>
+                                    <p className="text-sm text-[#525252] mt-1">Public-facing fields shown on shared workspace artefacts.</p>
+                                </div>
+                                <span className="hidden flex-shrink-0 items-center border border-[#e0e0e0] bg-[#f4f4f4] px-2 py-1 font-mono text-[10px] uppercase tracking-[0.32px] text-[#6f6f6f] sm:inline-flex">
+                                    Public
+                                </span>
                             </div>
                             <div className="flex flex-col flex-1 space-y-5">
                                 <div>
@@ -387,27 +411,35 @@ const Profile = () => {
                                 <div className="bg-white p-4 text-center">
                                     <div className="carbon-label mb-1.5">Account</div>
                                     <div className="font-mono text-sm font-semibold text-[#161616]">Active</div>
-                                    <div className="carbon-label text-[#24a148] mt-1">Verified</div>
+                                    <div className="carbon-label mt-1 inline-flex items-center gap-1 text-[#24a148]">
+                                        <span className="h-1 w-1 rounded-full bg-[#24a148]" /> Verified
+                                    </div>
                                 </div>
                                 <div className="bg-white p-4 text-center">
                                     <div className="carbon-label mb-1.5">Auth</div>
                                     <div className="font-mono text-sm font-semibold text-[#161616]">Password</div>
-                                    <div className="carbon-label text-[#525252] mt-1">Standard</div>
+                                    <div className="carbon-label mt-1 inline-flex items-center gap-1 text-[#525252]">
+                                        <span className="h-1 w-1 rounded-full bg-[#8d8d8d]" /> Standard
+                                    </div>
                                 </div>
-                                <div className="bg-[#f4f4f4] p-4 text-center">
+                                <div className={clsx("p-4 text-center", user?.is_2fa_enabled ? "bg-white" : "bg-[#f4f4f4]")}>
                                     <div className="carbon-label mb-1.5">2FA</div>
                                     <div className={clsx("font-mono text-sm font-semibold", user?.is_2fa_enabled ? "text-[#24a148]" : "text-[#a26500]")}>
                                         {user?.is_2fa_enabled ? "On" : "Off"}
                                     </div>
-                                    <div className={clsx("carbon-label mt-1", user?.is_2fa_enabled ? "text-[#24a148]" : "text-[#a26500]")}>
+                                    <div className={clsx("carbon-label mt-1 inline-flex items-center gap-1", user?.is_2fa_enabled ? "text-[#24a148]" : "text-[#a26500]")}>
+                                        <span className={clsx("h-1 w-1 rounded-full", user?.is_2fa_enabled ? "bg-[#24a148]" : "bg-[#a26500]")} />
                                         {user?.is_2fa_enabled ? "TOTP" : "Not set"}
                                     </div>
                                 </div>
                             </div>
 
                             {/* TOTP action row */}
-                            <div className="flex items-center justify-between border border-[#e0e0e0] bg-[#f4f4f4] p-4 mb-5">
-                                <div>
+                            <div className="flex items-center gap-4 border border-[#e0e0e0] bg-[#f4f4f4] p-4 mb-5">
+                                <div className="hidden h-11 w-11 flex-shrink-0 items-center justify-center bg-white text-arclogi-primary sm:flex">
+                                    <Smartphone className="h-5 w-5" />
+                                </div>
+                                <div className="min-w-0 flex-1">
                                     <p className="text-sm font-semibold text-[#161616]">Authenticator app (TOTP)</p>
                                     <p className="text-xs text-[#525252] mt-0.5">Google Authenticator · Authy · 1Password</p>
                                 </div>

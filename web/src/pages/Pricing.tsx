@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, ExternalLink } from 'lucide-react';
 import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
-import { WalletIcon, HeadphonesIcon, AsrIcon, TtsIcon, CalculatorIcon, BadgeCheckIcon } from '../components/icons';
+import { WalletIcon, HeadphonesIcon, AsrIcon, TtsIcon, CalculatorIcon, BadgeCheckIcon, HelpIcon, MailIcon } from '../components/icons';
 import { TIERS, formatNpr, tierCtaHref, type Billing, type Tier } from '../lib/pricing';
 
 
@@ -66,36 +66,47 @@ const BENCHMARKS: {
   },
 ];
 
-const FAQS: { q: string; a: string }[] = [
+const FAQS: { q: string; a: string; category: string }[] = [
   {
+    category: 'Metering',
     q: 'How is one ASR minute counted?',
     a: 'The decoded length of the audio you submit (after voice-activity-detection trimming) is rounded up to the nearest second. We bill by the second on usage, by the minute on bundles — there is no fractional rounding on either path.',
   },
   {
+    category: 'Metering',
     q: 'How is one TTS character counted?',
     a: 'Plain Unicode codepoint count of the text payload, including spaces and punctuation. Devanagari conjuncts count by their codepoints, not visual glyphs, which matches every other provider (Google, Azure, ElevenLabs).',
   },
   {
+    category: 'Credits',
     q: 'How do credits work?',
     a: 'Each authenticated workspace call debits one credit from your service grant. Free users get 5 ASR + 5 TTS per month. Paid tiers (Builder / Scale / Enterprise) refresh weekly — Builder 3,000 + 5,000, Scale 20,000 + 50,000, Enterprise effectively unlimited. The counter resets automatically on the period boundary; when you hit zero you get a 429 telling you the next refresh date. Anonymous callers (no sign-in) get exactly one ASR and one TTS call per IP per 24 hours.',
   },
   {
+    category: 'Credits',
     q: 'What\'s the difference between workspace credits and API tokens?',
     a: 'Workspace credits cover everything you do logged into gunj.arclogi.com — they refresh weekly on paid tiers. API tokens are separate: you mint them on /tokens and use them in your own server-side code (cURL, Python, server SDKs) with their own quota that you choose at creation. API tokens are never used inside this site\'s workspace — they\'re for your backend integrations only.',
   },
   {
+    category: 'Pricing',
     q: 'Why is Gunj cheaper than Google or Azure?',
     a: 'Because we only do Nepali, and we run on the same infrastructure as your users. We do not need to amortize a 100-language platform, and we save you a lot of cross-border egress. Sarvam AI underprices us slightly on raw INR rates, but its Nepali quality is multilingual-generic — our model is trained on Nepali audio end-to-end.',
   },
   {
+    category: 'Pricing',
     q: 'Do you offer student or open-source discounts?',
     a: 'Yes. Verified .edu.np students get Builder at 50% off for 12 months. Open-source projects with an MIT/Apache/BSD license on a public repo can apply for free Builder credits. Email info@arclogi.com to enroll.',
   },
   {
+    category: 'Payment',
     q: 'How do I pay from Nepal?',
     a: 'eSewa, Khalti, and direct bank transfer (NIBL, NMB, Standard Chartered NP) for all NPR invoicing. International cards are accepted in both NPR and USD. Enterprise is invoiced quarterly or annually against a PO.',
   },
 ];
+
+// Distinct FAQ topics, in first-seen order — drives the legend chips on the
+// FAQ rail and the per-question tag.
+const FAQ_CATEGORIES = Array.from(new Set(FAQS.map((f) => f.category)));
 
 // formatNpr now lives in ../data/pricing — imported above so the Pricing
 // page and the Checkout page format numbers identically.
@@ -123,6 +134,17 @@ const Pricing = () => {
   // don't verify the token here; that's the backend's job once they hit
   // the /checkout route's ProtectedRoute guard.
   const isLoggedIn = typeof window !== 'undefined' && !!localStorage.getItem('arclogi_token');
+
+  // FAQ accordion — multiple rows may stay open at once; the first is open on
+  // mount so the section reads as interactive at a glance.
+  const [openFaqs, setOpenFaqs] = useState<Set<number>>(() => new Set([0]));
+  const toggleFaq = (index: number) =>
+    setOpenFaqs((prev) => {
+      const next = new Set(prev);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
 
   useEffect(() => {
     // NST-109: external upgrade links use /pricing#tier-builder etc.
@@ -366,46 +388,79 @@ const Pricing = () => {
           </div>
         </section>
 
-        {/* FAQ */}
+        {/* FAQ — split layout: sticky intro rail + numbered accordion */}
         <section className="bg-white py-12 md:py-16">
           <div className="carbon-container">
-            <ScrollReveal>
-              <div className="mb-8 grid gap-4 md:grid-cols-12 md:items-end">
-                <div className="md:col-span-7">
-                  <div className="carbon-label mb-3">Frequently asked</div>
-                  <h2 className="carbon-heading text-3xl md:text-4xl">
-                    The boring questions, answered straight.
-                  </h2>
-                </div>
-                <p className="carbon-body md:col-span-5">
-                  If you don't see your scenario, mail{' '}
+            <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] lg:grid-cols-12">
+              {/* Left rail — eyebrow, heading, topic legend, contact tile */}
+              <div className="bg-white lg:col-span-5">
+                <div className="flex h-full flex-col p-6 md:p-8">
+                  <ScrollReveal>
+                    <div className="carbon-label mb-4 inline-flex items-center gap-2 text-arclogi-primary">
+                      <HelpIcon className="h-3.5 w-3.5" />
+                      Frequently asked
+                    </div>
+                    <h2 className="carbon-heading text-3xl md:text-4xl">
+                      The boring questions, answered straight.
+                    </h2>
+                    <p className="carbon-body mt-5 max-w-md">
+                      Metering, credits, discounts, and how to actually pay us from Nepal — the
+                      fine print, without the asterisks.
+                    </p>
+
+                    <div className="mt-7">
+                      <div className="font-mono text-[10px] uppercase tracking-[0.32px] text-[#6f6f6f]">
+                        {FAQS.length} answers · {FAQ_CATEGORIES.length} topics
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {FAQ_CATEGORIES.map((c) => (
+                          <span
+                            key={c}
+                            className="inline-flex items-center gap-1.5 border border-[#e0e0e0] bg-[#f4f4f4] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.32px] text-[#525252]"
+                          >
+                            <span className="h-1.5 w-1.5 bg-arclogi-primary" aria-hidden />
+                            {c}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </ScrollReveal>
+
                   <a
                     href="mailto:info@arclogi.com"
-                    className="font-mono text-arclogi-primary underline-offset-4 hover:underline"
+                    className="group mt-8 flex items-center gap-3 border border-[#e0e0e0] bg-[#f4f4f4] p-4 transition-colors hover:border-arclogi-primary hover:bg-white lg:mt-auto"
                   >
-                    info@arclogi.com
-                  </a>{' '}
-                  — a human in the Gunj team replies within a business day.
-                </p>
+                    <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center bg-white text-arclogi-primary transition-colors group-hover:bg-arclogi-primary group-hover:text-white">
+                      <MailIcon className="h-4 w-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-[#161616]">
+                        Don't see your scenario?
+                      </span>
+                      <span className="block font-mono text-[11px] text-[#525252]">
+                        info@arclogi.com · human reply within a business day
+                      </span>
+                    </span>
+                    <ArrowRight className="h-4 w-4 flex-shrink-0 text-[#6f6f6f] transition-transform group-hover:translate-x-0.5 group-hover:text-arclogi-primary" />
+                  </a>
+                </div>
               </div>
 
-              <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2">
-                {FAQS.map((f) => (
-                  <details key={f.q} className="group bg-white p-5 open:bg-[#f9f9f9] md:p-6">
-                    <summary className="flex cursor-pointer list-none items-start justify-between gap-3 text-sm font-semibold text-[#161616]">
-                      <span>{f.q}</span>
-                      <span
-                        aria-hidden
-                        className="mt-1 inline-flex h-5 w-5 flex-shrink-0 items-center justify-center border border-arclogi-primary text-arclogi-primary transition-transform group-open:rotate-45"
-                      >
-                        +
-                      </span>
-                    </summary>
-                    <p className="mt-3 text-sm leading-7 text-[#525252]">{f.a}</p>
-                  </details>
-                ))}
+              {/* Right — numbered accordion */}
+              <div className="bg-white lg:col-span-7">
+                <div className="divide-y divide-[#e0e0e0]">
+                  {FAQS.map((f, i) => (
+                    <FaqRow
+                      key={f.q}
+                      faq={f}
+                      index={i}
+                      open={openFaqs.has(i)}
+                      onToggle={() => toggleFaq(i)}
+                    />
+                  ))}
+                </div>
               </div>
-            </ScrollReveal>
+            </div>
           </div>
         </section>
 
@@ -675,6 +730,101 @@ const TierCard = ({
         {tier.ctaLabel}
         <ArrowRight className="h-4 w-4" />
       </Link>
+    </div>
+  );
+};
+
+/** One accordion row in the FAQ list.
+ *
+ * Native `<details>` snaps open with no animation, so this is a controlled
+ * button + region pair instead: the answer panel animates via a
+ * `grid-template-rows: 0fr → 1fr` transition (the content is always in the DOM
+ * — never `display:none` — so the height tween is smooth and the text stays
+ * indexable). The leading index and topic tag make the list scannable; an
+ * absolute left bar marks the open row without shifting any content. */
+const FaqRow = ({
+  faq,
+  index,
+  open,
+  onToggle,
+}: {
+  faq: { q: string; a: string; category: string };
+  index: number;
+  open: boolean;
+  onToggle: () => void;
+}) => {
+  const panelId = `faq-panel-${index}`;
+  const buttonId = `faq-button-${index}`;
+
+  return (
+    <div className={`relative transition-colors ${open ? 'bg-[#f9f9f9]' : 'bg-white'}`}>
+      {open && (
+        <span aria-hidden className="absolute left-0 top-0 h-full w-[3px] bg-arclogi-primary" />
+      )}
+
+      <h3 className="m-0">
+        <button
+          id={buttonId}
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={onToggle}
+          className="group flex w-full items-start gap-4 px-5 py-5 text-left md:px-6"
+        >
+          <span
+            className={`w-6 flex-shrink-0 pt-0.5 font-mono text-xs tabular-nums ${
+              open ? 'text-arclogi-primary' : 'text-[#a8a8a8] group-hover:text-[#525252]'
+            }`}
+          >
+            {String(index + 1).padStart(2, '0')}
+          </span>
+
+          <span className="min-w-0 flex-1">
+            <span
+              className={`mb-1 block font-mono text-[10px] uppercase tracking-[0.32px] ${
+                open ? 'text-arclogi-primary' : 'text-[#8d8d8d]'
+              }`}
+            >
+              {faq.category}
+            </span>
+            <span className="block text-sm font-semibold leading-snug text-[#161616] md:text-[15px]">
+              {faq.q}
+            </span>
+          </span>
+
+          <span
+            aria-hidden
+            className={`relative mt-0.5 inline-flex h-6 w-6 flex-shrink-0 border transition-colors ${
+              open
+                ? 'border-arclogi-primary bg-arclogi-primary text-white'
+                : 'border-[#c6c6c6] text-[#8d8d8d] group-hover:border-arclogi-primary group-hover:text-arclogi-primary'
+            }`}
+          >
+            <span className="absolute inset-0 m-auto h-px w-3 bg-current" />
+            <span
+              className={`absolute inset-0 m-auto h-3 w-px bg-current transition-transform duration-300 ${
+                open ? 'scale-y-0' : 'scale-y-100'
+              }`}
+            />
+          </span>
+        </button>
+      </h3>
+
+      <div
+        id={panelId}
+        role="region"
+        aria-labelledby={buttonId}
+        className={`grid transition-[grid-template-rows] duration-300 ease-out ${
+          open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+        }`}
+      >
+        <div className="overflow-hidden">
+          <div className="flex gap-4 px-5 pb-6 md:px-6">
+            <span className="w-6 flex-shrink-0" aria-hidden />
+            <p className="text-sm leading-7 text-[#525252]">{faq.a}</p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
