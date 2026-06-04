@@ -285,9 +285,9 @@ export const ToggleSwitch = ({
     >
       <motion.span
         initial={false}
-        animate={{ x: on ? 22 : 2 }}
+        animate={{ x: on ? 20 : 0 }}
         transition={{ type: 'spring', stiffness: 500, damping: 32 }}
-        className="absolute top-[2px] h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.35)]"
+        className="absolute left-[2px] top-[2px] h-[18px] w-[18px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.35)]"
       />
     </span>
   </button>
