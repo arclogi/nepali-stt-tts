@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
-import { Activity, ArrowRight, Database, Globe, Mic, Pause, Play, Shield, Volume2, Waves, Zap } from 'lucide-react';
+import { ArrowRight, Pause, Play } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
+import { CoinsIcon } from '../components/CoinsIcon';
+import { AsrIcon, TtsIcon, TelemetryIcon, RegistryIcon, GlobeIcon, WaveIcon, ShieldIcon } from '../components/icons';
 
 
 /* Equalizer bar params — computed once at module load (no per-render randomness). */
@@ -225,10 +227,10 @@ const Home = () => {
           </div>
           <div className="carbon-container grid grid-cols-1 gap-px bg-[#e0e0e0] md:grid-cols-2">
             {[
-              { icon: <Mic className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'ASR', title: 'Wav2Vec2 MMS-300M · v1.4.0', body: 'Fine-tuned Nepali speech recognition with KenLM 4-gram rescoring — 9.01% WER, 2.35% CER on a 3,947-utterance held-out test set.', note: 'MODEL  wav2vec2-mms300m-nepali  WER 9.01%', delay: 0 },
-              { icon: <Volume2 className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'TTS', title: 'VITS Multi-Speaker · arclogi-vits-v1', body: 'Multi-speaker neural Nepali text-to-speech with four selectable voices — two female, two male — browser playback, and downloadable WAV output.', note: '', delay: 0.08 },
-              { icon: <Activity className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'Telemetry', title: 'Live Runtime Signals', body: 'Real-time compute, latency, queue, memory, and model usage observability through the control plane.', note: '', delay: 0.16 },
-              { icon: <Database className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'MLOps', title: 'Dataset And Model Registry', body: 'Training jobs, model version promotion, rollback, artifacts, and dataset governance for research teams.', note: 'QUEUE  training_queue  POOL  solo', delay: 0.24 },
+              { icon: <AsrIcon className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'ASR', title: 'Wav2Vec2 MMS-300M · v1.4.0', body: 'Fine-tuned Nepali speech recognition with KenLM 4-gram rescoring — 9.01% WER, 2.35% CER on a 3,947-utterance held-out test set.', note: 'MODEL  wav2vec2-mms300m-nepali  WER 9.01%', delay: 0 },
+              { icon: <TtsIcon className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'TTS', title: 'VITS Multi-Speaker · arclogi-vits-v1', body: 'Multi-speaker neural Nepali text-to-speech with four selectable voices — two female, two male — browser playback, and downloadable WAV output.', note: '', delay: 0.08 },
+              { icon: <TelemetryIcon className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'Telemetry', title: 'Live Runtime Signals', body: 'Real-time compute, latency, queue, memory, and model usage observability through the control plane.', note: '', delay: 0.16 },
+              { icon: <RegistryIcon className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'MLOps', title: 'Dataset And Model Registry', body: 'Training jobs, model version promotion, rollback, artifacts, and dataset governance for research teams.', note: 'QUEUE  training_queue  POOL  solo', delay: 0.24 },
             ].map((tile) => (
               <ScrollReveal key={tile.label} y={16} delay={tile.delay}>
                 <div className="group h-full bg-white p-6 md:p-8 transition-all duration-200 hover:bg-[#fafafa]">
@@ -268,7 +270,7 @@ const Home = () => {
                 viewport={{ once: true }} transition={{ delay: 0, duration: 0.4 }}
               >
                 <div>
-                  <Globe className="mb-4 h-6 w-6 text-arclogi-primary" />
+                  <GlobeIcon className="mb-4 h-6 w-6 text-arclogi-primary" />
                   <h3 className="mb-2 font-sans text-xl font-semibold text-white">Public Services</h3>
                   <p className="carbon-body text-xs leading-relaxed text-[#a8a8a8]">Build Nepali language voice access for government and enterprise workflows.</p>
                 </div>
@@ -286,7 +288,7 @@ const Home = () => {
                 viewport={{ once: true }} transition={{ delay: 0.1, duration: 0.4 }}
               >
                 <div className="flex items-center gap-4">
-                  <Waves className="h-5 w-5 shrink-0 text-arclogi-primary" />
+                  <WaveIcon className="h-5 w-5 shrink-0 text-arclogi-primary" />
                   <div>
                     <h3 className="font-sans text-base font-semibold text-white">Media Operations</h3>
                     <p className="carbon-body mt-1 text-xs text-[#a8a8a8]">Transcripts and generated speech for Nepali content pipelines.</p>
@@ -299,7 +301,7 @@ const Home = () => {
                 viewport={{ once: true }} transition={{ delay: 0.2, duration: 0.4 }}
               >
                 <div className="flex items-center gap-4">
-                  <Shield className="h-5 w-5 shrink-0 text-arclogi-primary" />
+                  <ShieldIcon className="h-5 w-5 shrink-0 text-arclogi-primary" />
                   <div>
                     <h3 className="font-sans text-base font-semibold text-white">Secure Admin</h3>
                     <p className="carbon-body mt-1 text-xs text-[#a8a8a8]">2FA, roles, audit logs, and live feature controls for governed deployment.</p>
@@ -312,7 +314,7 @@ const Home = () => {
                 viewport={{ once: true }} transition={{ delay: 0.3, duration: 0.4 }}
               >
                 <div>
-                  <Zap className="mb-4 h-6 w-6 text-arclogi-primary" />
+                  <CoinsIcon className="mb-4 h-6 w-6 text-arclogi-primary" />
                   <h3 className="mb-2 font-sans text-xl font-semibold text-white">Fast Prototyping</h3>
                   <p className="carbon-body text-xs leading-relaxed text-[#a8a8a8]">Test speech recognition and synthesis quickly from a browser workspace.</p>
                 </div>

@@ -3,8 +3,9 @@
  * Both the marketing /pricing page and the /checkout review page need the
  * exact same numbers — keeping them in one file means they can't drift.
  */
-import type { LucideIcon } from 'lucide-react';
-import { Building2, Rocket, TerminalSquare, Zap } from 'lucide-react';
+import type { ComponentType } from 'react';
+import { CoinsIcon } from '../components/CoinsIcon';
+import { TerminalIcon, RocketIcon, BuildingIcon } from '../components/icons';
 
 export type TierId = 'starter' | 'builder' | 'scale' | 'enterprise';
 export type Billing = 'monthly' | 'annual';
@@ -13,7 +14,7 @@ export type Tier = {
   id: TierId;
   name: string;
   tagline: string;
-  icon: LucideIcon;
+  icon: ComponentType<{ className?: string }>;
   priceMonthly: number | null;
   priceAnnual: number | null;
   priceUnit: string;
@@ -32,7 +33,7 @@ export const TIERS: Tier[] = [
     id: 'starter',
     name: 'Starter',
     tagline: 'Try us with NPR 500 free credit.',
-    icon: TerminalSquare,
+    icon: TerminalIcon,
     priceMonthly: 0,
     priceAnnual: 0,
     priceUnit: 'pay-as-you-go · NPR',
@@ -56,7 +57,7 @@ export const TIERS: Tier[] = [
     id: 'builder',
     name: 'Builder',
     tagline: 'Wire Gunj into a real product.',
-    icon: Rocket,
+    icon: RocketIcon,
     priceMonthly: 4500,
     priceAnnual: 3900,
     priceUnit: 'NPR / month · bundle',
@@ -83,7 +84,7 @@ export const TIERS: Tier[] = [
     id: 'scale',
     name: 'Scale',
     tagline: 'Production traffic with an SLA.',
-    icon: Zap,
+    icon: CoinsIcon,
     priceMonthly: 24000,
     priceAnnual: 20800,
     priceUnit: 'NPR / month · bundle',
@@ -109,7 +110,7 @@ export const TIERS: Tier[] = [
     id: 'enterprise',
     name: 'Enterprise',
     tagline: 'On-prem, dedicated, or co-developed.',
-    icon: Building2,
+    icon: BuildingIcon,
     priceMonthly: null,
     priceAnnual: null,
     priceUnit: 'Quoted to fit',

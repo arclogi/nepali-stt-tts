@@ -1,24 +1,14 @@
 import { useEffect } from 'react';
+import type { ComponentType } from 'react';
 import { Link } from 'react-router-dom';
-import type { LucideIcon } from 'lucide-react';
-import {
-  ActivitySquare,
-  AlertCircle,
-  ArrowRight,
-  BookOpen,
-  Code2,
-  HelpCircle,
-  Key,
-  Layers,
-  Link as LinkIcon,
-  Settings2,
-  ShieldCheck,
-  Terminal,
-  Zap,
-  Globe,
-  FileText,
-} from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
+import { CoinsIcon } from '../components/CoinsIcon';
+import {
+  LayersIcon, LinkIcon, KeyIcon, SettingsIcon, CodeIcon, AlertIcon,
+  ShieldCheckIcon, WorkflowIcon, HelpIcon, DocsIcon, TerminalIcon,
+  GlobeIcon, FileTextIcon,
+} from '../components/icons';
 
 const heroStats = [
   { value: 'v1', label: 'API version' },
@@ -66,7 +56,7 @@ const workflowSteps = [
   { step: '03', title: 'GET /asr/status/{id}', body: 'Poll until complete' },
 ];
 
-const SectionHead = ({ id, label, icon: Icon, title }: { id: string; label: string; icon: LucideIcon; title: string }) => (
+const SectionHead = ({ id, label, icon: Icon, title }: { id: string; label: string; icon: ComponentType<{ className?: string }>; title: string }) => (
   <div id={id} className="scroll-mt-28">
     <div className="mb-6 flex items-center gap-4 border-b border-[#e0e0e0] pb-4">
       <div className="flex h-10 w-10 items-center justify-center bg-[#f4f4f4] text-arclogi-primary">
@@ -84,7 +74,7 @@ const CodeBlock = ({ language, code }: { language: string; code: string }) => (
   <div className="mt-4 mb-2 border border-[#393939] bg-[#161616]">
     <div className="flex items-center justify-between border-b border-[#393939] px-4 py-2">
       <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.32px] text-[#78a9ff]">{language}</span>
-      <Terminal className="h-3.5 w-3.5 text-[#78a9ff]" />
+      <TerminalIcon className="h-3.5 w-3.5 text-[#78a9ff]" />
     </div>
     <pre className="overflow-x-auto p-4 font-mono text-sm leading-6 text-[#f4f4f4]">
       <code>{code}</code>
@@ -123,7 +113,7 @@ const ApiDocs = () => {
             <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
               <ScrollReveal y={12} className="lg:col-span-7">
                 <div className="mb-6 inline-flex items-center gap-2 border border-[#c6c6c6] bg-[#f4f4f4] px-3 py-2">
-                  <BookOpen className="h-4 w-4 text-arclogi-primary" />
+                  <DocsIcon className="h-4 w-4 text-arclogi-primary" />
                   <span className="text-[10px] font-semibold uppercase tracking-[0.32px] text-arclogi-primary">Developer Reference</span>
                 </div>
                 <h1 className="carbon-display text-4xl md:text-5xl">Gunj API documentation. Build voice intelligence into your stack.</h1>
@@ -136,7 +126,7 @@ const ApiDocs = () => {
                     <ArrowRight className="h-4 w-4" />
                   </a>
                   <a href="#examples" className="carbon-button-ghost">
-                    <Code2 className="h-4 w-4" />
+                    <CodeIcon className="h-4 w-4" />
                     Code examples
                   </a>
                 </div>
@@ -177,7 +167,7 @@ const ApiDocs = () => {
         <section className="bg-white py-12 md:py-16">
           <div className="carbon-container space-y-12">
             <ScrollReveal>
-              <SectionHead id="overview" label="01" icon={Layers} title="Overview" />
+              <SectionHead id="overview" label="01" icon={LayersIcon} title="Overview" />
               <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2">
                 <div className="bg-white p-6 md:p-8">
                   <div className="carbon-label mb-3">What it is</div>
@@ -213,7 +203,7 @@ const ApiDocs = () => {
             </ScrollReveal>
 
             <ScrollReveal delay={0.1}>
-              <SectionHead id="authentication" label="03" icon={Key} title="Authentication" />
+              <SectionHead id="authentication" label="03" icon={KeyIcon} title="Authentication" />
               <div className="border border-[#e0e0e0] bg-white p-6 md:p-8">
                 <p className="text-sm leading-7 text-[#525252]">
                   Operational endpoints are protected with JWT (JSON Web Token) authentication. Supply the token as a Bearer token inside the <code className="border border-[#e0e0e0] bg-[#f4f4f4] px-1.5 py-0.5 font-mono text-xs text-arclogi-primary">Authorization</code> header on every request.
@@ -226,7 +216,7 @@ const ApiDocs = () => {
             </ScrollReveal>
 
             <ScrollReveal delay={0.12}>
-              <SectionHead id="tokens" label="04" icon={Key} title="API Tokens (premium)" />
+              <SectionHead id="tokens" label="04" icon={KeyIcon} title="API Tokens (premium)" />
               <div className="space-y-6">
                 <div className="border border-[#e0e0e0] bg-white p-6 md:p-8">
                   <p className="carbon-body text-sm leading-7">
@@ -371,7 +361,7 @@ const ApiDocs = () => {
             </ScrollReveal>
 
             <ScrollReveal delay={0.15}>
-              <SectionHead id="endpoints" label="05" icon={Settings2} title="Core Endpoints" />
+              <SectionHead id="endpoints" label="05" icon={SettingsIcon} title="Core Endpoints" />
               <div className="space-y-6">
                 <Endpoint
                   method="POST"
@@ -433,7 +423,7 @@ const ApiDocs = () => {
             </ScrollReveal>
 
             <ScrollReveal delay={0.2}>
-              <SectionHead id="examples" label="06" icon={Code2} title="Code Examples" />
+              <SectionHead id="examples" label="06" icon={CodeIcon} title="Code Examples" />
               <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2">
                 <div className="bg-white p-6 md:p-8">
                   <h4 className="font-semibold text-[#161616]">Python (Requests) — Synthesize TTS</h4>
@@ -460,7 +450,7 @@ const ApiDocs = () => {
             </ScrollReveal>
 
             <ScrollReveal delay={0.25}>
-              <SectionHead id="errors" label="07" icon={AlertCircle} title="Error Handling" />
+              <SectionHead id="errors" label="07" icon={AlertIcon} title="Error Handling" />
               <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] sm:grid-cols-2 xl:grid-cols-4">
                 {errorCodes.map((err) => (
                   <div key={err.code} className="bg-white p-5">
@@ -475,7 +465,7 @@ const ApiDocs = () => {
             </ScrollReveal>
 
             <ScrollReveal delay={0.3}>
-              <SectionHead id="limits" label="08" icon={ShieldCheck} title="Limits & Constraints" />
+              <SectionHead id="limits" label="08" icon={ShieldCheckIcon} title="Limits & Constraints" />
               <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2 lg:grid-cols-3">
                 {limits.map(([label, value]) => (
                   <div key={label} className="bg-white p-5">
@@ -487,7 +477,7 @@ const ApiDocs = () => {
             </ScrollReveal>
 
             <ScrollReveal delay={0.35}>
-              <SectionHead id="workflow" label="09" icon={ActivitySquare} title="Asynchronous Workflow" />
+              <SectionHead id="workflow" label="09" icon={WorkflowIcon} title="Asynchronous Workflow" />
               <div className="border border-[#e0e0e0] bg-white p-6 md:p-8">
                 <p className="mb-6 text-sm leading-7 text-[#525252]">
                   Inference is queued. Endpoints return a <code className="font-mono text-arclogi-primary">job_id</code> immediately, and clients poll the status endpoint until the job reports <code className="font-mono text-arclogi-primary">complete</code>.
@@ -497,7 +487,7 @@ const ApiDocs = () => {
                     <div key={s.step} className={`p-5 ${i === 2 ? 'bg-[#f4f4f4]' : 'bg-white'}`}>
                       <div className="flex items-center justify-between">
                         <div className="font-mono text-sm text-arclogi-primary">{s.step}</div>
-                        {i < 2 ? <ArrowRight className="h-4 w-4 text-[#c6c6c6]" /> : <Zap className="h-4 w-4 text-[#24a148]" />}
+                        {i < 2 ? <ArrowRight className="h-4 w-4 text-[#c6c6c6]" /> : <CoinsIcon className="h-4 w-4 text-[#24a148]" />}
                       </div>
                       <div className="mt-3 font-mono text-sm font-semibold text-[#161616]">{s.title}</div>
                       <div className="mt-2 text-xs uppercase tracking-[0.32px] text-[#525252]">{s.body}</div>
@@ -508,7 +498,7 @@ const ApiDocs = () => {
             </ScrollReveal>
 
             <ScrollReveal delay={0.4}>
-              <SectionHead id="support" label="10" icon={HelpCircle} title="Support & Versioning" />
+              <SectionHead id="support" label="10" icon={HelpIcon} title="Support & Versioning" />
               <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2">
                 <div className="bg-white p-6 md:p-8">
                   <div className="carbon-label mb-3">Versioning Policy</div>
@@ -550,10 +540,10 @@ const ApiDocs = () => {
 
             <div className="grid gap-px border border-[#393939] bg-[#393939] md:grid-cols-2 lg:grid-cols-4">
               {[
-                { to: '/dashboard', icon: Terminal,    title: 'Open workspace',   body: 'Issue a token and try inference.' },
-                { to: '/contact',   icon: Globe,       title: 'Contact ArcLogi',  body: 'Enterprise quotas and partnerships.' },
-                { to: '/privacy',   icon: ShieldCheck, title: 'Privacy Policy',   body: 'Data handling and retention.' },
-                { to: '/terms',     icon: FileText,    title: 'Terms of Service', body: 'Usage and obligations.' },
+                { to: '/dashboard', icon: TerminalIcon,    title: 'Open workspace',   body: 'Issue a token and try inference.' },
+                { to: '/contact',   icon: GlobeIcon,       title: 'Contact ArcLogi',  body: 'Enterprise quotas and partnerships.' },
+                { to: '/privacy',   icon: ShieldCheckIcon, title: 'Privacy Policy',   body: 'Data handling and retention.' },
+                { to: '/terms',     icon: FileTextIcon,    title: 'Terms of Service', body: 'Usage and obligations.' },
               ].map(({ to, icon: Icon, title, body }) => (
                 <Link
                   key={to}

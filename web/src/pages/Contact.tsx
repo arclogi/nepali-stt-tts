@@ -1,12 +1,26 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Mail, Phone, MapPin, Clock, Github, Twitter, MessageSquare, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
+import { Github, Twitter, ChevronDown, ChevronUp, ExternalLink, ArrowRight, MessageCircle } from 'lucide-react';
 import { NeuralGrid, NoiseTexture, PageTransition } from '../components/VisualElements';
+import { MapPinIcon, MailIcon, PhoneIcon, ClockIcon, MessageIcon } from '../components/icons';
 
+
+/* Nepal Standard Time is UTC+5:45. Compute support availability once at mount. */
+function getNepalStatus() {
+  const now = new Date();
+  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+  const npt = new Date(utcMs + (5 * 60 + 45) * 60000);
+  const day = npt.getDay();            // 0 Sun … 6 Sat
+  const hour = npt.getHours();
+  const open = day >= 1 && day <= 5 && hour >= 9 && hour < 17;
+  const clock = `${String(npt.getHours()).padStart(2, '0')}:${String(npt.getMinutes()).padStart(2, '0')}`;
+  return { open, clock };
+}
 
 const Contact = () => {
   const [showMap, setShowMap] = useState(false);
+  const [{ open, clock }] = useState(getNepalStatus);
 
   const faqs = [
     {
@@ -33,25 +47,25 @@ const Contact = () => {
 
   const contactMethods = [
     {
-      icon: <MapPin className="h-6 w-6 text-arclogi-primary" />,
+      icon: <MapPinIcon className="h-6 w-6 text-arclogi-primary" />,
       title: "Office Address",
       details: "Sanepa 2, Jhamsikhel Lalitpur, Bagmati Nepal 44600",
       action: "View on Maps"
     },
     {
-      icon: <Mail className="h-6 w-6 text-arclogi-primary" />,
+      icon: <MailIcon className="h-6 w-6 text-arclogi-primary" />,
       title: "Email",
       details: "info@arclogi.com",
       action: "Send Message"
     },
     {
-      icon: <Phone className="h-6 w-6 text-arclogi-primary" />,
+      icon: <PhoneIcon className="h-6 w-6 text-arclogi-primary" />,
       title: "Phone",
       details: "+977-9818916544",
       action: "Call Now (WhatsApp)"
     },
     {
-      icon: <Clock className="h-6 w-6 text-arclogi-primary" />,
+      icon: <ClockIcon className="h-6 w-6 text-arclogi-primary" />,
       title: "Business Hours",
       details: "Mon-Fri: 9:00 AM - 5:00 PM",
       action: "7-hour work policy"
@@ -64,25 +78,118 @@ const Contact = () => {
         <NeuralGrid />
         <NoiseTexture />
 
-        <section className="border-b border-[#e0e0e0] bg-white py-10 md:py-14">
-          <div className="carbon-container grid gap-8 lg:grid-cols-12 lg:items-end">
-            <div className="lg:col-span-7">
-              <div className="mb-4 inline-flex items-center gap-2 border border-[#c6c6c6] bg-[#f4f4f4] px-3 py-2">
-                <MessageSquare className="h-4 w-4 text-arclogi-primary" />
-                <span className="text-[10px] font-semibold uppercase tracking-[0.32px] text-arclogi-primary">Direct Support</span>
+        <section className="relative flex items-center border-b border-[#e0e0e0] bg-white py-16 md:py-20">
+          <div className="carbon-container grid w-full gap-8 lg:grid-cols-12 lg:items-stretch">
+            {/* Editorial column */}
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4 }}
+              className="flex flex-col justify-center lg:col-span-8"
+            >
+              <div>
+                <div className="carbon-label mb-6 inline-flex items-center gap-2 text-[#0043ce]">
+                  <MessageIcon className="h-3.5 w-3.5" />
+                  Direct Support
+                </div>
+                <h1 className="carbon-display text-5xl md:text-6xl xl:text-7xl">
+                  Contact ArcLogi about Gunj.
+                </h1>
+                <p className="carbon-body carbon-readable mt-8 text-lg leading-8">
+                  Questions about Nepali ASR, TTS, REST APIs, licensing, or enterprise deployment? Reach the team that builds and operates the platform — directly.
+                </p>
+                <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+                  <a href="mailto:info@arclogi.com" className="carbon-button">
+                    Email ArcLogi
+                    <ArrowRight className="h-4 w-4" />
+                  </a>
+                  <a
+                    href="https://wa.me/9779818916544"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="carbon-button-secondary carbon-button"
+                  >
+                    Chat on WhatsApp
+                    <MessageCircle className="h-4 w-4" />
+                  </a>
+                </div>
               </div>
-              <h1 className="carbon-heading max-w-4xl text-4xl md:text-5xl">
-                Contact ArcLogi about Gunj.
-              </h1>
-              <p className="carbon-body mt-5 max-w-2xl">
-                Have questions about Nepali ASR, TTS, APIs, licensing, or enterprise deployment? Reach the team directly.
-              </p>
-            </div>
-            <div className="border border-[#e0e0e0] bg-[#f4f4f4] p-6 lg:col-span-5">
-              <div className="carbon-label mb-3">Response Window</div>
-              <p className="text-2xl font-semibold text-[#161616]">Monday-Friday</p>
-              <p className="mt-2 text-sm leading-6 text-[#525252]">9:00 AM - 5:00 PM, Nepal time. For urgent implementation support, email ArcLogi with your workspace context.</p>
-            </div>
+            </motion.div>
+
+            {/* Support-desk card — mirrors the platform panel on the home hero */}
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.1 }}
+              className="flex flex-col lg:col-span-4"
+            >
+              <div className="carbon-card flex h-full flex-col overflow-hidden">
+                {/* Card header — live availability */}
+                <div className="flex items-center justify-between border-b border-[#e0e0e0] px-5 py-2.5">
+                  <span className="carbon-label">Gunj · support desk</span>
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${open ? 'animate-pulse bg-[#24a148]' : 'bg-[#f1c21b]'}`}
+                    />
+                    <span className="font-mono text-[10px] text-[#525252]">{open ? 'online' : 'after hours'}</span>
+                  </span>
+                </div>
+
+                {/* Availability stats */}
+                <div className="flex flex-1 border-b border-[#e0e0e0]">
+                  <div className="flex flex-1 flex-col justify-center border-r border-[#e0e0e0] px-5 py-4">
+                    <div className="font-mono text-3xl font-normal leading-none text-[#000000]">Mon–Fri</div>
+                    <div className="carbon-label mt-2">Working days</div>
+                  </div>
+                  <div className="flex flex-col justify-center px-4 py-4">
+                    <div className="font-mono text-xl font-normal text-[#000000]">09–17</div>
+                    <div className="carbon-label mt-1">NPT hours</div>
+                    <div className="mt-3 border-t border-[#e0e0e0] pt-3">
+                      <div className="font-mono text-base font-semibold text-[#000000]">{clock}</div>
+                      <div className="carbon-label mt-0.5">Now · Nepal</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Channels */}
+                <div className="border-b border-[#e0e0e0] px-5 py-3">
+                  <div className="carbon-label mb-2">Reach us</div>
+                  <div className="space-y-1.5">
+                    {[
+                      ['Email', 'info@arclogi.com'],
+                      ['Phone', '+977-9818916544'],
+                      ['HQ', 'Sanepa, Lalitpur, NP'],
+                    ].map(([layer, detail]) => (
+                      <div key={layer} className="flex items-baseline gap-3">
+                        <span className="w-10 shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#8d8d8d]">{layer}</span>
+                        <span className="font-mono text-xs text-[#161616]">{detail}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Quick actions */}
+                <div className="grid grid-cols-3 divide-x divide-[#e0e0e0]">
+                  <a href="mailto:info@arclogi.com" className="px-4 py-3 transition-colors hover:bg-[#f4f4f4]">
+                    <div className="carbon-label">Email</div>
+                    <div className="mt-1 font-mono text-xs font-medium text-arclogi-primary">send</div>
+                  </a>
+                  <a href="tel:+9779818916544" className="px-4 py-3 transition-colors hover:bg-[#f4f4f4]">
+                    <div className="carbon-label">Call</div>
+                    <div className="mt-1 font-mono text-xs font-medium text-arclogi-primary">dial</div>
+                  </a>
+                  <a
+                    href="https://maps.app.goo.gl/D2gTm8eNQvzDuMZh9"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-3 transition-colors hover:bg-[#f4f4f4]"
+                  >
+                    <div className="carbon-label">Maps</div>
+                    <div className="mt-1 font-mono text-xs font-medium text-arclogi-primary">open</div>
+                  </a>
+                </div>
+              </div>
+            </motion.div>
           </div>
         </section>
 

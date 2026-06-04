@@ -1,17 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ArrowRight,
-  BadgeCheck,
-  Calculator,
-  Check,
-  ExternalLink,
-  Headphones,
-  Mic,
-  Volume2,
-  Wallet,
-} from 'lucide-react';
+import { ArrowRight, Check, ExternalLink } from 'lucide-react';
 import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
+import { WalletIcon, HeadphonesIcon, AsrIcon, TtsIcon, CalculatorIcon, BadgeCheckIcon } from '../components/icons';
 import { TIERS, formatNpr, tierCtaHref, type Billing, type Tier } from '../lib/pricing';
 
 
@@ -205,7 +196,7 @@ const Pricing = () => {
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
                       <div className="flex h-9 w-9 items-center justify-center bg-white text-arclogi-primary">
-                        <Wallet className="h-4 w-4" />
+                        <WalletIcon className="h-4 w-4" />
                       </div>
                       <div>
                         <div className="carbon-label">Billing cadence</div>
@@ -440,7 +431,7 @@ const Pricing = () => {
                 className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]"
               >
                 <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff]">
-                  <Headphones className="h-5 w-5" />
+                  <HeadphonesIcon className="h-5 w-5" />
                 </div>
                 <div>
                   <h3 className="text-base font-semibold text-white">Listen to voice demos</h3>
@@ -454,7 +445,7 @@ const Pricing = () => {
                 className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]"
               >
                 <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff]">
-                  <Mic className="h-5 w-5" />
+                  <AsrIcon className="h-5 w-5" />
                 </div>
                 <div>
                   <h3 className="text-base font-semibold text-white">Test in the workspace</h3>
@@ -468,7 +459,7 @@ const Pricing = () => {
                 className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]"
               >
                 <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff]">
-                  <Volume2 className="h-5 w-5" />
+                  <TtsIcon className="h-5 w-5" />
                 </div>
                 <div>
                   <h3 className="text-base font-semibold text-white">Mint an API token</h3>
@@ -482,7 +473,7 @@ const Pricing = () => {
                 className="flex items-start gap-4 bg-[#262626] p-6 transition-colors hover:bg-[#393939]"
               >
                 <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[#393939] text-[#78a9ff]">
-                  <Calculator className="h-5 w-5" />
+                  <CalculatorIcon className="h-5 w-5" />
                 </div>
                 <div>
                   <h3 className="text-base font-semibold text-white">Get a custom quote</h3>
@@ -557,7 +548,7 @@ const TierCard = ({
     >
       {tier.highlight && (
         <div className="absolute right-4 top-4 inline-flex items-center gap-1.5 bg-arclogi-primary px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.32px] text-white">
-          <BadgeCheck className="h-3 w-3" />
+          <BadgeCheckIcon className="h-3 w-3" />
           Most teams
         </div>
       )}

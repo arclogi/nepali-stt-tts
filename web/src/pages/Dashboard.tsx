@@ -2,7 +2,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import axios from 'axios';
-import { Upload, Play, Pause, Loader2, Waves, Zap, Cpu, AlertCircle, Download, Copy, Check, Mic, Square, ShieldAlert, Volume2, ArrowRight, X, Shuffle } from 'lucide-react';
+import { Upload, Play, Pause, Loader2, AlertCircle, Download, Copy, Check, Square, ArrowRight, X, Shuffle } from 'lucide-react';
+import { CoinsIcon } from '../components/CoinsIcon';
+import { AsrIcon, TtsIcon, WaveIcon, CpuIcon, ShieldAlertIcon } from '../components/icons';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
 import { NeuralGrid, FloatingOrbs, NoiseTexture, MagneticButton, PageTransition, ScrollReveal } from '../components/VisualElements';
@@ -117,7 +119,7 @@ const CreditBadge = ({
             'flex h-9 w-9 flex-shrink-0 items-center justify-center transition-colors',
             overConsumed ? 'bg-[#fff1f1] text-[#da1e28]' : 'bg-[#edf5ff] text-arclogi-primary',
           )}>
-            <Zap className="h-4 w-4" />
+            <CoinsIcon className="h-4 w-4" />
           </div>
           <div className="min-w-0">
             <div className="flex items-baseline gap-1.5">
@@ -192,7 +194,7 @@ const MaintenanceView = ({ type }: { type: 'ASR' | 'TTS' }) => (
   >
     <NeuralGrid />
     <div className="relative z-10 bg-white/5 backdrop-blur-2xl p-10 md:p-12 rounded-[3rem] border border-white/10 shadow-2xl max-w-md w-full mx-4 text-center">
-      <ShieldAlert className="h-16 w-16 text-[#f1c21b] mx-auto mb-6 animate-pulse" />
+      <ShieldAlertIcon className="h-16 w-16 text-[#f1c21b] mx-auto mb-6 animate-pulse" />
       <h2 className="text-3xl font-semibold text-white tracking-normal mb-4 uppercase">{type} Engine Suspended</h2>
       <p className="text-[#6f6f6f] font-semibold uppercase tracking-widest text-[10px] mb-8 leading-relaxed">
         Maintenance Protocol Active · The {type === 'ASR' ? 'speech recognition' : 'speech synthesis'} engine has been temporarily suspended by the administrator.
@@ -226,7 +228,7 @@ const VoiceCard = ({ name, subtitle, badge, selected, modelInfo, onClick }: {
       "flex-shrink-0 flex h-8 w-8 items-center justify-center border transition-colors",
       selected ? "border-arclogi-primary bg-white" : "border-[#e0e0e0] bg-[#f4f4f4]"
     )}>
-      <Volume2 className={clsx("h-4 w-4", selected ? "text-arclogi-primary" : "text-[#6f6f6f]")} />
+      <TtsIcon className={clsx("h-4 w-4", selected ? "text-arclogi-primary" : "text-[#6f6f6f]")} />
     </div>
 
     {/* Text */}
@@ -832,53 +834,59 @@ const Dashboard = () => {
           <ScrollReveal>
             <div className="mb-6 border-b border-[#e0e0e0] pb-0">
               <div className="carbon-label mb-4 text-arclogi-primary inline-flex items-center gap-2">
-                <Waves className="h-3.5 w-3.5" />
+                <WaveIcon className="h-3.5 w-3.5" />
                 Gunj Workspace
               </div>
-              <div className="flex items-start justify-between gap-6">
-                <div className="flex-1">
-                  <h1 className="font-sans text-4xl font-semibold text-[#000000] md:text-5xl">
-                    {activeTab === 'asr' ? 'Speech to text' : 'Text to speech'}
-                  </h1>
-                  <p className="carbon-body mt-3 max-w-xl">
-                    {activeTab === 'asr'
-                      ? 'Upload or record Nepali audio for accurate transcription from our neural engine.'
-                      : 'Convert Nepali text into natural, human-like speech using our neural TTS engine.'}
-                  </p>
-                </div>
-                <div className="flex shrink-0 gap-0 border border-[#e0e0e0]">
-                  <button
-                    onClick={() => { setActiveTab('asr'); setResult(null); setError(null); }}
-                    aria-pressed={activeTab === 'asr'}
-                    className={clsx(
-                      "flex items-center gap-2 border-r border-[#e0e0e0] px-5 py-3 text-sm font-semibold transition-colors",
-                      activeTab === 'asr'
-                        ? "bg-arclogi-primary text-white"
-                        : "bg-white text-[#525252] hover:bg-[#f4f4f4] hover:text-[#000000]"
-                    )}
-                  >
-                    <Mic className="h-4 w-4" />
-                    ASR
-                  </button>
-                  <button
-                    onClick={() => { setActiveTab('tts'); setResult(null); setError(null); }}
-                    aria-pressed={activeTab === 'tts'}
-                    className={clsx(
-                      "flex items-center gap-2 px-5 py-3 text-sm font-semibold transition-colors",
-                      activeTab === 'tts'
-                        ? "bg-[#161616] text-white"
-                        : "bg-white text-[#525252] hover:bg-[#f4f4f4] hover:text-[#000000]"
-                    )}
-                  >
-                    <Volume2 className="h-4 w-4" />
-                    TTS
-                  </button>
-                </div>
+              {/* ─── Mode switcher — unified full-width segmented control ─── */}
+              <div className="grid grid-cols-2 gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
+                {([
+                  { id: 'asr', title: 'ASR', sub: 'Speech to text', Icon: AsrIcon, activeBg: 'bg-arclogi-primary' },
+                  { id: 'tts', title: 'TTS', sub: 'Text to speech', Icon: TtsIcon, activeBg: 'bg-[#161616]' },
+                ] as const).map(({ id, title, sub, Icon, activeBg }) => {
+                  const isActive = activeTab === id;
+                  return (
+                    <button
+                      key={id}
+                      onClick={() => { setActiveTab(id); setResult(null); setError(null); }}
+                      aria-pressed={isActive}
+                      className={clsx(
+                        "group relative flex items-center gap-4 px-5 py-4 text-left transition-colors md:px-6 md:py-5",
+                        isActive ? clsx(activeBg, "text-white") : "bg-white text-[#525252] hover:bg-[#f4f4f4]"
+                      )}
+                    >
+                      <span
+                        className={clsx(
+                          "flex h-10 w-10 shrink-0 items-center justify-center transition-colors",
+                          isActive ? "bg-white/15 text-white" : "bg-[#f4f4f4] text-[#525252] group-hover:bg-white group-hover:text-arclogi-primary"
+                        )}
+                      >
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <span className="flex flex-col">
+                        <span className={clsx("font-sans text-base font-semibold leading-tight md:text-lg", isActive ? "text-white" : "text-[#161616]")}>
+                          {title}
+                        </span>
+                        <span className={clsx("mt-0.5 text-xs", isActive ? "text-white/70" : "text-[#8d8d8d]")}>
+                          {sub}
+                        </span>
+                      </span>
+                      {/* active accent edge */}
+                      <span className={clsx("absolute inset-x-0 bottom-0 h-0.5 transition-colors", isActive ? "bg-white/40" : "bg-transparent")} />
+                    </button>
+                  );
+                })}
               </div>
-              {/* Active tab underline strip */}
-              <div className="mt-6 flex gap-0">
-                <div className={clsx("h-0.5 flex-1 transition-colors duration-200", activeTab === 'asr' ? "bg-arclogi-primary" : "bg-[#e0e0e0]")} />
-                <div className={clsx("h-0.5 flex-1 transition-colors duration-200", activeTab === 'tts' ? "bg-[#161616]" : "bg-[#e0e0e0]")} />
+
+              {/* ─── Title + description ─── */}
+              <div className="mt-6">
+                <h1 className="font-sans text-4xl font-semibold text-[#000000] md:text-5xl">
+                  {activeTab === 'asr' ? 'Speech to text' : 'Text to speech'}
+                </h1>
+                <p className="carbon-body mt-3 max-w-xl">
+                  {activeTab === 'asr'
+                    ? 'Upload or record Nepali audio for accurate transcription from our neural engine.'
+                    : 'Convert Nepali text into natural, human-like speech using our neural TTS engine.'}
+                </p>
               </div>
             </div>
           </ScrollReveal>
@@ -973,7 +981,7 @@ const Dashboard = () => {
                                 "p-2.5 inline-block mb-2 transition-colors",
                                 isRecording ? "bg-[#da1e28] text-white animate-pulse" : "bg-[#edf5ff] text-arclogi-primary group-hover:bg-arclogi-primary/15"
                               )}>
-                                {isRecording ? <Square className="h-4 w-4 fill-current" /> : <Mic className="h-4 w-4" />}
+                                {isRecording ? <Square className="h-4 w-4 fill-current" /> : <AsrIcon className="h-4 w-4" />}
                               </div>
                               <h3 className={clsx("text-xs font-semibold", isRecording ? "text-[#a2191f]" : "text-[#161616]")}>
                                 {isRecording ? "Click to stop" : "Record mic"}
@@ -1062,7 +1070,7 @@ const Dashboard = () => {
                       <motion.div layout transition={{ layout: { duration: 0.35, ease: [0.4, 0, 0.2, 1] } }} className="carbon-dark-panel p-5 text-white min-h-[128px] flex flex-col">
                         {!result && !isLoading && (
                           <div className="flex-1 flex flex-col items-center justify-center opacity-30 select-none">
-                            <Waves className="h-8 w-8 mb-3" />
+                            <WaveIcon className="h-8 w-8 mb-3" />
                             <p className="text-sm font-semibold">Transcription will appear here</p>
                             <p className="text-xs mt-1">Upload or record audio to begin</p>
                           </div>
@@ -1120,7 +1128,7 @@ const Dashboard = () => {
                       <div className="mb-5 flex items-start justify-between gap-4 flex-wrap">
                         <div>
                           <div className="carbon-label text-arclogi-primary mb-1 inline-flex items-center gap-2">
-                            <Mic className="h-3 w-3" /> Neural archive
+                            <AsrIcon className="h-3 w-3" /> Neural archive
                           </div>
                           <h2 className="font-sans text-lg font-semibold text-[#000000]">Recent transcriptions</h2>
                           <p className="carbon-body text-xs mt-1">Auto-saved ASR outputs from this account. Click to reload.</p>
@@ -1138,7 +1146,7 @@ const Dashboard = () => {
                           >
                             <div className="mb-2 flex items-center justify-between gap-3">
                               <span className="carbon-label text-arclogi-primary inline-flex items-center gap-1.5">
-                                <span className="flex h-5 w-5 items-center justify-center bg-[#edf5ff]"><Mic className="h-2.5 w-2.5" /></span>
+                                <span className="flex h-5 w-5 items-center justify-center bg-[#edf5ff]"><AsrIcon className="h-2.5 w-2.5" /></span>
                                 ASR · Output
                               </span>
                               <span className="font-mono text-[10px] text-[#8d8d8d] tabular-nums">{relativeTime(item.timestamp)}</span>
@@ -1193,7 +1201,7 @@ const Dashboard = () => {
                         <div className="flex items-center gap-3 flex-wrap">
                           <h2 className="font-sans text-xl font-semibold text-[#000000]">Enter text, then listen</h2>
                           <span className="inline-flex items-center gap-1.5 border border-[#c6c6c6] bg-[#f4f4f4] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.32px]">
-                            <Volume2 className="h-3 w-3 text-arclogi-primary" />
+                            <TtsIcon className="h-3 w-3 text-arclogi-primary" />
                             <span className="text-[#161616]">{activeVoice?.name}</span>
                             <span className="text-[#c6c6c6]">·</span>
                             <span className="text-[#525252]">{activeVoice?.native}</span>
@@ -1277,7 +1285,7 @@ const Dashboard = () => {
                             {isLoading ? (
                               <span className="flex items-center whitespace-nowrap"><Loader2 className="h-4 w-4 animate-spin mr-2" />Synthesizing</span>
                             ) : (
-                              <span className="flex items-center whitespace-nowrap"><Waves className="h-4 w-4 mr-2" />Convert to speech<ArrowRight className="h-4 w-4 ml-2" /></span>
+                              <span className="flex items-center whitespace-nowrap"><WaveIcon className="h-4 w-4 mr-2" />Convert to speech<ArrowRight className="h-4 w-4 ml-2" /></span>
                             )}
                           </MagneticButton>
                         </div>
@@ -1292,7 +1300,7 @@ const Dashboard = () => {
                               <div className="flex items-center justify-between mb-3 pb-3 border-b border-white/10">
                                 <div className="flex items-center gap-2.5">
                                   <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center bg-arclogi-primary/20 border border-arclogi-primary/30">
-                                    <Volume2 className="h-4 w-4 text-arclogi-primary" />
+                                    <TtsIcon className="h-4 w-4 text-arclogi-primary" />
                                   </div>
                                   <div className="min-w-0">
                                     <div className="flex items-center gap-1.5">
@@ -1403,7 +1411,7 @@ const Dashboard = () => {
                       <div className="mb-5 flex items-start justify-between gap-4 flex-wrap">
                         <div>
                           <div className="carbon-label text-arclogi-primary mb-1 inline-flex items-center gap-2">
-                            <Volume2 className="h-3 w-3" /> Neural archive
+                            <TtsIcon className="h-3 w-3" /> Neural archive
                           </div>
                           <h2 className="font-sans text-lg font-semibold text-[#000000]">Recent synthesis</h2>
                           <p className="carbon-body text-xs mt-1">Auto-saved TTS inputs from this account. Click to reload.</p>
@@ -1421,7 +1429,7 @@ const Dashboard = () => {
                           >
                             <div className="mb-2 flex items-center justify-between gap-3">
                               <span className="carbon-label text-[#161616] inline-flex items-center gap-1.5">
-                                <span className="flex h-5 w-5 items-center justify-center bg-[#161616] text-white"><Volume2 className="h-2.5 w-2.5" /></span>
+                                <span className="flex h-5 w-5 items-center justify-center bg-[#161616] text-white"><TtsIcon className="h-2.5 w-2.5" /></span>
                                 TTS · Input
                               </span>
                               <span className="font-mono text-[10px] text-[#8d8d8d] tabular-nums">{relativeTime(item.timestamp)}</span>
@@ -1443,9 +1451,9 @@ const Dashboard = () => {
           <ScrollReveal delay={0.3}>
             <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
               {[
-                { icon: <Cpu className="h-4 w-4" />, title: activeTab === 'asr' ? 'Wav2Vec2 MMS-300M' : 'VITS Multi-Speaker', desc: 'Model architecture' },
-                { icon: <Zap className="h-4 w-4" />, title: 'Low latency', desc: 'Real-time processing' },
-                { icon: <Waves className="h-4 w-4" />, title: '16 kHz audio', desc: 'Studio-quality input' },
+                { icon: <CpuIcon className="h-4 w-4" />, title: activeTab === 'asr' ? 'Wav2Vec2 MMS-300M' : 'VITS Multi-Speaker', desc: 'Model architecture' },
+                { icon: <CoinsIcon className="h-4 w-4" />, title: 'Low latency', desc: 'Real-time processing' },
+                { icon: <WaveIcon className="h-4 w-4" />, title: '16 kHz audio', desc: 'Studio-quality input' },
               ].map((info, i) => (
                 <div key={i} className="flex items-center gap-4 bg-white p-5">
                   <div className="flex h-9 w-9 items-center justify-center bg-[#edf5ff] text-arclogi-primary">{info.icon}</div>
