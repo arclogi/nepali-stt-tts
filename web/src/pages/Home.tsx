@@ -195,43 +195,49 @@ const Home = () => {
               </div>
             </div>
 
-            {/* gap-px + shared bg paints the hairline dividers; arrow chips
-                straddle each divider so the three steps read as one flow. */}
-            <div className="grid grid-cols-1 gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-3">
-              {[
-                { num: '01', eyebrow: 'INPUT', title: 'Provide input', body: 'Upload audio, record from the microphone, or enter Nepali text for synthesis.', Icon: WaveIcon },
-                { num: '02', eyebrow: 'PROCESS', title: 'Run inference', body: 'The ASR or TTS engine processes the request with telemetry and queue awareness.', Icon: CpuIcon },
-                { num: '03', eyebrow: 'OUTPUT', title: 'Use output', body: 'Copy transcription, play synthesized audio, or download the generated WAV asset.', Icon: FileTextIcon },
-              ].map((step, index) => (
-                <ScrollReveal key={step.num} y={16} delay={index * 0.12}>
-                  <div className="group relative flex h-full flex-col bg-white p-6 transition-colors duration-200 hover:bg-[#fafafa] md:p-8">
-                    {/* Flow connector into the next step — a chip centred on the
-                        vertical divider (desktop) / bottom edge (mobile). */}
-                    {index < 2 && (
-                      <span
-                        aria-hidden
-                        className="absolute left-1/2 top-full z-10 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 rotate-90 items-center justify-center border border-[#e0e0e0] bg-white text-arclogi-primary md:left-full md:top-1/2 md:rotate-0"
-                      >
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </span>
-                    )}
-
-                    <div className="flex items-center justify-between">
-                      <div className="flex h-11 w-11 items-center justify-center bg-[#f4f4f4] text-arclogi-primary transition-colors duration-200 group-hover:bg-arclogi-primary group-hover:text-white">
-                        <step.Icon className="h-5 w-5" />
+            {/* gap-px + shared bg paints the hairline dividers. The flow arrows
+                are rendered as an overlay on this wrapper (NOT inside the cards)
+                so they can straddle each divider without being clipped by the
+                next card's stacking context. Desktop only — on the mobile
+                vertical stack the cards read top-to-bottom on their own. */}
+            <div className="relative">
+              <div className="grid grid-cols-1 gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-3">
+                {[
+                  { num: '01', eyebrow: 'INPUT', title: 'Provide input', body: 'Upload audio, record from the microphone, or enter Nepali text for synthesis.', Icon: WaveIcon },
+                  { num: '02', eyebrow: 'PROCESS', title: 'Run inference', body: 'The ASR or TTS engine processes the request with telemetry and queue awareness.', Icon: CpuIcon },
+                  { num: '03', eyebrow: 'OUTPUT', title: 'Use output', body: 'Copy transcription, play synthesized audio, or download the generated WAV asset.', Icon: FileTextIcon },
+                ].map((step, index) => (
+                  <ScrollReveal key={step.num} y={16} delay={index * 0.12}>
+                    <div className="group flex h-full flex-col bg-white p-6 transition-colors duration-200 hover:bg-[#fafafa] md:p-8">
+                      <div className="flex items-center justify-between">
+                        <div className="flex h-11 w-11 items-center justify-center bg-[#f4f4f4] text-arclogi-primary transition-colors duration-200 group-hover:bg-arclogi-primary group-hover:text-white">
+                          <step.Icon className="h-5 w-5" />
+                        </div>
+                        <span className="select-none font-mono text-4xl font-normal leading-none text-[#e0e0e0] transition-colors duration-200 group-hover:text-[#c6c6c6] md:text-5xl">
+                          {step.num}
+                        </span>
                       </div>
-                      <span className="select-none font-mono text-4xl font-normal leading-none text-[#e0e0e0] transition-colors duration-200 group-hover:text-[#c6c6c6] md:text-5xl">
-                        {step.num}
-                      </span>
-                    </div>
 
-                    <div className="carbon-label mt-6 text-arclogi-primary">{step.eyebrow}</div>
-                    <h3 className="mt-1.5 font-sans text-xl font-semibold leading-tight text-[#000000] transition-colors duration-200 group-hover:text-arclogi-primary md:text-2xl">
-                      {step.title}
-                    </h3>
-                    <p className="carbon-body mt-3 text-sm leading-relaxed">{step.body}</p>
-                  </div>
-                </ScrollReveal>
+                      <div className="carbon-label mt-6 text-arclogi-primary">{step.eyebrow}</div>
+                      <h3 className="mt-1.5 font-sans text-xl font-semibold leading-tight text-[#000000] transition-colors duration-200 group-hover:text-arclogi-primary md:text-2xl">
+                        {step.title}
+                      </h3>
+                      <p className="carbon-body mt-3 text-sm leading-relaxed">{step.body}</p>
+                    </div>
+                  </ScrollReveal>
+                ))}
+              </div>
+
+              {/* Flow connectors — centred on the two column dividers (1/3, 2/3) */}
+              {[1, 2].map((n) => (
+                <span
+                  key={n}
+                  aria-hidden
+                  style={{ left: `${(n / 3) * 100}%` }}
+                  className="pointer-events-none absolute top-1/2 z-10 hidden h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center border border-[#e0e0e0] bg-white text-arclogi-primary md:flex"
+                >
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </span>
               ))}
             </div>
           </div>
