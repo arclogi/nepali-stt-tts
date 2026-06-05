@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import {
   Activity, Users, Mic, Volume2, BarChart3, Shield, Settings,
@@ -2036,6 +2037,7 @@ const UpgradeRequestsView = ({ token }: { token: string | null }) => {
 };
 
 const Admin = () => {
+  const navigate = useNavigate();
   const [activeView, setActiveView] = useState('dashboard');
   const [loading, setLoading] = useState(true);
   const [telemetry, setTelemetry] = useState<TelemetryStats[]>([]);
@@ -2236,7 +2238,7 @@ const Admin = () => {
             Unauthorized for this position. The laboratory Command Deck is restricted to authorized personnel. Standard identities can access core services via the main dashboard.
           </p>
           <button
-            onClick={() => window.location.href = '/'}
+            onClick={() => navigate('/')}
             className="w-full py-4 bg-white text-[#161616] rounded-2xl font-semibold uppercase tracking-widest text-xs hover:bg-[#e0e0e0] transition-all"
           >
             Return to Core

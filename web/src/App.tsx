@@ -1,5 +1,11 @@
 import React, { Suspense, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  return null;
+}
 import { ShieldAlert } from 'lucide-react';
 import { NeuralGrid } from './components/VisualElements';
 import axios from 'axios';
@@ -108,6 +114,7 @@ function App() {
   return (
     <ErrorBoundary>
       <Router>
+        <ScrollToTop />
         <Layout>
           <Suspense fallback={<div className="min-h-screen bg-white" />}>
             <Routes>

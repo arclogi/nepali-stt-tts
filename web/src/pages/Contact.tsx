@@ -65,7 +65,7 @@ const Contact = () => {
       icon: <PhoneIcon className="h-5 w-5 text-arclogi-primary" />,
       title: "Phone",
       details: "+977-9818916544",
-      action: "Call on WhatsApp",
+      action: "Contact Us Directly",
       href: "https://wa.me/9779818916544",
       external: true,
     },
@@ -116,7 +116,7 @@ const Contact = () => {
                     rel="noopener noreferrer"
                     className="carbon-button-secondary carbon-button"
                   >
-                    Chat on WhatsApp
+                    Contact Us Directly
                     <MessageCircle className="h-4 w-4" />
                   </a>
                 </div>
@@ -300,13 +300,11 @@ const Contact = () => {
                 </div>
                 <div className="relative min-h-[240px] flex-1 overflow-hidden bg-[#f4f4f4]">
                   <iframe
-                    title="ArcLogi office location on Google Maps"
-                    src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d1326.4893345068394!2d85.34621171830668!3d27.691298817063!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2snp!4v1771220173472!5m2!1sen!2snp"
+                    title="ArcLogi office location"
+                    src="https://www.openstreetmap.org/export/embed.html?bbox=85.3362%2C27.6813%2C85.3562%2C27.7013&layer=mapnik&marker=27.6913%2C85.3462"
                     className="absolute inset-0 h-full w-full"
                     style={{ border: 0 }}
                     loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    allowFullScreen
                   />
                 </div>
                 <a

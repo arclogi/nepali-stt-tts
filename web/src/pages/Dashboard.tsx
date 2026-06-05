@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { Upload, Play, Pause, Loader2, AlertCircle, Download, Copy, Check, Square, ArrowRight, X, Shuffle } from 'lucide-react';
 import { CoinsIcon } from '../components/CoinsIcon';
-import { AsrIcon, TtsIcon, WaveIcon, CpuIcon, ShieldAlertIcon } from '../components/icons';
+import { AsrIcon, TtsIcon, WaveIcon, ShieldAlertIcon } from '../components/icons';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
 import { NeuralGrid, FloatingOrbs, NoiseTexture, MagneticButton, PageTransition, ScrollReveal } from '../components/VisualElements';
@@ -213,49 +213,64 @@ const MaintenanceView = ({ type }: { type: 'ASR' | 'TTS' }) => (
 /* ─── Voice Card ─── */
 const VoiceCard = ({ name, subtitle, badge, selected, modelInfo, onClick }: {
   id: string; name: string; subtitle: string; badge: string; selected: boolean; modelInfo?: string; onClick: () => void;
-}) => (
-  <button
-    onClick={onClick}
-    className={clsx(
-      "relative w-full overflow-hidden border px-4 py-3 text-left transition-colors flex items-center gap-3",
-      selected
-        ? "border-arclogi-primary bg-[#edf5ff]"
-        : "border-[#c6c6c6] bg-white hover:bg-[#f4f4f4]"
-    )}
-  >
-    {/* Icon */}
-    <div className={clsx(
-      "flex-shrink-0 flex h-8 w-8 items-center justify-center border transition-colors",
-      selected ? "border-arclogi-primary bg-white" : "border-[#e0e0e0] bg-[#f4f4f4]"
-    )}>
-      <TtsIcon className={clsx("h-4 w-4", selected ? "text-arclogi-primary" : "text-[#6f6f6f]")} />
-    </div>
-
-    {/* Text */}
-    <div className="flex-1 min-w-0">
-      <div className="flex items-center gap-2 mb-0.5">
+}) => {
+  const sep = name.indexOf(' · ');
+  const englishName = sep > -1 ? name.slice(0, sep) : name;
+  const nativeName = sep > -1 ? name.slice(sep + 3) : '';
+  return (
+    <button
+      onClick={onClick}
+      className={clsx(
+        "relative w-full overflow-hidden border text-left transition-all p-4 flex flex-col",
+        selected
+          ? "border-arclogi-primary bg-[#edf5ff]"
+          : "border-[#e0e0e0] bg-white hover:border-[#c6c6c6] hover:bg-[#f4f4f4]"
+      )}
+    >
+      {/* Badge + check */}
+      <div className="flex items-center justify-between mb-4">
         <span className={clsx(
-          "px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.32px]",
-          selected ? "bg-arclogi-primary text-white" : "bg-[#e0e0e0] text-[#6f6f6f]"
+          "text-[9px] font-semibold uppercase tracking-[0.32px] px-1.5 py-0.5",
+          selected ? "bg-arclogi-primary text-white" : "bg-[#f4f4f4] text-[#6f6f6f] border border-[#e0e0e0]"
         )}>
           {badge}
         </span>
-        <h3 className={clsx("text-sm font-semibold", selected ? "text-arclogi-primary" : "text-[#161616]")}>{name}</h3>
+        {selected && (
+          <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="flex h-5 w-5 flex-shrink-0 items-center justify-center bg-arclogi-primary">
+            <Check className="h-3 w-3 text-white" />
+          </motion.div>
+        )}
       </div>
-      <p className={clsx("text-[11px] font-medium truncate", selected ? "text-arclogi-primary/60" : "text-[#6f6f6f]")}>{subtitle}</p>
-      {modelInfo && (
-        <p className={clsx("text-[9px] font-semibold uppercase tracking-[0.32px] mt-0.5", selected ? "text-arclogi-primary/50" : "text-[#a8a8a8]")}>{modelInfo}</p>
-      )}
-    </div>
 
-    {/* Check */}
-    {selected && (
-      <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="flex-shrink-0 flex h-5 w-5 items-center justify-center bg-arclogi-primary">
-        <Check className="h-3 w-3 text-white" />
-      </motion.div>
-    )}
-  </button>
-);
+      {/* Native name — visual anchor */}
+      {nativeName && (
+        <div className={clsx(
+          "text-2xl font-light leading-none mb-1",
+          selected ? "text-arclogi-primary" : "text-[#161616]"
+        )}>{nativeName}</div>
+      )}
+
+      {/* English name */}
+      <div className={clsx(
+        "text-sm font-semibold mb-3",
+        selected ? "text-arclogi-primary" : "text-[#161616]"
+      )}>{englishName}</div>
+
+      {/* Subtitle */}
+      <p className={clsx(
+        "text-[11px] leading-relaxed mt-auto",
+        selected ? "text-arclogi-primary/70" : "text-[#6f6f6f]"
+      )}>{subtitle}</p>
+
+      {modelInfo && (
+        <p className={clsx(
+          "mt-2 text-[9px] font-semibold uppercase tracking-[0.32px]",
+          selected ? "text-arclogi-primary/50" : "text-[#a8a8a8]"
+        )}>{modelInfo}</p>
+      )}
+    </button>
+  );
+};
 
 
 /* ─── TTS voices — multi-speaker arclogi-vits-v1 ─── */
@@ -891,21 +906,22 @@ const Dashboard = () => {
             </div>
           </ScrollReveal>
 
-          {/* ─── Engine specs band ─── */}
+          {/* ─── Operational limits band ─── */}
           <ScrollReveal delay={0.1}>
             <div className="mb-4 flex flex-wrap gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
-              <div className="flex-1 min-w-[180px] bg-[#f4f4f4] px-6 py-4">
-                <div className="carbon-label text-arclogi-primary mb-1">Active engine</div>
-                <p className="font-sans text-sm font-semibold text-[#000000]">
-                  {activeTab === 'asr' ? 'Wav2Vec2 · MMS-300M · v1.4.0' : 'VITS Multi-Speaker · arclogi-vits-v1'}
-                </p>
-              </div>
-              {(activeTab === 'asr'
-                ? [['300M', 'Parameters'], ['9.01%', 'WER (test)'], ['2.35%', 'CER (test)'], ['CTC + KenLM', 'Decoder']]
-                : [['86M', 'Parameters'], ['22.05 kHz', 'Output rate'], ['4 voices', 'Speakers'], ['CPU · 2 workers', 'Inference']]
-              ).map(([v, k]) => (
-                <div key={k} className="bg-[#f4f4f4] px-5 py-4">
-                  <div className="font-mono text-base font-semibold text-[#000000]">{v}</div>
+              {(activeTab === 'asr' ? [
+                ['WAV · MP3 · FLAC', 'Accepted formats'],
+                [`${asrMaxFileMb} MB`, 'Max file size'],
+                [`${Math.round(asrMaxDurationSec / 60)} min`, 'Max duration'],
+                ['Async · Celery', 'Processing'],
+              ] : [
+                ['WAV', 'Output format'],
+                [`${ttsMaxChars.toLocaleString()} chars`, 'Max input'],
+                [`${ttsMaxWords} words`, 'Word limit'],
+                ['Sentence-split', 'Synthesis mode'],
+              ]).map(([v, k]) => (
+                <div key={k} className="flex-1 min-w-[140px] bg-[#f4f4f4] px-5 py-4">
+                  <div className="font-mono text-sm font-semibold text-[#000000]">{v}</div>
                   <div className="carbon-label mt-1">{k}</div>
                 </div>
               ))}
@@ -948,18 +964,12 @@ const Dashboard = () => {
                           {/* File Upload */}
                           <div className={clsx("relative", isLoading && "opacity-50 pointer-events-none")}>
                             <input type="file" accept="audio/*" onChange={handleFileChange} className="hidden" id="audio-upload" disabled={isLoading} />
-                            <label htmlFor="audio-upload" className="relative flex flex-col h-32 items-center justify-center border border-dashed border-[#c6c6c6] p-3 cursor-pointer overflow-hidden transition-all hover:bg-[#f4f4f4] hover:border-arclogi-primary group">
-                              <div className="relative z-10 text-center">
-                                <div className="bg-[#edf5ff] p-2.5 inline-block mb-2 group-hover:bg-arclogi-primary/15 transition-colors">
-                                  <Upload className="h-4 w-4 text-arclogi-primary" />
-                                </div>
-                                <h3 className="text-xs font-semibold mb-1.5 text-[#161616] line-clamp-1">{file && !isRecording ? file.name : "Choose file"}</h3>
-                                <div className="flex flex-wrap items-center justify-center gap-1">
-                                  {['WAV', 'MP3', 'FLAC'].map(fmt => (
-                                    <span key={fmt} className="px-1 py-0.5 text-[8px] font-bold uppercase tracking-wider bg-[#edf5ff] text-arclogi-primary border border-arclogi-primary/20">{fmt}</span>
-                                  ))}
-                                </div>
+                            <label htmlFor="audio-upload" className="relative flex flex-col h-32 justify-end border border-dashed border-[#c6c6c6] p-3 cursor-pointer overflow-hidden transition-all hover:bg-[#f4f4f4] hover:border-arclogi-primary group">
+                              <div className="bg-[#edf5ff] p-2 inline-block self-start group-hover:bg-arclogi-primary/15 transition-colors mb-auto mt-0">
+                                <Upload className="h-4 w-4 text-arclogi-primary" />
                               </div>
+                              <h3 className="text-xs font-semibold text-[#161616] line-clamp-1">{file && !isRecording ? file.name : "Choose file"}</h3>
+                              <p className="text-[9px] text-[#6f6f6f] mt-0.5">WAV · MP3 · FLAC</p>
                             </label>
                           </div>
 
@@ -968,7 +978,7 @@ const Dashboard = () => {
                             onClick={isRecording ? stopRecording : startRecording}
                             disabled={isLoading}
                             className={clsx(
-                              "relative flex flex-col h-32 w-full items-center justify-center border border-dashed p-3 transition-colors overflow-hidden group",
+                              "relative flex flex-col h-32 w-full justify-end items-start text-left border border-dashed p-3 transition-colors overflow-hidden group",
                               isRecording ? "border-[#da1e28] bg-[#fff1f1]" : "border-[#c6c6c6] hover:bg-[#f4f4f4] hover:border-arclogi-primary",
                               isLoading && "opacity-50 pointer-events-none cursor-not-allowed"
                             )}
@@ -976,18 +986,16 @@ const Dashboard = () => {
                             {isRecording && (
                               <motion.div animate={{ opacity: [0.1, 0.3, 0.1], scale: [1, 1.05, 1] }} transition={{ duration: 2, repeat: Infinity }} className="absolute inset-0 bg-[#da1e28]/10" />
                             )}
-                            <div className="relative z-10 text-center">
-                              <div className={clsx(
-                                "p-2.5 inline-block mb-2 transition-colors",
-                                isRecording ? "bg-[#da1e28] text-white animate-pulse" : "bg-[#edf5ff] text-arclogi-primary group-hover:bg-arclogi-primary/15"
-                              )}>
-                                {isRecording ? <Square className="h-4 w-4 fill-current" /> : <AsrIcon className="h-4 w-4" />}
-                              </div>
-                              <h3 className={clsx("text-xs font-semibold", isRecording ? "text-[#a2191f]" : "text-[#161616]")}>
-                                {isRecording ? "Click to stop" : "Record mic"}
-                              </h3>
-                              <p className="text-[9px] text-[#6f6f6f] mt-1">16 kHz · Real-time</p>
+                            <div className={clsx(
+                              "p-2 inline-block self-start mb-auto transition-colors",
+                              isRecording ? "bg-[#da1e28] text-white animate-pulse" : "bg-[#edf5ff] text-arclogi-primary group-hover:bg-arclogi-primary/15"
+                            )}>
+                              {isRecording ? <Square className="h-4 w-4 fill-current" /> : <AsrIcon className="h-4 w-4" />}
                             </div>
+                            <h3 className={clsx("text-xs font-semibold", isRecording ? "text-[#a2191f]" : "text-[#161616]")}>
+                              {isRecording ? "Click to stop" : "Record mic"}
+                            </h3>
+                            <p className="text-[9px] text-[#6f6f6f] mt-0.5">16 kHz · Real-time</p>
                           </button>
                         </div>
 
@@ -1177,7 +1185,7 @@ const Dashboard = () => {
                       <span className="carbon-tag">Premium neural</span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
                       {TTS_VOICES.map((v) => (
                         <VoiceCard
                           key={v.id}
@@ -1447,22 +1455,72 @@ const Dashboard = () => {
           </AnimatePresence>
           </div> {/* /workspace */}
 
-          {/* ─── Info Bar ─── */}
+          {/* ─── Engine specs panel ─── */}
           <ScrollReveal delay={0.3}>
-            <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
-              {[
-                { icon: <CpuIcon className="h-4 w-4" />, title: activeTab === 'asr' ? 'Wav2Vec2 MMS-300M' : 'VITS Multi-Speaker', desc: 'Model architecture' },
-                { icon: <CoinsIcon className="h-4 w-4" />, title: 'Low latency', desc: 'Real-time processing' },
-                { icon: <WaveIcon className="h-4 w-4" />, title: '16 kHz audio', desc: 'Studio-quality input' },
-              ].map((info, i) => (
-                <div key={i} className="flex items-center gap-4 bg-white p-5">
-                  <div className="flex h-9 w-9 items-center justify-center bg-[#edf5ff] text-arclogi-primary">{info.icon}</div>
+            <div className="mt-12 border border-[#e0e0e0]">
+              <div className={clsx(
+                "flex items-center justify-between gap-4 px-5 py-4 border-b border-[#e0e0e0]",
+                activeTab === 'asr' ? "bg-arclogi-primary" : "bg-[#161616]"
+              )}>
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center bg-white/15">
+                    {activeTab === 'asr'
+                      ? <AsrIcon className="h-4 w-4 text-white" />
+                      : <TtsIcon className="h-4 w-4 text-white" />
+                    }
+                  </div>
                   <div>
-                    <p className="text-sm font-semibold text-[#161616]">{info.title}</p>
-                    <p className="carbon-label">{info.desc}</p>
+                    <div className="font-mono text-[10px] uppercase tracking-[0.32px] text-white/50 mb-0.5">
+                      {activeTab === 'asr' ? 'ASR · Speech recognition engine' : 'TTS · Speech synthesis engine'}
+                    </div>
+                    <div className="font-mono text-sm font-semibold text-white">
+                      {activeTab === 'asr' ? 'Wav2Vec2 · MMS-300M · v1.4.0' : 'VITS · arclogi-vits-v1'}
+                    </div>
                   </div>
                 </div>
-              ))}
+                <div className="hidden sm:flex items-center gap-2">
+                  <span className="h-1.5 w-1.5 rounded-full bg-white/40 animate-pulse" />
+                  <span className="font-mono text-[10px] uppercase tracking-[0.32px] text-white/50">
+                    {activeTab === 'asr' ? 'Nepali ASR' : 'Nepali TTS'}
+                  </span>
+                </div>
+              </div>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeTab}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[#e0e0e0]"
+                >
+                  {(activeTab === 'asr' ? [
+                    { value: '300M', label: 'Parameters', sub: 'Wav2Vec2 MMS' },
+                    { value: '9.01%', label: 'WER (test)', sub: 'Word error rate' },
+                    { value: '2.35%', label: 'CER (test)', sub: 'Char error rate' },
+                    { value: 'CTC + KenLM', label: 'Decoder', sub: '4-gram unpruned' },
+                    { value: '16 kHz', label: 'Input rate', sub: 'Sample rate' },
+                    { value: 'Real-time', label: 'Latency', sub: 'Low latency' },
+                  ] : [
+                    { value: '86M', label: 'Parameters', sub: 'VITS architecture' },
+                    { value: '22.05 kHz', label: 'Output rate', sub: 'Sample rate' },
+                    { value: '4 voices', label: 'Speakers', sub: 'Sita · Gita · Bibek · Prakash' },
+                    { value: 'VITS', label: 'Architecture', sub: 'Multi-speaker' },
+                    { value: 'Per-sentence', label: 'Synthesis', sub: 'Natural prosody' },
+                    { value: 'CPU', label: 'Inference', sub: '2 workers' },
+                  ]).map(({ value, label, sub }) => (
+                    <div key={label} className="bg-white px-5 py-4">
+                      <div className={clsx(
+                        "font-mono font-semibold leading-none",
+                        value.length > 6 ? "text-sm" : "text-lg",
+                        activeTab === 'asr' ? "text-arclogi-primary" : "text-[#161616]"
+                      )}>{value}</div>
+                      <div className="carbon-label mt-1.5">{label}</div>
+                      <div className="mt-0.5 text-[10px] text-[#525252] truncate">{sub}</div>
+                    </div>
+                  ))}
+                </motion.div>
+              </AnimatePresence>
             </div>
           </ScrollReveal>
         </div>
