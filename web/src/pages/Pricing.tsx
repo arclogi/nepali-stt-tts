@@ -212,76 +212,89 @@ const Pricing = () => {
                 </div>
               </ScrollReveal>
 
-              {/* Billing toggle moved into a tight card aligned to the hero */}
+              {/* Billing toggle — sliding segmented switch aligned to the hero */}
               <ScrollReveal delay={0.08} y={12} className="lg:col-span-5">
-                <div className="border border-[#e0e0e0] bg-[#f4f4f4] p-5 md:p-6">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex h-9 w-9 items-center justify-center bg-white text-arclogi-primary">
-                        <WalletIcon className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <div className="carbon-label">Billing cadence</div>
-                        <div className="font-mono text-[10px] uppercase tracking-[0.32px] text-[#6f6f6f]">
-                          for Builder · Scale bundles
+                <div className="relative border border-[#e0e0e0] bg-white">
+                  {/* Accent rail keys the card to the brand without a heavy fill */}
+                  <span aria-hidden className="absolute left-0 top-0 h-full w-[3px] bg-arclogi-primary" />
+
+                  <div className="p-5 md:p-6">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center bg-[#f4f4f4] text-arclogi-primary">
+                          <WalletIcon className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <div className="carbon-label">Billing cadence</div>
+                          <div className="font-mono text-[10px] uppercase tracking-[0.32px] text-[#6f6f6f]">
+                            Builder · Scale bundles
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    {annualDiscountPct > 0 && (
-                      <span className="border border-[#24a148] px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.32px] text-[#24a148]">
-                        Save {annualDiscountPct}%
-                      </span>
-                    )}
-                  </div>
-                  <div
-                    role="tablist"
-                    aria-label="Billing cadence"
-                    className="mt-4 grid grid-cols-2 gap-px border border-[#e0e0e0] bg-[#e0e0e0]"
-                  >
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={billing === 'monthly'}
-                      onClick={() => setBilling('monthly')}
-                      className={`px-4 py-3 text-sm font-semibold transition-colors ${
-                        billing === 'monthly'
-                          ? 'bg-arclogi-primary text-white'
-                          : 'bg-white text-[#161616] hover:bg-[#e8e8e8]'
-                      }`}
-                    >
-                      Monthly
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={billing === 'annual'}
-                      onClick={() => setBilling('annual')}
-                      className={`flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold transition-colors ${
-                        billing === 'annual'
-                          ? 'bg-arclogi-primary text-white'
-                          : 'bg-white text-[#161616] hover:bg-[#e8e8e8]'
-                      }`}
-                    >
-                      Annual · billed yearly
                       {annualDiscountPct > 0 && (
-                        <span
-                          className={`border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.32px] ${
-                            billing === 'annual'
-                              ? 'border-white/40 text-white'
-                              : 'border-[#24a148] text-[#24a148]'
-                          }`}
-                        >
-                          −{annualDiscountPct}%
+                        <span className="inline-flex items-center gap-1.5 bg-[#24a148] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.32px] text-white">
+                          <span className="h-1.5 w-1.5 rounded-full bg-white" aria-hidden />
+                          Save {annualDiscountPct}%
                         </span>
                       )}
-                    </button>
+                    </div>
+
+                    {/* Sliding switch: an absolute indicator translates between
+                        the two halves; labels sit above it and flip colour to
+                        track the active side. */}
+                    <div
+                      role="tablist"
+                      aria-label="Billing cadence"
+                      className="relative mt-5 grid grid-cols-2 border border-[#e0e0e0] bg-[#f4f4f4] p-1"
+                    >
+                      <span
+                        aria-hidden
+                        className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] bg-arclogi-primary shadow-sm transition-transform duration-300 ease-out ${
+                          billing === 'annual' ? 'translate-x-full' : 'translate-x-0'
+                        }`}
+                      />
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={billing === 'monthly'}
+                        onClick={() => setBilling('monthly')}
+                        className={`relative z-10 px-4 py-2.5 text-sm font-semibold transition-colors ${
+                          billing === 'monthly' ? 'text-white' : 'text-[#525252] hover:text-[#161616]'
+                        }`}
+                      >
+                        Monthly
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={billing === 'annual'}
+                        onClick={() => setBilling('annual')}
+                        className={`relative z-10 flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+                          billing === 'annual' ? 'text-white' : 'text-[#525252] hover:text-[#161616]'
+                        }`}
+                      >
+                        Annual
+                        {annualDiscountPct > 0 && (
+                          <span
+                            className={`px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.32px] transition-colors ${
+                              billing === 'annual'
+                                ? 'bg-white/20 text-white'
+                                : 'bg-[#defbe6] text-[#0e6027]'
+                            }`}
+                          >
+                            −{annualDiscountPct}%
+                          </span>
+                        )}
+                      </button>
+                    </div>
+
+                    <p className="mt-4 border-t border-[#e0e0e0] pt-4 text-[11px] leading-5 text-[#525252]">
+                      <strong className="text-[#161616]">Starter</strong> is always pay-as-you-go (no
+                      monthly commitment). <strong className="text-[#161616]">Annual</strong>{' '}
+                      pre-pays 12 months at once; the per-month rate shown on the cards is the
+                      effective monthly cost after the discount.
+                    </p>
                   </div>
-                  <p className="mt-3 text-[11px] leading-5 text-[#525252]">
-                    <strong className="text-[#161616]">Starter</strong> is always pay-as-you-go (no
-                    monthly commitment). <strong className="text-[#161616]">Annual</strong>{' '}
-                    pre-pays 12 months at once; the per-month rate shown on the cards is the
-                    effective monthly cost after the discount.
-                  </p>
                 </div>
               </ScrollReveal>
             </div>
@@ -426,9 +439,31 @@ const Pricing = () => {
                     </div>
                   </ScrollReveal>
 
+                  {/* Category index — fills the gap, useful navigation */}
+                  <div className="mt-6 border-t border-[#e0e0e0] pt-4">
+                    <div className="divide-y divide-[#e0e0e0]">
+                      {FAQ_CATEGORIES.map((cat, i) => {
+                        const count = FAQS.filter((f) => f.category === cat).length;
+                        return (
+                          <div key={cat} className="flex items-center justify-between py-3">
+                            <div className="flex items-center gap-3">
+                              <span className="font-mono text-[10px] tabular-nums text-[#a8a8a8]">
+                                {String(i + 1).padStart(2, '0')}
+                              </span>
+                              <span className="text-sm font-semibold text-[#161616]">{cat}</span>
+                            </div>
+                            <span className="font-mono text-[10px] text-[#6f6f6f]">
+                              {count} question{count !== 1 ? 's' : ''}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   <a
                     href="mailto:info@arclogi.com"
-                    className="group mt-8 flex items-center gap-3 border border-[#e0e0e0] bg-[#f4f4f4] p-4 transition-colors hover:border-arclogi-primary hover:bg-white lg:mt-auto"
+                    className="group mt-6 flex items-center gap-3 border border-[#e0e0e0] bg-[#f4f4f4] p-4 transition-colors hover:border-arclogi-primary hover:bg-white lg:mt-auto"
                   >
                     <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center bg-white text-arclogi-primary transition-colors group-hover:bg-arclogi-primary group-hover:text-white">
                       <MailIcon className="h-4 w-4" />
