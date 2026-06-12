@@ -35,10 +35,20 @@ class ModelAction(BaseModel):
     shadow_percentage: int = 0
 
 @router.get("/datasets", dependencies=[Depends(check_role(["model_trainer", "researcher", "super_admin"]))])
-async def list_datasets():
+async def list_datasets(user: dict = Depends(get_current_user)):
     with get_db_connection() as conn:
         datasets = conn.execute("SELECT * FROM datasets ORDER BY created_at DESC").fetchall()
-    return [dict(d) for d in datasets]
+    # Don't expose server filesystem paths to non-super_admin trainers (audit
+    # H6): a leaked path under the uploads root enables ownership-bypass via
+    # /datasets/register. super_admins keep full visibility for ops.
+    is_super = (user.get("role") or "").lower() == "super_admin"
+    out = []
+    for d in datasets:
+        row = dict(d)
+        if not is_super:
+            row.pop("path", None)
+        out.append(row)
+    return out
 
 def _is_zip_symlink(info: zipfile.ZipInfo) -> bool:
     """Detect a unix symlink entry inside a zip by Unix mode bits."""
@@ -153,25 +163,35 @@ async def upload_dataset(
                     )
                 buffer.write(chunk)
 
-        with zipfile.ZipFile(zip_path, "r") as zip_ref:
-            uncompressed_total = _safe_extract_zip(zip_ref, extract_path)
+        # Extraction of a multi-GB ZIP is blocking CPU/I/O — run it off the
+        # event loop so the gateway stays responsive (audit H4). HTTPExceptions
+        # raised by the policy guards propagate back through to_thread.
+        def _extract() -> int:
+            with zipfile.ZipFile(zip_path, "r") as zip_ref:
+                return _safe_extract_zip(zip_ref, extract_path)
+
+        uncompressed_total = await asyncio.to_thread(_extract)
 
         os.remove(zip_path)
 
         # Walk the extracted tree to record sample count. Do NOT follow
         # symlinks — there shouldn't be any (we rejected them above), but
-        # belt-and-braces.
-        size_bytes = 0
-        sample_count = 0
-        for root, dirs, files in os.walk(extract_path, followlinks=False):
-            for f in files:
-                filepath = os.path.join(root, f)
-                try:
-                    size_bytes += os.path.getsize(filepath)
-                except OSError:
-                    continue
-                if f.lower().endswith((".wav", ".mp3", ".flac", ".ogg")):
-                    sample_count += 1
+        # belt-and-braces. Also offloaded — a large tree walk is blocking.
+        def _walk() -> tuple[int, int]:
+            size_b = 0
+            samples = 0
+            for root, dirs, files in os.walk(extract_path, followlinks=False):
+                for f in files:
+                    filepath = os.path.join(root, f)
+                    try:
+                        size_b += os.path.getsize(filepath)
+                    except OSError:
+                        continue
+                    if f.lower().endswith((".wav", ".mp3", ".flac", ".ogg")):
+                        samples += 1
+            return size_b, samples
+
+        size_bytes, sample_count = await asyncio.to_thread(_walk)
 
         with get_db_connection() as conn:
             conn.execute(
@@ -235,15 +255,28 @@ async def register_dataset(data: DatasetRegister, user: dict = Depends(get_curre
 @router.delete("/datasets/{dataset_id}", dependencies=[Depends(check_role(["model_trainer", "super_admin"]))])
 async def delete_dataset(dataset_id: str, user: dict = Depends(get_current_user)):
     with get_db_connection() as conn:
-        target = conn.execute("SELECT path FROM datasets WHERE id = ?", (dataset_id,)).fetchone()
+        target = conn.execute(
+            "SELECT path, uploaded_by FROM datasets WHERE id = ?", (dataset_id,)
+        ).fetchone()
         if not target:
             raise HTTPException(status_code=404, detail="Dataset not found")
-        
-        # Security: Only delete if path is in /app/datasets/uploads
+
+        # Ownership: only the uploader or a super_admin may delete a dataset
+        # (audit H6). Without this any trainer could rmtree a colleague's data.
+        # NULL uploaded_by (legacy rows) fails closed for non-super_admins.
+        is_super = (user.get("role") or "").lower() == "super_admin"
+        if not is_super and target["uploaded_by"] != user["email"]:
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied: this dataset belongs to another user.",
+            )
+
+        # Security: only delete if path is under /app/datasets/uploads (os.sep
+        # anchored so a sibling like `/app/datasets/uploads-evil` can't match).
         allowed_base = "/app/datasets/uploads" if os.path.exists("/app") else os.path.join(os.getcwd(), "datasets", "uploads")
-        if os.path.abspath(target["path"]).startswith(os.path.abspath(allowed_base)):
+        if os.path.abspath(target["path"]).startswith(os.path.abspath(allowed_base) + os.sep):
             shutil.rmtree(target["path"], ignore_errors=True)
-            
+
         conn.execute("DELETE FROM datasets WHERE id = ?", (dataset_id,))
         conn.commit()
     return {"status": "success", "message": "Dataset and associated files removed."}
@@ -266,50 +299,59 @@ async def list_model_versions(model_type: str):
 
 @router.post("/versions/{version_id}/action", dependencies=[Depends(check_role(["model_trainer", "super_admin"]))])
 async def model_action(version_id: str, data: ModelAction, user: dict = Depends(get_current_user)):
+    # Fetch the target in a short-lived connection and release it before doing
+    # any heavy work — the registry calls below open their own connections and
+    # must not run while we hold one from the pool (audit H4).
     with get_db_connection() as conn:
-        target = conn.execute("SELECT * FROM model_versions WHERE id = ?", (version_id,)).fetchone()
+        row = conn.execute("SELECT * FROM model_versions WHERE id = ?", (version_id,)).fetchone()
+    target = dict(row) if row else None
 
-        if not target and data.action != "rollback":
-            raise HTTPException(status_code=404, detail="Model version not found")
+    if not target and data.action != "rollback":
+        raise HTTPException(status_code=404, detail="Model version not found")
 
-        from api.ml.registry import registry
-        msg = "Unknown action."
+    from api.ml.registry import registry
+    logger = logging.getLogger(__name__)
+    msg = "Unknown action."
 
-        if data.action == "promote":
-            success = registry.activate(version_id)
-            if not success:
-                logger = logging.getLogger(__name__)
-                logger.error(f"MLOps {target['model_type'].upper()} hot-swap failed via registry.")
-                raise HTTPException(status_code=500, detail="Failed to promote model via registry.")
-            msg = f"Promoted {target['version_tag']} to PRODUCTION."
+    if data.action == "promote":
+        # registry.activate() loads hundreds of MB and runs a warmup inference;
+        # running it inline froze the whole event loop for the swap's duration.
+        # Offload to a worker thread so other requests keep flowing (audit H4).
+        success = await asyncio.to_thread(registry.activate, version_id)
+        if not success:
+            logger.error(f"MLOps {target['model_type'].upper()} hot-swap failed via registry.")
+            raise HTTPException(status_code=500, detail="Failed to promote model via registry.")
+        msg = f"Promoted {target['version_tag']} to PRODUCTION."
 
-        elif data.action == "shadow":
-            success = registry.set_shadow(version_id, data.shadow_percentage)
-            if not success:
-                raise HTTPException(status_code=500, detail="Failed to activate shadow deployment.")
-            msg = f"Shadow deployment active at {data.shadow_percentage}% traffic."
+    elif data.action == "shadow":
+        success = await asyncio.to_thread(registry.set_shadow, version_id, data.shadow_percentage)
+        if not success:
+            raise HTTPException(status_code=500, detail="Failed to activate shadow deployment.")
+        msg = f"Shadow deployment active at {data.shadow_percentage}% traffic."
 
-        elif data.action == "rollback":
-            # If version_id is provided, it's just a routing hint, rollback uses DB order
-            model_type = target["model_type"] if target else version_id # If version_id is just 'asr' or 'tts'
-            success = registry.rollback(model_type)
-            if not success:
-                raise HTTPException(status_code=400, detail="Rollback failed. No previous production candidate found.")
-            msg = f"System rollback for {model_type.upper()} complete."
+    elif data.action == "rollback":
+        # If version_id is provided, it's just a routing hint, rollback uses DB order
+        model_type = target["model_type"] if target else version_id # If version_id is just 'asr' or 'tts'
+        success = await asyncio.to_thread(registry.rollback, model_type)
+        if not success:
+            raise HTTPException(status_code=400, detail="Rollback failed. No previous production candidate found.")
+        msg = f"System rollback for {model_type.upper()} complete."
 
-        elif data.action == "discard":
-            if target["is_active"]:
-                raise HTTPException(status_code=400, detail="Cannot discard active production model.")
-            
-            # Delete files if in managed directory
-            artifact_path = target["file_path"]
-            allowed_base = "/app/models" if os.path.exists("/app") else os.path.join(os.getcwd(), "models")
-            if os.path.abspath(artifact_path).startswith(os.path.abspath(allowed_base)):
-                shutil.rmtree(artifact_path, ignore_errors=True)
+    elif data.action == "discard":
+        if target["is_active"]:
+            raise HTTPException(status_code=400, detail="Cannot discard active production model.")
 
+        # Delete files if in managed directory. rmtree on a multi-GB artifact
+        # dir is blocking I/O — offload it too.
+        artifact_path = target["file_path"]
+        allowed_base = "/app/models" if os.path.exists("/app") else os.path.join(os.getcwd(), "models")
+        if os.path.abspath(artifact_path).startswith(os.path.abspath(allowed_base) + os.sep):
+            await asyncio.to_thread(shutil.rmtree, artifact_path, ignore_errors=True)
+
+        with get_db_connection() as conn:
             conn.execute("DELETE FROM model_versions WHERE id = ?", (version_id,))
             conn.commit()
-            msg = "Model candidate permanently removed."
+        msg = "Model candidate permanently removed."
 
     return {"status": "success", "message": msg}
 

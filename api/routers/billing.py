@@ -18,7 +18,17 @@ RECEIPT_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "data", "recei
 
 
 def _admin_required(user: dict = Depends(get_current_user)):
-    if user.get("role") not in ("super_admin", "admin"):
+    # API tokens (`gunj_*`) are inference-scoped and must never reach billing
+    # admin actions — even when the owning user is super_admin, a leaked
+    # inference key would otherwise be able to approve tier upgrades (audit H5).
+    if user.get("_api_token_id") is not None:
+        raise HTTPException(
+            status_code=403,
+            detail="API tokens cannot access administrative endpoints. Use a session login.",
+        )
+    # `admin` is a dead role here (real roles: super_admin / model_trainer /
+    # researcher / staff), so gate strictly on super_admin.
+    if user.get("role") != "super_admin":
         raise HTTPException(status_code=403, detail="Admin only")
     return user
 

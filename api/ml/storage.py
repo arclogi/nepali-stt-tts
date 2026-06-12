@@ -19,25 +19,31 @@ class ArtifactStorage:
             logger.warning(f"S3 fetching is mocked. Assuming artifact is cached at {local_cache}.")
             return local_cache
         else:
-            # Map docker /app/ paths to local directory for bare-metal execution
+            # Map docker /app/ paths to the local working directory for bare-metal runs.
             if uri.startswith("/app/") and not os.environ.get("DOCKER_ENV"):
                 uri = uri.replace("/app/", os.path.abspath(os.getcwd()) + "/")
 
-            # Enforce strict path checking for local filesystem
-            # Target path must reside within the application root /app or local cwd
-            root_dir = os.path.abspath(os.getcwd())
+            # Enforce a strict project boundary in EVERY environment. The target
+            # must live under the project root (cwd) or the Docker app root (/app).
+            # This is deliberately NOT gated on DOCKER_ENV: in production
+            # DOCKER_ENV is always set, so the previous `not DOCKER_ENV` guard
+            # disabled the check entirely (audit C1) — turning save_artifact's
+            # rmtree into an arbitrary-file-delete primitive. Anchor each root
+            # with os.sep so sibling paths like `/appdata` or `<root>-evil`
+            # cannot slip past a bare startswith.
             target_path = os.path.abspath(uri)
-            
-            if not target_path.startswith(root_dir):
-                # For Docker environments, /app is the root.
-                if not target_path.startswith("/app") and not os.environ.get("DOCKER_ENV"):
-                    logger.error(f"Storage Layer: Security violation. Path traversal detected: {target_path}")
-                    raise ValueError(f"Path traversal detected: {uri}")
-            
+            allowed_roots = {os.path.abspath(os.getcwd()), "/app"}
+            if not any(
+                target_path == root or target_path.startswith(root + os.sep)
+                for root in allowed_roots
+            ):
+                logger.error(f"Storage Layer: Security violation. Path traversal detected: {target_path}")
+                raise ValueError(f"Path traversal detected: {uri}")
+
             if not os.path.exists(target_path):
                 logger.warning(f"Storage Layer: Local artifact not found at {target_path}")
                 return target_path  # Might be an output path for saving
-                
+
             return target_path
 
     @staticmethod

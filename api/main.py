@@ -478,7 +478,7 @@ async def api_version_redirect(request: Request, call_next):
         parts = path.split("/")
         if len(parts) >= 3:
             service = parts[2]
-            if service in ["asr", "tts", "admin", "auth", "training", "mlops"]:
+            if service in ["asr", "tts", "admin", "auth", "training", "mlops", "tokens", "billing"]:
                 # Rewrite path internally instead of 307 redirect to preserve request body
                 request.scope["path"] = path.replace(f"/api/{service}", f"/api/v1/{service}", 1)
     return await call_next(request)
