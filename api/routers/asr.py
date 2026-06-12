@@ -1,7 +1,7 @@
 from fastapi import APIRouter, File, UploadFile, HTTPException, Request, Response, status
 from api.routers.admin import load_system_settings, get_current_user, get_real_ip, consume_api_token_quota
 from api.services.telemetry_service import redis_client, telemetry_service
-from api.celery_worker import asr_transcribe_task
+from api.celery_worker import asr_transcribe_task, _refund_charge
 from api.utils.credits import debit_credit, ensure_anonymous_call
 import logging
 import base64
@@ -40,6 +40,29 @@ def _wav_duration_seconds(contents: bytes) -> float | None:
             return data_size / float(byte_rate)
         if sample_rate and data_size:
             return data_size / float(sample_rate * 2)  # assume 16-bit mono
+    except Exception:
+        return None
+    return None
+
+
+def _audio_duration_seconds(contents: bytes) -> float | None:
+    """Best-effort duration probe across formats (audit M).
+
+    The cheap WAV path covers RIFF/WAVE; for MP3/FLAC/OGG we let soundfile read
+    just the header (no full decode) so a 60-min non-WAV clip can no longer slip
+    past the duration cap and monopolize the solo-pool worker. Returns None when
+    the duration can't be determined cheaply — the caller treats None as
+    "unknown" and does not reject on duration alone.
+    """
+    wav = _wav_duration_seconds(contents)
+    if wav is not None:
+        return wav
+    try:
+        import io as _io
+        import soundfile as _sf
+        info = _sf.info(_io.BytesIO(contents))
+        if info.samplerate and info.frames:
+            return info.frames / float(info.samplerate)
     except Exception:
         return None
     return None
@@ -113,9 +136,13 @@ async def transcribe_audio(request: Request, file: UploadFile = File(...)):
     if not settings_data.get("asr_enabled", True):
         raise HTTPException(status_code=503, detail="ASR Engine is currently disabled by administrator.")
 
-    # 1. Identity Verification Layer
+    # 1. Identity Verification Layer — resolve the caller and enforce API-token
+    #    scope, but do NOT debit yet. Metering is deferred until after the file
+    #    passes validation (audit H2: a rejected 413/400 must never burn a
+    #    credit or the single anonymous slot).
     auth_header = request.headers.get("Authorization")
     user_identity = "anonymous"
+    user = None
 
     if auth_header and auth_header.startswith("Bearer "):
         user = await get_current_user(request)
@@ -127,20 +154,6 @@ async def transcribe_audio(request: Request, file: UploadFile = File(...)):
                 detail="This API token is scoped to TTS only. Mint a new one with service=asr.",
             )
         user_identity = user["email"]
-        # NST-107 fix: API tokens have their own quota (api_tokens.quota_*).
-        # Only debit the user's monthly credit grant for JWT-authenticated
-        # calls so we don't double-charge the owner. The API token's quota
-        # is debited explicitly below.
-        if user.get("_api_token_id") is not None:
-            consume_api_token_quota(user["_api_token_id"])
-        else:
-            debit_credit(user_identity, "asr")
-
-    if user_identity == "anonymous":
-        # Anonymous quota: 1 ASR call per IP per 24 h. Was 25 / 2h.
-        # The strict "one try" mirrors how big platforms expose a demo
-        # without giving away free integration capacity.
-        ensure_anonymous_call(get_real_ip(request), "asr")
 
     # 2. File Validation - Read contents first
     contents = await file.read()
@@ -154,9 +167,10 @@ async def transcribe_audio(request: Request, file: UploadFile = File(...)):
     if len(contents) == 0:
         raise HTTPException(status_code=400, detail="Empty file received")
 
-    # Cheap duration check for WAV — protects worker queue from multi-minute clips.
+    # Duration check (WAV via cheap header math, MP3/FLAC/OGG via soundfile
+    # header read) — protects the worker queue from multi-minute clips (audit M).
     max_duration = int(settings_data.get("asr_max_duration_seconds", 180))
-    duration = _wav_duration_seconds(contents)
+    duration = _audio_duration_seconds(contents)
     if duration is not None and duration > max_duration:
         raise HTTPException(
             status_code=413,
@@ -174,15 +188,38 @@ async def transcribe_audio(request: Request, file: UploadFile = File(...)):
         if not file.filename.lower().endswith(('.wav', '.mp3', '.flac', '.ogg', '.m4a')):
             raise HTTPException(status_code=400, detail="Unsupported format. Use WAV, MP3, or FLAC.")
 
+    # 3. Metering — charge exactly once, only now that the request is known
+    #    good. The `charge` descriptor travels with the job so an engine
+    #    failure in the worker refunds it (audit H3). NST-107: API tokens
+    #    debit their own quota; JWT sessions debit the user's monthly grant.
+    client_ip = get_real_ip(request)
+    if user is not None:
+        if user.get("_api_token_id") is not None:
+            consume_api_token_quota(user["_api_token_id"])
+            charge = {"kind": "api_token", "token_id": user["_api_token_id"]}
+        else:
+            debit_credit(user_identity, "asr")
+            charge = {"kind": "credit", "service": "asr", "email": user_identity}
+    else:
+        # Anonymous quota: 1 ASR call per IP per 24 h. The strict "one try"
+        # mirrors how big platforms expose a demo without giving away free
+        # integration capacity.
+        ensure_anonymous_call(client_ip, "asr")
+        charge = {"kind": "anon", "service": "asr", "ip": client_ip}
+
+    # 4. Enqueue
     try:
         audio_b64 = base64.b64encode(contents).decode("utf-8")
-        task = asr_transcribe_task.delay(audio_b64, user_identity)
+        task = asr_transcribe_task.delay(audio_b64, user_identity, charge)
 
         # Bind every job to its submitter so /asr/status/{id} can verify the
         # poller. Authenticated submissions key by email; guest submissions key
         # by `guest:<ip>` so a different IP cannot poll a stranger's job.
-        owner_key = user_identity if user_identity != "anonymous" else f"guest:{get_real_ip(request)}"
-        redis_client.set(f"job_owner:{task.id}", owner_key, ex=86400)
+        owner_key = user_identity if user_identity != "anonymous" else f"guest:{client_ip}"
+        # TTL bounded to the Celery result lifetime envelope (task_time_limit
+        # 3600s + result_expires 3600s). The old 24h TTL outlived the 1h result,
+        # so an expired job reported PENDING for ~23h instead of 404 (audit M).
+        redis_client.set(f"job_owner:{task.id}", owner_key, ex=7200)
 
         # Record latency for telemetry
         enqueue_latency = (time.time() - start_time) * 1000
@@ -190,6 +227,8 @@ async def transcribe_audio(request: Request, file: UploadFile = File(...)):
 
         return {"status": "enqueued", "job_id": task.id}
     except Exception as e:
+        # The broker rejected the job after we debited — give the charge back.
+        _refund_charge(charge)
         logger.error(f"ASR Task failed: {e}")
         raise HTTPException(status_code=500, detail="Inference engine unreachable.")
 
@@ -220,7 +259,24 @@ async def export_srt(data: ExportSRTRequest, request: Request):
     if not settings_data.get("asr_enabled", True):
         raise HTTPException(status_code=503, detail="ASR Engine is currently disabled by administrator.")
 
-    # 1. Auth gate: authenticated callers debit one ASR credit (or the
+    # 1. Validate inputs BEFORE charging (audit H2). This endpoint is fully
+    #    synchronous — no worker, so there is nothing to refund; the fix is
+    #    simply to reject malformed requests before metering them.
+    if not data.transcription:
+        raise HTTPException(status_code=400, detail="Transcription text is required.")
+    if len(data.transcription) > EXPORT_SRT_MAX_CHARS:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Transcription exceeds {EXPORT_SRT_MAX_CHARS} char cap; split it before export.",
+        )
+    duration = data.duration if data.duration is not None else 5.0
+    if not (EXPORT_SRT_MIN_DURATION <= duration <= EXPORT_SRT_MAX_DURATION):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Duration must be between {EXPORT_SRT_MIN_DURATION}s and {EXPORT_SRT_MAX_DURATION}s.",
+        )
+
+    # 2. Auth gate: authenticated callers debit one ASR credit (or the
     #    API token's quota if minted with an asr/both scope). Guests
     #    share the strict 1-call/24h anonymous limit with /transcribe.
     auth_header = request.headers.get("Authorization")
@@ -238,20 +294,6 @@ async def export_srt(data: ExportSRTRequest, request: Request):
             debit_credit(user["email"], "asr")
     else:
         ensure_anonymous_call(get_real_ip(request), "asr")
-
-    if not data.transcription:
-        raise HTTPException(status_code=400, detail="Transcription text is required.")
-    if len(data.transcription) > EXPORT_SRT_MAX_CHARS:
-        raise HTTPException(
-            status_code=413,
-            detail=f"Transcription exceeds {EXPORT_SRT_MAX_CHARS} char cap; split it before export.",
-        )
-    duration = data.duration if data.duration is not None else 5.0
-    if not (EXPORT_SRT_MIN_DURATION <= duration <= EXPORT_SRT_MAX_DURATION):
-        raise HTTPException(
-            status_code=400,
-            detail=f"Duration must be between {EXPORT_SRT_MIN_DURATION}s and {EXPORT_SRT_MAX_DURATION}s.",
-        )
 
     try:
         srt_content = generate_srt(data.transcription, duration)

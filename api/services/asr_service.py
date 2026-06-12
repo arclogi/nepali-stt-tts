@@ -43,7 +43,8 @@ class ASRService:
         provider = registry.get_active("asr")
         if not provider:
             logger.error("ASR Provider not loaded via Registry.")
-            return {"transcription": "Error: ASR Model not loaded.", "latency_ms": 0}
+            return {"transcription": "Error: ASR Model not loaded.", "latency_ms": 0,
+                    "error": "ASR model not loaded."}
 
         # NST-117 D3: opt-in inference cache (default OFF → fully inert). Key is
         # namespaced by the active model_id so a hot-swap invalidates for free.
@@ -80,8 +81,20 @@ class ASRService:
                     threading.Thread(target=shadow_task, daemon=True).start()
 
             # Execute main inference
-            result = provider.infer(audio_bytes)
-            if cache_key:
+            result = provider.infer(audio_bytes) or {}
+
+            # Normalize the failure signal. The provider's legacy contract is a
+            # `transcription` prefixed "Error:"/"Internal Engine Error:" with no
+            # separate flag; surface an explicit `error` key so the worker can
+            # refund + skip history without string-sniffing (audit H3).
+            if result.get("error") is None:
+                text = result.get("transcription") or ""
+                result["error"] = text if (
+                    text.startswith("Error:") or text.startswith("Internal Engine Error:")
+                ) else None
+
+            # Only cache genuine successes — never a transient engine error.
+            if cache_key and not result.get("error"):
                 _cache.set_asr(cache_key, result)
             return result
         except Exception as e:
@@ -96,6 +109,7 @@ class ASRService:
                 "transcription": f"Internal engine error (trace_id={trace_id}). Contact support.",
                 "latency_ms": 0,
                 "trace_id": trace_id,
+                "error": "engine_error",
             }
 
 # Global instance

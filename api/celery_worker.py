@@ -35,6 +35,34 @@ def _clear_worker_ready(model_type: str) -> None:
     except Exception:
         pass
 
+
+def _refund_charge(charge) -> None:
+    """Reverse a metering charge taken at enqueue time when the job later fails
+    in the worker (audit H3). ``charge`` is the descriptor the submit endpoint
+    attached to the task:
+
+        {"kind": "credit",    "service": "asr"|"tts", "email": ...}
+        {"kind": "anon",      "service": "asr"|"tts", "ip": ...}
+        {"kind": "api_token", "token_id": ...}
+
+    Best-effort and never raises — a refund failure must not fail the task.
+    """
+    if not charge:
+        return
+    try:
+        kind = charge.get("kind")
+        if kind == "credit":
+            from api.utils.credits import refund_credit
+            refund_credit(charge.get("email"), charge.get("service"))
+        elif kind == "anon":
+            from api.utils.credits import refund_anonymous_call
+            refund_anonymous_call(charge.get("ip"), charge.get("service"))
+        elif kind == "api_token":
+            from api.routers.admin import refund_api_token_quota
+            refund_api_token_quota(charge.get("token_id"))
+    except Exception as exc:
+        logger.error("Refund dispatch failed: %s", exc)
+
 # Initialize Celery
 celery = Celery(
     "arclogi_tasks",
@@ -121,11 +149,10 @@ def preload_models(sender, **kwargs):
 
 # Import tasks after initialization to avoid circular imports
 @celery.task(name="asr_transcribe_task")
-def asr_transcribe_task(audio_data_b64: str, user_email: str = None):
+def asr_transcribe_task(audio_data_b64: str, user_email: str = None, charge: dict = None):
     import base64
     from api.services.asr_service import asr_service
     from api.utils.logger import neural_logger
-    from api.ml.registry import registry
     from api.utils.db import get_db_connection
     import time
 
@@ -136,8 +163,13 @@ def asr_transcribe_task(audio_data_b64: str, user_email: str = None):
 
     audio_data = base64.b64decode(audio_data_b64)
     result = asr_service.transcribe(audio_data)
+    has_error = (not isinstance(result, dict)) or bool(result.get("error"))
 
-    if user_email and user_email != 'anonymous' and result and result.get('transcription'):
+    if has_error:
+        # Engine failure: refund the credit/quota debited at submit and never
+        # persist the error string as a real transcription (audit H3).
+        _refund_charge(charge)
+    elif user_email and user_email != 'anonymous' and result.get('transcription'):
         try:
             with get_db_connection() as conn:
                 conn.execute(
@@ -154,11 +186,10 @@ def asr_transcribe_task(audio_data_b64: str, user_email: str = None):
 
 
 @celery.task(name="tts_synthesize_task")
-def tts_synthesize_task(text: str, voice: str, tempo: float = 1.0, pitch: float = 0.0, user_email: str = None):
+def tts_synthesize_task(text: str, voice: str, tempo: float = 1.0, pitch: float = 0.0, user_email: str = None, charge: dict = None):
     import base64
     from api.services.tts_service import tts_service
     from api.utils.logger import neural_logger
-    from api.ml.registry import registry
     from api.utils.db import get_db_connection
     import time
 
@@ -168,21 +199,29 @@ def tts_synthesize_task(text: str, voice: str, tempo: float = 1.0, pitch: float 
         tts_service.load_model()
 
     result = tts_service.synthesize(text, voice=voice, tempo=tempo, pitch=pitch)
+    has_error = (
+        (not isinstance(result, dict))
+        or bool(result.get("error"))
+        or result.get("audio_content") is None
+    )
 
-    if result.get("audio_content") is not None:
-        # Base64 encode the binary audio content for JSON serialization
+    if has_error:
+        # Synthesis failure: refund the credit/quota debited at submit and do
+        # not record history for a call that produced no audio (audit H3).
+        _refund_charge(charge)
+    else:
+        # Base64 encode the binary audio content for JSON serialization.
         result["audio_content"] = base64.b64encode(result["audio_content"]).decode("utf-8")
-        
-    if user_email and user_email != 'anonymous':
-        try:
-            with get_db_connection() as conn:
-                conn.execute(
-                    "INSERT INTO user_history (user_email, service, content) VALUES (?, ?, ?)",
-                    (user_email, 'tts', text)
-                )
-                conn.commit()
-        except Exception as e:
-            logger.error(f"Failed to record TTS history for {user_email}: {e}")
+        if user_email and user_email != 'anonymous':
+            try:
+                with get_db_connection() as conn:
+                    conn.execute(
+                        "INSERT INTO user_history (user_email, service, content) VALUES (?, ?, ?)",
+                        (user_email, 'tts', text)
+                    )
+                    conn.commit()
+            except Exception as e:
+                logger.error(f"Failed to record TTS history for {user_email}: {e}")
 
     duration = (time.time() - start) * 1000
     tts_msg = f"TTS_INFERENCE_COMPLETE VOICE:{voice} TEXT_LEN:{len(text)} LATENCY:{duration:.2f}ms"

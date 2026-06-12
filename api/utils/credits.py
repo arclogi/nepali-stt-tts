@@ -279,6 +279,30 @@ def debit_credit(email: str, service: Service) -> CreditState:
     )
 
 
+def refund_credit(email: str, service: Service) -> None:
+    """Return one previously-charged credit to ``email`` for ``service``.
+
+    Used when a request that already debited a credit fails downstream (e.g.
+    an engine error in the Celery worker) so the user is never billed for a
+    call that produced nothing. Floors the used counter at 0 so a double
+    refund — or a refund that lands after a period reset zeroed the counter —
+    can never drive it negative (which would silently hand out free calls).
+    Best-effort: a failed refund logs and returns rather than raising, because
+    the caller is usually an error path that must not itself crash.
+    """
+    used_col = "asr_credits_used" if service == "asr" else "tts_credits_used"
+    try:
+        with get_db_connection() as conn:
+            conn.execute(
+                f"UPDATE user_credits SET {used_col} = MAX({used_col} - 1, 0) "
+                f"WHERE user_email = ?",
+                (email,),
+            )
+            conn.commit()
+    except Exception as exc:
+        logger.error("credits: refund failed for %s/%s: %s", email, service, exc)
+
+
 # ─── Anonymous (no Bearer) ────────────────────────────────────────────────
 
 
@@ -341,6 +365,24 @@ def ensure_anonymous_call(ip: str, service: Service) -> None:
         )
 
 
+def refund_anonymous_call(ip: str, service: Service) -> None:
+    """Return the single anonymous slot for ``ip``/``service`` after a
+    downstream (worker) failure. Best-effort and TTL-preserving: we only DECR
+    when the counter is above zero so the window can't go negative, and we
+    never reset the key (which would drop its 24h expiry). A Redis hiccup just
+    means the guest keeps a slot consumed — fail-safe, not fail-open."""
+    if not ip:
+        return
+    try:
+        redis = get_redis_client()
+        key = f"anon_credit:{service}:{ip}"
+        current = redis.get(key)
+        if current is not None and int(current) > 0:
+            redis.decr(key)
+    except Exception as exc:
+        logger.error("credits: anon refund failed: %s", exc)
+
+
 __all__ = [
     "MONTHLY_GRANTS",
     "ANONYMOUS_PER_SERVICE_LIMIT",
@@ -351,5 +393,7 @@ __all__ = [
     "CreditState",
     "credit_summary",
     "debit_credit",
+    "refund_credit",
     "ensure_anonymous_call",
+    "refund_anonymous_call",
 ]
