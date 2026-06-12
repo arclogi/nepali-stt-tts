@@ -51,6 +51,12 @@ _HALANT = "्"
 _VIRAMA_RUN_RE = re.compile(_HALANT + "{2,}")
 # Dependent vowel signs (matras) and modifiers — must follow a base character
 _DEPENDENT_RE = re.compile(r"[ा-ॏं-ः़॑-॔]")
+# A run of the SAME dependent combining mark (matra / anusvara / visarga /
+# nukta / vedic accent). CTC stutter can emit "काा" or "मांं" exactly as it
+# emits halant runs — no well-formed Nepali word carries the same combining
+# mark twice in a row, so collapsing identical runs to one is lossless and
+# cannot match (and therefore cannot regress against) reference text.
+_REPEAT_MARK_RE = re.compile(r"([ा-ॏं-ः़॑-॔])\1+")
 # Orphan dependent vowel/modifier at start of a token (after whitespace or BOS)
 _ORPHAN_DEPENDENT_RE = re.compile(
     r"(^|\s)([ा-ॏं-ः़॑-॔])"
@@ -71,6 +77,8 @@ def polish_devanagari(text: str) -> str:
     if not text:
         return text
     t = _VIRAMA_RUN_RE.sub(_HALANT, text)
+    # Collapse stuttered combining marks (matra/anusvara/nukta/accent runs).
+    t = _REPEAT_MARK_RE.sub(r"\1", t)
     t = _ORPHAN_DEPENDENT_RE.sub(r"\1", t)
     t = _DANGLING_HALANT_RE.sub(r"\1", t)
     t = _WS_RE.sub(" ", t).strip()
