@@ -21,7 +21,16 @@ class TrainingManager:
     def __init__(self):
         self.device = get_optimal_device()
         self.mlflow_uri = os.environ.get("MLFLOW_TRACKING_URI", "http://mlflow:5000")
-        self.redis_client = redis.from_url(settings.REDIS_URL)
+        # Audit M: do NOT build a Redis connection here. This module is imported
+        # (and the singleton below constructed) before the Celery worker forks,
+        # so an eager client would inherit a fork-unsafe connection into the
+        # child. Resolve it lazily, post-fork, via the shared client.
+
+    @property
+    def redis_client(self):
+        """Lazily-resolved, fork-aware Redis client (first use is post-fork)."""
+        from api.utils.redis_client import get_redis_client
+        return get_redis_client()
 
     def validate_dataset(self, path: str) -> bool:
         """Ensures the dataset path is safely within the project root."""

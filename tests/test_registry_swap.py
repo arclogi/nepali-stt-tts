@@ -6,7 +6,9 @@ swap with fake providers (no real weights) covering:
 
   * a load failure leaves the prior active model untouched;
   * a warmup that returns an error dict (providers don't raise) aborts the swap;
-  * a clean load+warmup swaps in the new provider and unloads the old one;
+  * a clean load+warmup swaps in the new provider and *retires* the old one by
+    dropping the registry's reference to it (NOT calling unload() synchronously)
+    so an in-flight request mid-infer() can't be use-after-unloaded (audit H10);
   * rollback re-activates the most recently archived model.
 """
 import os
@@ -120,7 +122,7 @@ def test_failed_warmup_keeps_active_model(reg, tts_row, monkeypatch):
 
 
 @pytest.mark.unit
-def test_successful_swap_replaces_and_unloads_old(reg, tts_row, monkeypatch):
+def test_successful_swap_replaces_and_retires_old(reg, tts_row, monkeypatch):
     r, old = reg
     monkeypatch.setattr(r, "_get_provider_class",
                         lambda pn, mt: _make_provider_class())
@@ -128,7 +130,10 @@ def test_successful_swap_replaces_and_unloads_old(reg, tts_row, monkeypatch):
     assert r.activate(tts_row) is True
     assert r.active_models["tts"] is not old
     assert r.active_models["tts"].model_id == tts_row
-    assert old.unloaded is True
+    # H10: the old provider is retired by dropping the registry's reference, NOT
+    # by calling unload() synchronously (which would null weights under an
+    # in-flight infer()). So unload() must NOT have been invoked on swap.
+    assert old.unloaded is False
     with get_db_connection() as conn:
         row = conn.execute("SELECT is_active FROM model_versions WHERE id = ?", (tts_row,)).fetchone()
     assert row["is_active"] == 1

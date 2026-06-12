@@ -162,8 +162,13 @@ async def login(request: Request, data: UserLogin):
                 "sub": user["email"],
                 "role": user["role"],
                 "full_name": user.get("full_name"),
-                "profile_picture": user.get("profile_picture"),
+                # profile_picture is NOT embedded: it's a base64 data-URI that
+                # bloats the JWT past Cloudflare/nginx header limits → 520 on
+                # every authed request. The UI reads it from GET /auth/me.
                 "exp": expire,
+                # iat enables the password-reset session cutoff (audit M):
+                # get_current_user rejects tokens issued before the cutoff.
+                "iat": datetime.utcnow(),
                 "jti": str(uuid.uuid4()),
             },
             settings.SECRET_KEY,
@@ -323,8 +328,11 @@ async def verify_2fa(request: Request, data: Verify2FA):
             "sub": user["email"],
             "role": user["role"],
             "full_name": user.get("full_name"),
-            "profile_picture": user.get("profile_picture"),
+            # profile_picture omitted — see login handler; base64 avatar in the
+            # JWT overflows proxy header limits. UI fetches it from /auth/me.
             "exp": expire,
+            # iat enables the password-reset session cutoff (audit M).
+            "iat": datetime.utcnow(),
             "jti": str(uuid.uuid4()),
         },
         settings.SECRET_KEY,
@@ -469,6 +477,18 @@ async def reset_password(request: Request, data: ResetPasswordRequest):
     redis.set(_otp_key(data.email), "", ex=1)
     redis.set(_otp_attempts_key(data.email), "0", ex=1)
 
+    # Revoke every session issued before now (audit M): stamp a per-user cutoff
+    # so get_current_user rejects any token with an earlier `iat`. A stolen
+    # access token therefore stops working the moment the password is reset.
+    # TTL outlives the longest-lived access token; best-effort (never fail the
+    # reset on a Redis hiccup).
+    try:
+        import time as _t
+        cutoff_ttl = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60 + 60
+        redis.set(f"pwreset_cutoff:{data.email.lower()}", str(int(_t.time())), ex=cutoff_ttl)
+    except Exception:
+        pass
+
     save_audit_log_to_db(data.email, "PASSWORD_RESET_COMPLETED", "None", "None", get_real_ip(request))
     return {"status": "success", "message": "Password updated. Sign in with your new credentials."}
 
@@ -596,8 +616,11 @@ async def update_profile(data: ProfileUpdate, request: Request, user: dict = Dep
             "sub": updated_user["email"],
             "role": updated_user["role"],
             "full_name": updated_user.get("full_name"),
-            "profile_picture": updated_user.get("profile_picture"),
+            # profile_picture omitted — see login handler; base64 avatar in the
+            # JWT overflows proxy header limits. UI fetches it from /auth/me.
             "exp": expire,
+            # iat enables the password-reset session cutoff (audit M).
+            "iat": datetime.utcnow(),
             "jti": str(uuid.uuid4()),
         },
         settings.SECRET_KEY,
@@ -698,8 +721,11 @@ async def update_profile_picture(request: Request, user: dict = Depends(get_curr
             "sub": updated_user["email"],
             "role": updated_user["role"],
             "full_name": updated_user.get("full_name"),
-            "profile_picture": updated_user.get("profile_picture"),
+            # profile_picture omitted — see login handler; base64 avatar in the
+            # JWT overflows proxy header limits. UI fetches it from /auth/me.
             "exp": expire,
+            # iat enables the password-reset session cutoff (audit M).
+            "iat": datetime.utcnow(),
             "jti": str(uuid.uuid4()),
         },
         settings.SECRET_KEY,

@@ -22,7 +22,12 @@ def governance_key_func(request: Request):
             return None  # Bypasses limiter
     except Exception:
         pass  # If settings load fails, still allow request
-    return get_remote_address(request)
+    # Key on the REAL client IP (audit medium). Behind nginx/Cloudflare the TCP
+    # peer is always the proxy, so get_remote_address() bucketed every user into
+    # one limiter key — turning per-IP login/signup limits into a global lockout
+    # and removing per-client brute-force protection. get_real_ip honours XFF
+    # only from trusted proxies, so it can't be spoofed by the client.
+    return get_real_ip(request) or get_remote_address(request)
 
 limiter = Limiter(key_func=governance_key_func)
 
@@ -228,6 +233,29 @@ async def get_current_user(request: Request):
         if user is None or not user["is_active"]:
             raise HTTPException(status_code=401, detail="User inactive or not found")
 
+        # Password-reset session cutoff (audit M): a reset stamps a per-user
+        # cutoff in Redis; any token whose `iat` predates it is rejected, so a
+        # reset kicks out previously-issued (possibly stolen) sessions. Fail
+        # OPEN on any Redis error so a broker hiccup can never lock everyone
+        # out, and only enforce for tokens that carry an `iat` (older tokens
+        # lack it and simply expire on their own).
+        try:
+            iat = payload.get("iat")
+            if iat is not None:
+                from api.utils.redis_client import get_redis_client
+                raw_cut = get_redis_client().get(f"pwreset_cutoff:{email.lower()}")
+                if raw_cut is not None:
+                    cutoff = int(raw_cut.decode() if isinstance(raw_cut, (bytes, bytearray)) else raw_cut)
+                    if int(iat) < cutoff:
+                        raise HTTPException(
+                            status_code=401,
+                            detail="Session ended by a password change. Please sign in again.",
+                        )
+        except HTTPException:
+            raise
+        except Exception:
+            pass  # fail open — never break auth on a Redis/parse error
+
         return dict(user)
     except JWTError:
         raise HTTPException(status_code=401, detail="Session expired")
@@ -345,6 +373,25 @@ def consume_api_token_quota(token_id: int) -> None:
                 raise HTTPException(status_code=401, detail="API token revoked.")
             raise HTTPException(status_code=429, detail="API token quota exhausted.")
 
+
+def refund_api_token_quota(token_id: int) -> None:
+    """Return one unit of quota to an API token after a downstream failure.
+
+    Mirror of :func:`consume_api_token_quota` for the refund path (engine error
+    in the worker). Floors ``quota_used`` at 0 and is best-effort — a failed
+    refund logs and returns rather than crashing the worker task.
+    """
+    import logging as _logging
+    try:
+        with get_db_connection() as conn:
+            conn.execute(
+                "UPDATE api_tokens SET quota_used = MAX(quota_used - 1, 0) WHERE id = ?",
+                (token_id,),
+            )
+            conn.commit()
+    except Exception as exc:
+        _logging.getLogger(__name__).error("api token quota refund failed for %s: %s", token_id, exc)
+
 def check_role(required_roles: List[str]):
     async def role_checker(user: dict = Depends(get_current_user)):
         # Audit H1: API tokens (`gunj_*`) are scoped to ASR / TTS inference.
@@ -450,7 +497,8 @@ async def login(request: Request, data: LoginRequest):
                 "sub": user["email"],
                 "role": user["role"],
                 "full_name": user.get("full_name"),
-                "profile_picture": user.get("profile_picture"),
+                # profile_picture omitted: base64 avatar bloats the JWT past
+                # proxy header limits (Cloudflare 520). UI reads /auth/me.
                 "exp": expire,
                 "jti": str(uuid.uuid4()),
             },

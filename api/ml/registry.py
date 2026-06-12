@@ -139,10 +139,19 @@ class ModelRegistry:
                 old_provider = self.active_models.get(model_type)
                 self.active_models[model_type] = new_provider
 
-                # 5. Cleanup — release the previous model's memory.
-                if old_provider:
-                    old_provider.unload()
-                    clear_device_cache()
+                # 5. Cleanup — retire the previous provider WITHOUT nulling its
+                # weights synchronously. `get_active()` hands out the active
+                # provider lock-free (so swaps stay zero-downtime), which means
+                # an in-flight request may still hold a reference to the old
+                # provider and be mid-infer(). Calling old_provider.unload()
+                # here would null those weights under that request — the
+                # use-after-unload race in audit H10. Instead we drop our strong
+                # reference and let CPython reclaim the model once the last
+                # in-flight request releases its reference. clear_device_cache()
+                # only frees unused allocator pools, so it cannot pull memory
+                # out from under a live inference.
+                old_provider = None
+                clear_device_cache()
 
                 # Update DB state
                 with get_db_connection() as conn:
@@ -256,7 +265,15 @@ class ModelRegistry:
                 return False
 
     def get_active(self, model_type: str) -> Optional[Any]:
-        """Returns the active provider for inference, checking for updates in DB."""
+        """Returns the active provider for inference, checking for updates in DB.
+
+        The active reference is read lock-free on purpose so a concurrent
+        hot-swap (which holds ``self._lock`` for the entire model load) never
+        stalls live inference — that is the zero-downtime contract. This is
+        safe because ``activate()`` retires the previous provider by dropping
+        its reference rather than nulling its weights, so a provider handed out
+        here stays valid for the duration of the caller's infer() (audit H10).
+        """
         # Check current active ID in DB
         with get_db_connection() as conn:
             active_db = conn.execute(

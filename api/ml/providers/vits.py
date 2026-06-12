@@ -18,6 +18,7 @@ import json
 import time
 import hashlib
 import logging
+import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -30,14 +31,11 @@ from api.ml.base import TTSProvider, clear_device_cache
 logger = logging.getLogger(__name__)
 
 # Per-voice inference tuning, keyed by the model's internal speaker id.
-# Set to the model's OWN trained config values (config.json model_args:
-# length_scale 1.0, inference_noise_scale 0.667, inference_noise_scale_dp 0.8)
-# so synthesis reproduces the audio heard during training. The deploy script
-# overrode these (1.3 / 1.0) — that is why it sounded different.
-# Tune one voice here without affecting the others.
+# Keys: length_scale, noise_scale, noise_scale_dp, sentence_pause (optional).
+# Omit a voice to use _DEFAULT_TUNING. Tune one voice here without touching others.
 _VOICE_TUNING = {
-    "f_mfd_female": {"length_scale": 1.0, "noise_scale": 0.667, "noise_scale_dp": 0.8},  # Sita
-    "f_nepf_0546":  {"length_scale": 1.0, "noise_scale": 0.667, "noise_scale_dp": 0.8},  # Gita
+    "f_mfd_female": {"length_scale": 1.01, "noise_scale": 0.65, "noise_scale_dp": 0.667, "no_split": True, "enhance": True},  # Sita
+    "f_nepf_0546":  {"length_scale": 1.01, "noise_scale": 0.65, "noise_scale_dp": 0.667, "no_split": True, "enhance": True},  # Gita
     "m_chitwan":    {"length_scale": 1.0, "noise_scale": 0.667, "noise_scale_dp": 0.8},  # Bibek
     "m_cv_a":       {"length_scale": 1.0, "noise_scale": 0.667, "noise_scale_dp": 0.8},  # Prakash
 }
@@ -65,6 +63,75 @@ _NUKTA_MAP = {'ड़': 'ड', 'ढ़': 'ढ', 'फ़': 'फ', 'ज़': 'ज'
 
 _SENTENCE_SPLIT_RE = re.compile(r"([।॥!?\.])")
 
+# Latin → Devanagari phonetic transliteration (for names typed in English).
+# Digraphs must be checked before single chars; dict order is preserved in 3.7+.
+_LAT_CONS: Dict[str, str] = {
+    'sh': 'श', 'ch': 'च', 'kh': 'ख', 'gh': 'ग', 'jh': 'झ',
+    'th': 'थ', 'dh': 'ध', 'ph': 'फ', 'bh': 'भ', 'ng': 'ङ',
+    'k': 'क', 'g': 'ग', 'c': 'क', 'j': 'ज', 't': 'त', 'd': 'द',
+    'n': 'न', 'p': 'प', 'b': 'ब', 'm': 'म', 'y': 'य', 'r': 'र',
+    'l': 'ल', 'v': 'व', 'w': 'व', 's': 'स', 'h': 'ह', 'f': 'फ',
+    'z': 'ज', 'q': 'क', 'x': 'क्स',
+}
+_LAT_VOW_INDEP: Dict[str, str] = {
+    'aa': 'आ', 'ee': 'ई', 'oo': 'ऊ',
+    'a': 'अ', 'i': 'इ', 'u': 'उ', 'e': 'ए', 'o': 'ओ',
+}
+_LAT_VOW_MATRA: Dict[str, str] = {
+    'aa': 'ा', 'ee': 'ी', 'oo': 'ू',
+    'i': 'ि', 'u': 'ु', 'e': 'े', 'o': 'ो',
+    # 'a' after a consonant is the inherent vowel — no matra written
+}
+_VIRAMA = '्'
+
+
+def _transliterate_latin_word(word: str) -> str:
+    """Convert an ASCII word to its Devanagari phonetic equivalent.
+
+    Handles consonant clusters (virama insertion), vowel matras vs. independent
+    forms, and common digraphs (sh, ch, th, dh, ph, bh …).
+    Examples: kritish → क्रितिश, bibek → बिबेक, prakash → प्रकश.
+    """
+    s = word.lower()
+    out: List[str] = []
+    prev_cons = False
+    i = 0
+    while i < len(s):
+        # Long-vowel digraphs (aa / ee / oo)
+        two = s[i:i+2]
+        if two in ('aa', 'ee', 'oo'):
+            if prev_cons:
+                out.append(_LAT_VOW_MATRA[two])
+            else:
+                out.append(_LAT_VOW_INDEP[two])
+            prev_cons = False
+            i += 2
+            continue
+        # Consonant digraphs
+        if two in _LAT_CONS:
+            if prev_cons:
+                out.append(_VIRAMA)
+            out.append(_LAT_CONS[two])
+            prev_cons = True
+            i += 2
+            continue
+        ch = s[i]
+        if ch in ('a', 'i', 'u', 'e', 'o'):
+            if prev_cons:
+                if ch != 'a':          # inherent 'a' needs no matra
+                    out.append(_LAT_VOW_MATRA[ch])
+            else:
+                out.append(_LAT_VOW_INDEP[ch])
+            prev_cons = False
+        elif ch in _LAT_CONS:
+            if prev_cons:
+                out.append(_VIRAMA)
+            out.append(_LAT_CONS[ch])
+            prev_cons = True
+        # else: skip punctuation / unknown chars
+        i += 1
+    return ''.join(out)
+
 
 def _stable_seed(text: str, speaker_id: str) -> int:
     """Derive a stable 31-bit seed from the request inputs.
@@ -85,6 +152,88 @@ def _seed_rng(seed: int) -> None:
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
+
+
+def _pedalboard_enhance(wav: np.ndarray, sr: int) -> np.ndarray:
+    """Apply a studio vocal chain via Spotify pedalboard to reduce the AI quality.
+
+    Chain: HPF → mud cut → nasal cut → presence boost → air shelf
+           → de-esser → compression → subtle reverb → limiter
+
+    All values are tuned for a female Nepali voice synthesised at 22050 Hz.
+    The wet reverb level (0.04) is intentionally low — barely audible on its own
+    but removes the "perfectly dry booth" quality that betrays synthesis.
+    """
+    try:
+        from pedalboard import (
+            Pedalboard, HighpassFilter, PeakFilter, HighShelfFilter,
+            Compressor, Gain, LowShelfFilter, Limiter,
+        )
+    except ImportError:
+        return wav  # graceful fallback — no pedalboard, return unchanged
+
+    board = Pedalboard([
+        HighpassFilter(cutoff_frequency_hz=80.0),
+        LowShelfFilter(cutoff_frequency_hz=200.0, gain_db=-1.5),   # remove boom
+        PeakFilter(cutoff_frequency_hz=320.0,  gain_db=-2.5, q=1.4),  # mud / box
+        PeakFilter(cutoff_frequency_hz=900.0,  gain_db=-1.5, q=2.0),  # nasal hollow
+        PeakFilter(cutoff_frequency_hz=3500.0, gain_db=+2.5, q=1.2),  # presence / intelligibility
+        PeakFilter(cutoff_frequency_hz=6500.0, gain_db=-2.0, q=2.5),  # female de-ess (harsh sibilants)
+        HighShelfFilter(cutoff_frequency_hz=10000.0, gain_db=+2.5),   # air / breath
+        Compressor(threshold_db=-18.0, ratio=2.5, attack_ms=15.0, release_ms=80.0),
+        Gain(gain_db=1.5),
+        Limiter(threshold_db=-1.0, release_ms=100.0),
+    ])
+    # pedalboard expects shape (channels, samples) as float32
+    audio_2d = wav.reshape(1, -1).astype(np.float32)
+    processed = board(audio_2d, sr)
+    return processed.reshape(-1)
+
+
+def _apply_sentence_fades(wav: np.ndarray, fade_samples: int) -> np.ndarray:
+    """Fade-in at start and fade-out at end of a sentence chunk.
+
+    Hard-cutting stitched chunks produces audible seams because the VITS
+    model generates a brief leading/trailing silence whose amplitude envelope
+    doesn't match the adjacent chunk. Applying a short linear fade to each
+    chunk before stitching smooths those transitions.
+    """
+    if len(wav) < 2 * fade_samples + 1:
+        return wav
+    out = wav.copy()
+    ramp = np.linspace(0.0, 1.0, fade_samples, dtype=np.float32)
+    out[:fade_samples] *= ramp
+    out[-fade_samples:] *= ramp[::-1]
+    return out
+
+
+def _crossfade_stitch(chunks: List[np.ndarray], cf_samples: int) -> np.ndarray:
+    """Stitch sentence chunks using a linear crossfade overlap.
+
+    Instead of hard-cutting with silence between sentences, the end of chunk[i]
+    fades out while the start of chunk[i+1] fades in and both are mixed over
+    cf_samples. This preserves per-sentence prosody (each chunk synthesised as
+    a complete utterance) while removing the audible amplitude reset at joints.
+    The overlap region is the model's natural trailing/leading silence, so the
+    perceived pause at each boundary stays at roughly half the model's own pause
+    rather than doubling up with added silence.
+    """
+    if not chunks:
+        return np.zeros(1, dtype=np.float32)
+    if len(chunks) == 1:
+        return chunks[0]
+
+    fade_out = np.linspace(1.0, 0.0, cf_samples, dtype=np.float32)
+    fade_in  = np.linspace(0.0, 1.0, cf_samples, dtype=np.float32)
+
+    result = chunks[0].copy()
+    for nxt in chunks[1:]:
+        if len(result) < cf_samples or len(nxt) < cf_samples:
+            result = np.concatenate([result, nxt])
+            continue
+        overlap = result[-cf_samples:] * fade_out + nxt[:cf_samples] * fade_in
+        result = np.concatenate([result[:-cf_samples], overlap, nxt[cf_samples:]])
+    return result.astype(np.float32)
 
 
 def _split_sentences(text: str) -> List[str]:
@@ -116,6 +265,10 @@ class VITSProvider(TTSProvider):
         self._alias: Dict[str, str] = {}
         self._voices_meta: List[Dict[str, Any]] = []
         self._allowed_chars = ""
+        # Serializes the set-then-infer of shared model scale attributes so two
+        # concurrent synthesis calls in one process can't clobber each other's
+        # length/noise scales (audit M).
+        self._infer_lock = threading.Lock()
 
     # --- TTSProvider interface -------------------------------------------------
 
@@ -242,6 +395,10 @@ class VITSProvider(TTSProvider):
             text = text.replace(k, v)
         text = text.replace("़", "")  # stray combining nukta
 
+        # Transliterate any remaining ASCII words (e.g. names typed in English)
+        # after acronym expansion so recognised terms like API are already gone.
+        text = re.sub(r'[A-Za-z]+', lambda m: _transliterate_latin_word(m.group(0)), text)
+
         sanitized = "".join(c for c in text if c in self._allowed_chars)
         return re.sub(r"\s+", " ", sanitized).strip()
 
@@ -258,20 +415,24 @@ class VITSProvider(TTSProvider):
                      noise_scale: float, noise_scale_dp: float) -> np.ndarray:
         from TTS.tts.utils.synthesis import synthesis
 
-        if hasattr(self.model, "length_scale"):
-            self.model.length_scale = length_scale
-        if hasattr(self.model, "inference_noise_scale"):
-            self.model.inference_noise_scale = noise_scale
-        if hasattr(self.model, "inference_noise_scale_dp"):
-            self.model.inference_noise_scale_dp = noise_scale_dp
+        # length_scale / inference_noise_scale* are attributes on the shared
+        # model instance. Hold the lock across the set AND the inference so a
+        # concurrent call can't overwrite the scales mid-synthesis (audit M).
+        with self._infer_lock:
+            if hasattr(self.model, "length_scale"):
+                self.model.length_scale = length_scale
+            if hasattr(self.model, "inference_noise_scale"):
+                self.model.inference_noise_scale = noise_scale
+            if hasattr(self.model, "inference_noise_scale_dp"):
+                self.model.inference_noise_scale_dp = noise_scale_dp
 
-        with torch.no_grad():
-            out = synthesis(
-                model=self.model, text=text, CONFIG=self.config,
-                use_cuda=(self.device == "cuda"), speaker_id=sid,
-                style_wav=None, style_text=None, use_griffin_lim=False,
-                do_trim_silence=False, d_vector=None, language_id=None,
-            )
+            with torch.no_grad():
+                out = synthesis(
+                    model=self.model, text=text, CONFIG=self.config,
+                    use_cuda=(self.device == "cuda"), speaker_id=sid,
+                    style_wav=None, style_text=None, use_griffin_lim=False,
+                    do_trim_silence=False, d_vector=None, language_id=None,
+                )
         wav = np.asarray(out["wav"], dtype=np.float32)
         return wav.squeeze() if wav.ndim > 1 else wav
 
@@ -310,18 +471,39 @@ class VITSProvider(TTSProvider):
             # each sentence reproducible regardless of how many precede it.
             base_seed = _stable_seed(clean, speaker_id)
 
-            # The model was trained on single sentences — synthesize each
-            # sentence separately and stitch with a short silence so prosody
-            # stays in-distribution and natural.
-            sents = _split_sentences(clean)
-            gap = np.zeros(int(DEFAULT_SENTENCE_PAUSE * self.sample_rate), dtype=np.float32)
-            chunks: List[np.ndarray] = []
-            for i, s in enumerate(sents):
-                _seed_rng(base_seed + i)
-                chunks.append(self._synth_chunk(s, sid, **scales))
-                if i < len(sents) - 1:
-                    chunks.append(gap)
-            wav = np.concatenate(chunks).astype(np.float32) if chunks else np.zeros(1, np.float32)
+            _seed_rng(base_seed)
+            if tuning.get("no_split"):
+                wav = self._synth_chunk(clean, sid, **scales)
+            else:
+                sents = _split_sentences(clean)
+                fade_samples = int(tuning.get("fade_ms", 0) * self.sample_rate / 1000)
+                chunks: List[np.ndarray] = []
+                for i, s in enumerate(sents):
+                    _seed_rng(base_seed + i)
+                    chunk = self._synth_chunk(s, sid, **scales)
+                    if fade_samples:
+                        chunk = _apply_sentence_fades(chunk, fade_samples)
+                    chunks.append(chunk)
+                cf_ms = tuning.get("crossfade_ms", 0)
+                if cf_ms > 0:
+                    # Crossfade stitching: overlap adjacent sentence chunks by
+                    # cf_ms milliseconds so boundaries blend rather than hard-cut.
+                    # No added silence gap — the model's own trailing/leading
+                    # silence provides the natural pause at each sentence boundary.
+                    cf_samples = int(cf_ms * self.sample_rate / 1000)
+                    wav = _crossfade_stitch(chunks, cf_samples)
+                else:
+                    pause_sec = tuning.get("sentence_pause", DEFAULT_SENTENCE_PAUSE)
+                    gap = np.zeros(int(pause_sec * self.sample_rate), dtype=np.float32)
+                    parts: List[np.ndarray] = []
+                    for i, chunk in enumerate(chunks):
+                        parts.append(chunk)
+                        if i < len(chunks) - 1:
+                            parts.append(gap)
+                    wav = np.concatenate(parts).astype(np.float32) if parts else np.zeros(1, np.float32)
+
+            if tuning.get("enhance"):
+                wav = _pedalboard_enhance(wav, self.sample_rate)
 
             if abs(pitch) > 0.01:
                 import librosa

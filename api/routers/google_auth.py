@@ -53,7 +53,8 @@ def _state_key(state: str) -> str:
 def _create_access_token(data: dict) -> str:
     to_encode = data.copy()
     expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode.update({"exp": expire, "jti": str(uuid.uuid4())})
+    # iat enables the password-reset session cutoff (audit M).
+    to_encode.update({"exp": expire, "iat": datetime.utcnow(), "jti": str(uuid.uuid4())})
     return jose_jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
@@ -239,7 +240,8 @@ async def google_callback(
         "id": user_id,
         "role": role,
         "full_name": name,
-        "profile_picture": picture,
+        # profile_picture omitted: a base64 avatar here bloats the JWT past
+        # Cloudflare/nginx header limits (520). The UI reads it from /auth/me.
         "auth_provider": "google",
     })
 
