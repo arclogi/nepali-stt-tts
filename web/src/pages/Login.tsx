@@ -5,6 +5,7 @@ import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Eye, EyeOff, Loader2, LockKeyhole, Mail, ShieldCheck, UserPlus, KeyRound, X } from 'lucide-react';
 import { NeuralGrid, NoiseTexture, PageTransition } from '../components/VisualElements';
 import { API_BASE_URL } from '../utils/config';
+import { errorDetail } from '../utils/errors';
 
 type AuthMode = 'signin' | '2fa_verify';
 type ResetStep = 'request' | 'verify' | 'success';
@@ -57,7 +58,7 @@ const Login = () => {
       setResetInfo(res.data?.message || "If the account exists, a reset code has been sent.");
       setResetStep('verify');
     } catch (err) {
-      setResetError(axios.isAxiosError(err) ? err.response?.data?.detail || "Could not send code." : "Network error.");
+      setResetError(axios.isAxiosError(err) ? errorDetail(err, "Could not send code.") : "Network error.");
     } finally {
       setResetLoading(false);
     }
@@ -76,7 +77,7 @@ const Login = () => {
       setResetStep('success');
       setResetInfo("Password updated. You can now sign in with your new credentials.");
     } catch (err) {
-      setResetError(axios.isAxiosError(err) ? err.response?.data?.detail || "Reset failed." : "Network error.");
+      setResetError(axios.isAxiosError(err) ? errorDetail(err, "Reset failed.") : "Network error.");
     } finally {
       setResetLoading(false);
     }
@@ -145,11 +146,9 @@ const Login = () => {
         navigate(postLoginTarget(res.data.role), { replace: true });
       }
     } catch (err) {
-      if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.detail || "Handshake failed.");
-      } else {
-        setError("An unexpected error occurred.");
-      }
+      // errorDetail flattens FastAPI 422 arrays / structured details to a
+      // string so we never set a non-string into state (audit M).
+      setError(axios.isAxiosError(err) ? errorDetail(err, "Handshake failed.") : "An unexpected error occurred.");
     } finally {
       setIsLoading(false);
     }

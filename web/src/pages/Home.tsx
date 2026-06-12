@@ -1,86 +1,190 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Pause, Play } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
 import { CoinsIcon } from '../components/CoinsIcon';
 import { AsrIcon, TtsIcon, TelemetryIcon, RegistryIcon, GlobeIcon, WaveIcon, ShieldIcon, CpuIcon, FileTextIcon } from '../components/icons';
+import { API_BASE_URL } from '../utils/config';
 
 
-/* Equalizer bar params — computed once at module load (no per-render randomness). */
-const EQ_BARS = Array.from({ length: 20 }, (_, i) => {
-  const idle = 4 + Math.round(Math.abs(Math.sin(i * 1.3)) * 7);
-  const peak = 12 + Math.round(Math.abs(Math.sin(i * 0.6 + 0.8)) * 22);
-  return {
-    idleSeq: [idle, idle + 3, idle, idle + 5, idle],
-    peakSeq: [peak * 0.4, peak, peak * 0.55, peak * 0.9, peak * 0.4],
-    dur: 1.0 + (i % 6) * 0.16,
-    delay: (i % 9) * 0.07,
-  };
-});
+const GREETING_VOICES = [
+  { id: 'Sita',    label: 'Sita Voice' },
+  { id: 'Gita',    label: 'Gita Voice' },
+  { id: 'Bibek',   label: 'Bibek Voice' },
+  { id: 'Prakash', label: 'Prakash Voice' },
+];
 
-/* Voice-demo strip — a section inside the hero card; plays a pre-rendered Sita intro. */
+/* Personalized greeting demo — type your name, pick a voice, hear it live. */
 const VoiceDemoStrip = () => {
-  const [playing, setPlaying] = useState(false);
+  const [name, setName] = useState('');
+  const [voiceId, setVoiceId] = useState('Sita');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'playing'>('idle');
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const blobUrlRef = useRef<string | null>(null);
+  const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelledRef = useRef(false);
 
-  const toggle = () => {
-    const a = audioRef.current;
-    if (!a) return;
-    if (a.paused) {
-      a.currentTime = 0;
-      a.play().catch(() => undefined);
-    } else {
-      a.pause();
+  // Cancel a running poll + free the blob URL if the visitor leaves the page
+  // mid-demo (audit H17).
+  useEffect(() => {
+    return () => {
+      cancelledRef.current = true;
+      if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
+      if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+    };
+  }, []);
+
+  const handlePlay = async () => {
+    if (status === 'loading') return;
+
+    if (status === 'playing' && audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      return;
+    }
+
+    setStatus('loading');
+    try {
+      // Unmetered public demo: the server builds the greeting and debits no
+      // credits, so visitors and free-tier users can preview voices freely.
+      // No Authorization header on purpose — the job is owned by guest:<ip>
+      // and polled the same way.
+      const res = await fetch(`${API_BASE_URL}/tts/demo`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name.trim(), voice: voiceId }),
+      });
+      if (!res.ok) throw new Error('demo enqueue failed');
+      const { job_id: jobId } = await res.json();
+      if (!jobId) throw new Error('no job id');
+
+      // Poll the shared status endpoint until the WAV is ready (it streams
+      // JSON status frames while PENDING, then the audio blob on SUCCESS).
+      cancelledRef.current = false;
+      const deadline = Date.now() + 30_000;
+      const poll = async () => {
+        if (cancelledRef.current) return;
+        try {
+          const r = await fetch(`${API_BASE_URL}/tts/status/${jobId}`);
+          if (cancelledRef.current) return;
+          const ct = r.headers.get('content-type') || '';
+          if (r.ok && ct.includes('audio/wav')) {
+            const blob = await r.blob();
+            if (cancelledRef.current) return;
+            if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+            blobUrlRef.current = URL.createObjectURL(blob);
+            if (audioRef.current) {
+              audioRef.current.src = blobUrlRef.current;
+              // Leave the 'loading' state as soon as playback resolves OR is
+              // rejected. Relying only on the onPlay event left the button stuck
+              // on "Generating…" when a browser blocked autoplay (audit H17).
+              audioRef.current.play()
+                .then(() => setStatus('playing'))
+                .catch(() => setStatus('idle'));
+            } else {
+              setStatus('idle');
+            }
+            return;
+          }
+          if (ct.includes('application/json')) {
+            const data = await r.json();
+            if (data.status === 'FAILURE') throw new Error('synthesis failed');
+          }
+          if (Date.now() < deadline) {
+            pollTimerRef.current = setTimeout(poll, 1200);
+          } else {
+            throw new Error('timeout');
+          }
+        } catch {
+          setStatus('idle');
+        }
+      };
+      poll();
+    } catch {
+      setStatus('idle');
     }
   };
 
   return (
-    <div className="border-b border-[#e0e0e0] px-7 py-6">
+    <div className="border-b border-[#393939] bg-[#161616]">
       <audio
         ref={audioRef}
-        src="/gunj-intro.wav"
-        preload="auto"
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)}
+        onPlay={() => setStatus('playing')}
+        onPause={() => setStatus('idle')}
+        onEnded={() => setStatus('idle')}
       />
-      <div className="mb-3 flex items-center justify-between">
-        <span className="carbon-label">Voice demo</span>
-        <span className="carbon-label text-arclogi-primary">Gita · नेपाली</span>
-      </div>
-      <button
-        type="button"
-        onClick={toggle}
-        aria-label="Play Nepali voice demo"
-        aria-pressed={playing}
-        className="group flex w-full items-center gap-3 text-left"
-      >
-        <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center bg-arclogi-primary text-white transition-colors group-hover:bg-[#0353e9]">
-          {playing
-            ? <Pause className="h-4 w-4 fill-current" />
-            : <Play className="h-4 w-4 translate-x-[1px] fill-current" />}
+
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-[#393939] px-5 py-2.5">
+        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.32px] text-[#8d8d8d]">Voice demo</span>
+        <span className="font-mono text-[10px] uppercase tracking-wider text-arclogi-primary">
+          {status === 'playing' ? 'speaking…' : 'नेपाली'}
         </span>
-        <span className="flex h-8 flex-1 items-center gap-[3px]" aria-hidden>
-          {EQ_BARS.map((b, i) => (
-            <motion.span
-              key={i}
-              className="flex-1 rounded-full bg-arclogi-primary"
-              animate={{ height: playing ? b.peakSeq : b.idleSeq }}
-              transition={{
-                duration: playing ? b.dur * 0.6 : b.dur * 1.7,
-                repeat: Infinity,
-                ease: 'easeInOut',
-                delay: b.delay,
-              }}
+      </div>
+
+      {/* Greeting text with inline name field */}
+      <div className="px-5 pt-4 pb-3">
+        <p className="text-sm leading-[2] text-white/80">
+          नमस्ते,{' '}
+          <span className="relative inline-flex items-center">
+            <input
+              type="text"
+              placeholder="your name"
+              maxLength={32}
+              value={name}
+              onChange={e => setName(e.target.value)}
+              className="w-28 rounded-sm border-b border-arclogi-primary bg-arclogi-primary/20 px-2 py-0.5 text-sm text-white placeholder-arclogi-primary/50 outline-none transition-colors focus:border-arclogi-primary focus:bg-arclogi-primary/30"
             />
-          ))}
-        </span>
-      </button>
-      <div className="mt-2.5 flex justify-between font-mono text-xs text-[#525252]">
-        <span>{playing ? 'Playing — Gunj speaking' : 'Hear Gunj speak'}</span>
-        <span className="text-arclogi-primary">{playing ? 'live' : 'tap to play'}</span>
+          </span>
+          {' '}जी! गुञ्ज परिवारमा तपाईंलाई हार्दिक स्वागत छ। तपाईंको विश्वासका लागि धन्यवाद। हामी तपाईंलाई उत्कृष्ट सेवा प्रदान गर्न प्रतिबद्ध छौं। कुनै सहायता आवश्यक परेमा निःसंकोच सम्पर्क गर्नुहोस्। तपाईंको दिन मङ्गलमय रहोस्।
+        </p>
       </div>
+
+      {/* Controls */}
+      <div className="flex items-center justify-between border-t border-[#393939] px-4 py-3">
+        <select
+          value={voiceId}
+          onChange={e => setVoiceId(e.target.value)}
+          className="cursor-pointer rounded-sm border border-[#393939] bg-[#262626] px-3 py-1.5 text-xs text-white outline-none transition-colors hover:border-[#525252]"
+        >
+          {GREETING_VOICES.map(v => (
+            <option key={v.id} value={v.id}>{v.label}</option>
+          ))}
+        </select>
+
+        <button
+          type="button"
+          onClick={handlePlay}
+          disabled={status === 'loading'}
+          className="flex items-center gap-2 bg-arclogi-primary px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0353e9] disabled:opacity-60"
+        >
+          {status === 'loading' ? (
+            <>
+              <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              Generating…
+            </>
+          ) : status === 'playing' ? (
+            <>
+              <Pause className="h-3.5 w-3.5 fill-current" />
+              Stop
+            </>
+          ) : (
+            <>
+              <Play className="h-3.5 w-3.5 translate-x-px fill-current" />
+              Play sample
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* CTA */}
+      <Link
+        to="/dashboard"
+        className="flex items-center justify-center gap-1.5 border-t border-[#393939] py-2.5 text-[11px] text-[#8d8d8d] transition-colors hover:text-white"
+      >
+        View our workspace <ArrowRight className="h-3 w-3" />
+      </Link>
     </div>
   );
 };

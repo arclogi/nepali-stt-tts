@@ -275,8 +275,8 @@ const VoiceCard = ({ name, subtitle, badge, selected, modelInfo, onClick }: {
 
 /* ─── TTS voices — multi-speaker arclogi-vits-v1 ─── */
 const TTS_VOICES = [
-  { id: 'Gita', name: 'Gita', native: 'गीता', subtitle: 'Warm, natural female Nepali voice', badge: 'Neural Female', modelInfo: 'arclogi-vits-v1 • Best quality' },
-  { id: 'Sita', name: 'Sita', native: 'सीता', subtitle: 'Studio-grade female Nepali voice', badge: 'Neural Female', modelInfo: 'arclogi-vits-v1 • Good quality' },
+  { id: 'Sita', name: 'Sita', native: 'सीता', subtitle: 'Studio-grade female Nepali voice', badge: 'Neural Female', modelInfo: 'arclogi-vits-v1 • Best quality' },
+  { id: 'Gita', name: 'Gita', native: 'गीता', subtitle: 'Warm, natural female Nepali voice', badge: 'Neural Female', modelInfo: 'arclogi-vits-v1 • Good quality' },
   { id: 'Bibek', name: 'Bibek', native: 'विवेक', subtitle: 'Clear, grounded male Nepali voice', badge: 'Neural Male', modelInfo: 'arclogi-vits-v1 • Best quality' },
   { id: 'Prakash', name: 'Prakash', native: 'प्रकाश', subtitle: 'Natural, even male Nepali voice', badge: 'Neural Male', modelInfo: 'arclogi-vits-v1 • Good quality' },
 ];
@@ -297,6 +297,7 @@ const relativeTime = (ts: string): string => {
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
   return `${Math.floor(diff / 86400)}d ago`;
 };
+
 
 const Dashboard = () => {
   const location = useLocation();
@@ -380,15 +381,14 @@ const Dashboard = () => {
   const chunksRef = useRef<Float32Array[]>([]);
 
   const ttsSamples = [
-    "नेपाल दक्षिण एशियामा अवस्थित एक सुन्दर, विविधतापूर्ण र सांस्कृतिक रूपमा समृद्ध देश हो। हिमाल, पहाड र तराई गरी तीन भौगोलिक क्षेत्रले बनेको हाम्रो देश प्राकृतिक स्रोत र सम्पदाले भरिपूर्ण छ।",
-    "काठमाडौं उपत्यका नेपालको राजधानी क्षेत्र हो। यहाँ पाटन, भक्तपुर र काठमाडौं गरी तीनवटा प्राचीन शहर छन् जसमा हिन्दु र बौद्ध धर्मका महत्त्वपूर्ण मन्दिर र स्तूपहरू संरक्षित छन्।",
-    "सगरमाथा विश्वको सबैभन्दा अग्लो पर्वत हो जसको उचाइ ८,८४९ मिटर छ। यो नेपाल र चीनको सिमानामा अवस्थित छ र हरेक वर्ष हजारौं पर्वतारोहीहरू यसलाई आरोहण गर्न आउँछन्।",
-    "नेपाली भाषा नेपालको राष्ट्रिय भाषा हो जुन देशभरि बोलिन्छ। यो इन्डो-आर्यन भाषा परिवारको सदस्य हो र यसलाई देवनागरी लिपिमा लेखिन्छ। भाषाको आफ्नै समृद्ध साहित्यिक परम्परा छ।",
-    "नेपालको अर्थतन्त्रमा कृषिको महत्त्वपूर्ण भूमिका छ। देशको अधिकांश जनसंख्या कृषिमा निर्भर छ र धान, मकै, गहुँ जस्ता बाली उत्पादन गरिन्छ। पर्यटन उद्योगले पनि देशको आर्थिक विकासमा योगदान दिन्छ।",
-    "नेपाल पर्यटनका लागि विश्वप्रसिद्ध देश हो। यहाँको हिमालयको अद्भुत दृश्य, प्राचीन सम्पदा, र विविध सांस्कृतिक उत्सवहरूले विदेशी पर्यटकहरूलाई आकर्षित गर्छन्। लुम्बिनी, पशुपतिनाथ र बौद्धनाथ विश्वप्रसिद्ध धार्मिक स्थलहरू हुन्।",
+    "नेपालको प्रकृति संसारकै सबैभन्दा सुन्दर मानिन्छ। हिमाल, पहाड र तराईको विविधताले यो देशलाई अनुपम बनाउँछ। बिहानको उज्यालोमा हिमालको शिखर सुनको रंगमा चम्किन्छ। हावाले ल्याएको चिसो सुगन्धले मन शान्त पार्छ। यहाँको प्रकृतिमा एक पटक आउनेले पटक पटक फर्कन मन गर्छ।",
+    "आजको युगमा प्रविधिले हाम्रो जीवन सजिलो बनाएको छ। मोबाइल फोनबाट हामी विश्वका जुनसुकै कुनामा रहेका मान्छेसँग कुरा गर्न सक्छौँ। इन्टरनेटको माध्यमबाट ज्ञान र सूचनाको ढोका सबैका लागि खुलेको छ। नेपालमा पनि डिजिटल क्रान्तिले नयाँ सम्भावनाहरू ल्याएको छ। युवा पुस्ताले यो अवसरलाई राम्रोसँग उपयोग गर्नुपर्छ।",
+    "नेपालमा वर्षभरि विभिन्न चाडपर्वहरू मनाइन्छन्। दसैँ र तिहार नेपालीहरूका सबैभन्दा ठूला चाड हुन्। दसैँमा टीका र जमरा लगाउने परम्परा पुस्तौँपुस्तादेखि चलिआएको छ। घरपरिवार एकठाउँमा जम्मा हुँदा मनमा आनन्द र उत्साह भरिन्छ। यी चाडपर्वहरूले हाम्रो सांस्कृतिक पहिचानलाई जीवन्त राख्छन्।",
+    "काठमाडौँको साँघुरो गल्लीमा एक वृद्ध महिला बस्थिन्। उनी हरेक बिहान आफ्नो साना बगैँचामा फूल फुलाउँथिन्। छिमेकी सबैले उनको बगैँचाको प्रशंसा गर्थे। एक दिन एक सानो बच्चाले सोध्यो — यति सुन्दर फूल कसरी फुलाउनु हुन्छ? उनले मुस्कुराउँदै भनिन् — माटोलाई माया दिए माटोले पनि माया फर्काउँछ।",
+    "नेपाल दक्षिण एसियामा अवस्थित एक सुन्दर देश हो। यहाँ संसारका सबैभन्दा अग्ला दश चुचुरामध्ये आठ वटा पर्छन्। सगरमाथा संसारकै सबैभन्दा अग्लो पर्वत हो, जसको उचाइ आठ हजार आठ सय उनान्साठी मिटर छ। नेपालमा एकसय भन्दा बढी जातजाति र भाषाहरू पाइन्छन्। यो विविधता नै नेपालको सबैभन्दा ठूलो सम्पत्ति हो।",
   ];
   const [ttsText, setTtsText] = useState(() => ttsSamples[Math.floor(Math.random() * ttsSamples.length)]);
-  const [selectedVoice, setSelectedVoice] = useState("Gita");
+  const [selectedVoice, setSelectedVoice] = useState("Sita");
   const activeVoice = TTS_VOICES.find(v => v.id === selectedVoice);
 
   // Resource caps — admin-controlled, fetched via /admin/settings/public
@@ -410,6 +410,22 @@ const Dashboard = () => {
   const sourceRef = useRef<MediaElementAudioSourceNode | null>(null);
   const animationRef = useRef<number | null>(null);
   const [frequencyBars, setFrequencyBars] = useState<number[]>(new Array(64).fill(0));
+
+  // Audit H16/H17: a dedicated ref so the recorder's AudioContext never clobbers
+  // the playback analyzer's (the two used to share audioContextRef and leak),
+  // plus trackers to revoke the last TTS blob URL and to cancel the status-poll
+  // loop on unmount.
+  const recorderCtxRef = useRef<AudioContext | null>(null);
+  const ttsObjectUrlRef = useRef<string | null>(null);
+  const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pollActiveRef = useRef(false);
+
+  // Memoize the selected-file preview URL so the JSX doesn't mint (and leak) a
+  // fresh blob URL on every render; revoke it when the file changes / unmounts.
+  const filePreviewUrl = React.useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  useEffect(() => {
+    return () => { if (filePreviewUrl) URL.revokeObjectURL(filePreviewUrl); };
+  }, [filePreviewUrl]);
 
   const initAudioAnalyzer = () => {
     if (!audioRef.current || analyserRef.current) return;
@@ -533,9 +549,11 @@ const Dashboard = () => {
         processorRef.current.disconnect();
         processorRef.current = null;
     }
-    if (audioContextRef.current) {
-        audioContextRef.current.close();
-        audioContextRef.current = null;
+    // Only the recorder context here — the playback analyzer context lives on
+    // audioContextRef and is closed by the unmount cleanup (audit H16).
+    if (recorderCtxRef.current) {
+        recorderCtxRef.current.close();
+        recorderCtxRef.current = null;
     }
     if (mediaStreamRef.current) {
         mediaStreamRef.current.getTracks().forEach(track => track.stop());
@@ -543,6 +561,20 @@ const Dashboard = () => {
     }
     chunksRef.current = [];
   };
+
+  // Unmount cleanup (audit H16/H17): cancel the status-poll loop so it can't
+  // keep hitting the API after we leave the page, close the playback analyzer
+  // AudioContext, and revoke the last TTS object URL.
+  useEffect(() => {
+    return () => {
+      pollActiveRef.current = false;
+      if (pollTimerRef.current) { clearTimeout(pollTimerRef.current); pollTimerRef.current = null; }
+      if (sourceRef.current) { try { sourceRef.current.disconnect(); } catch { /* noop */ } sourceRef.current = null; }
+      if (analyserRef.current) { try { analyserRef.current.disconnect(); } catch { /* noop */ } analyserRef.current = null; }
+      if (audioContextRef.current) { try { audioContextRef.current.close(); } catch { /* noop */ } audioContextRef.current = null; }
+      if (ttsObjectUrlRef.current) { URL.revokeObjectURL(ttsObjectUrlRef.current); ttsObjectUrlRef.current = null; }
+    };
+  }, []);
 
 
 
@@ -614,7 +646,9 @@ const Dashboard = () => {
 
       const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const audioContext = new AudioContextClass({ sampleRate: 16000 });
-      audioContextRef.current = audioContext;
+      // Keep the recorder context on its OWN ref — overwriting audioContextRef
+      // here used to strand the playback analyzer's context (audit H16).
+      recorderCtxRef.current = audioContext;
 
       const source = audioContext.createMediaStreamSource(stream);
       const processor = audioContext.createScriptProcessor(4096, 1, 1);
@@ -722,19 +756,43 @@ const Dashboard = () => {
     const endpoint = type === 'asr' ? 'asr/status' : 'tts/status';
     let transientFailures = 0;
     const MAX_TRANSIENT = 5;
+    const POLL_DEADLINE_MS = 3 * 60 * 1000; // give up after 3 min (audit H17)
+    const deadline = Date.now() + POLL_DEADLINE_MS;
+
+    // Supersede any previous poll loop and arm this one.
+    if (pollTimerRef.current) { clearTimeout(pollTimerRef.current); pollTimerRef.current = null; }
+    pollActiveRef.current = true;
+
+    const stop = () => { pollActiveRef.current = false; };
+    const schedule = (ms: number) => {
+        pollTimerRef.current = setTimeout(() => { if (pollActiveRef.current) poll(); }, ms);
+    };
 
     const poll = async () => {
+        // Bail if cancelled (navigation/unmount/new job) or past the deadline.
+        if (!pollActiveRef.current) return;
+        if (Date.now() > deadline) {
+            stop();
+            setError("The job is taking longer than expected. Please try again.");
+            setIsLoading(false);
+            return;
+        }
         try {
             const auth = buildAuthHeaders();
             const res = await axios.get(`${API_BASE_URL}/${endpoint}/${jobId}`, {
                 ...(type === 'tts' ? { responseType: 'blob' } : {}),
                 headers: auth,
             });
+            if (!pollActiveRef.current) return; // cancelled while awaiting
             transientFailures = 0; // reset on success
             const contentType = String(res.headers['content-type'] ?? '');
             if (type === 'tts' && contentType === 'audio/wav') {
+                stop();
                 const audioBlob = res.data;
+                // Revoke the previous synthesis URL before minting a new one.
+                if (ttsObjectUrlRef.current) URL.revokeObjectURL(ttsObjectUrlRef.current);
                 const audioUrl = URL.createObjectURL(audioBlob);
+                ttsObjectUrlRef.current = audioUrl;
                 const latency = res.headers['x-latency-ms'];
                 setResult({ transcription: `Neural synthesis complete. Profile: ${selectedVoice}`, latency_ms: parseInt(latency || "0"), audioBlob });
                 if (audioRef.current) {
@@ -745,19 +803,29 @@ const Dashboard = () => {
                 fetchHistory();
                 return;
             }
-            if (type === 'asr' && res.data.status === 'SUCCESS') { setResult(res.data.result); setIsLoading(false); fetchHistory(); return; }
+            if (type === 'asr' && res.data.status === 'SUCCESS') {
+                stop();
+                const r = res.data.result;
+                // The worker now flags engine failures explicitly (audit H3) —
+                // surface them instead of rendering the error as a transcript.
+                if (r && r.error) { setError("Transcription failed. Your credit was not charged. Please try again."); }
+                else { setResult(r); }
+                setIsLoading(false); fetchHistory(); return;
+            }
             let data = res.data;
             if (type === 'tts' && contentType?.includes('application/json')) {
                 const text = await res.data.text(); data = JSON.parse(text);
             }
-            if (data.status === 'FAILURE') { setError(`Engine reported a failure: ${data.error || 'Unknown error'}`); setIsLoading(false); }
-            else if (data.status === 'SUCCESS' && type === 'asr') { setResult(data.result); setIsLoading(false); fetchHistory(); }
-            else { setTimeout(poll, 1500); }
+            if (data.status === 'FAILURE') { stop(); setError(`Engine reported a failure: ${data.error || 'Unknown error'}`); setIsLoading(false); }
+            else if (data.status === 'SUCCESS' && type === 'asr') { stop(); setResult(data.result); setIsLoading(false); fetchHistory(); }
+            else { schedule(1500); }
         } catch (err) {
+            if (!pollActiveRef.current) return;
             if (axios.isAxiosError(err)) {
                 const status = err.response?.status;
                 // Hard stop only on ownership denial
                 if (status === 403) {
+                    stop();
                     setError(errorDetail(err, "Access denied."));
                     setIsLoading(false);
                     return;
@@ -765,10 +833,11 @@ const Dashboard = () => {
                 // Retry on transient network / server errors
                 transientFailures++;
                 if (transientFailures < MAX_TRANSIENT) {
-                    setTimeout(poll, 2000 * transientFailures);
+                    schedule(2000 * transientFailures);
                     return;
                 }
             }
+            stop();
             console.error("Polling failed after retries", err);
             setError("Engine unreachable. Please try again.");
             setIsLoading(false);
@@ -819,6 +888,8 @@ const Dashboard = () => {
       const link = document.createElement('a'); link.href = url;
       link.setAttribute('download', `gunj_tts_${selectedVoice.toLowerCase()}.wav`);
       document.body.appendChild(link); link.click(); link.remove();
+      // Revoke once the download has had time to start (audit H16).
+      setTimeout(() => window.URL.revokeObjectURL(url), 10000);
     }
   };
 
@@ -1003,7 +1074,7 @@ const Dashboard = () => {
                         {file && !isRecording && (
                           <div className="bg-white border border-[#e0e0e0] p-3">
                             <p className="carbon-label mb-1.5">Preview</p>
-                            <audio src={URL.createObjectURL(file)} controls className="w-full outline-none h-8" />
+                            <audio src={filePreviewUrl ?? undefined} controls className="w-full outline-none h-8" />
                           </div>
                         )}
 
@@ -1242,15 +1313,17 @@ const Dashboard = () => {
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
 
                       {/* Left: Script input */}
-                      <div className="flex flex-col gap-4">
+                      <div className="flex flex-col gap-3">
+
                         <textarea
                           value={ttsText}
-                          onChange={(e) => setTtsText(e.target.value)}
+                          onChange={e => setTtsText(e.target.value)}
+                          placeholder="नेपाली पाठ टाइप गर्नुस् वा टाँस्नुस्…"
                           className={clsx(
-                            "w-full min-h-[224px] flex-1 bg-white border px-4 py-3 text-base font-normal text-[#161616] focus:outline-none transition-colors resize-none",
-                            ttsOverLimit ? "border-[#da1e28] focus:border-[#da1e28]" : "border-[#c6c6c6] focus:border-arclogi-primary"
+                            "w-full min-h-[224px] resize-none border bg-white px-4 py-3 text-base font-normal text-[#161616] placeholder:text-[#a8a8a8] focus:outline-none",
+                            ttsOverLimit ? "border-[#da1e28]" : "border-[#c6c6c6] focus:border-arclogi-primary"
                           )}
-                          placeholder="Type or paste Nepali text here..."
+                          style={{ lineHeight: '1.5' }}
                         />
 
                         <div className="flex items-end justify-between gap-4 flex-wrap">

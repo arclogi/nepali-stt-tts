@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Check, Eye, EyeOff, Loader2, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
 import { NeuralGrid, NoiseTexture, PageTransition } from '../components/VisualElements';
 import { API_BASE_URL } from '../utils/config';
+import { errorDetail } from '../utils/errors';
 
 const GoogleLogo = () => (
   <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -40,11 +41,8 @@ const Signup = () => {
       await axios.post(`${API_BASE_URL}/auth/signup`, { email, password });
       navigate('/login', { state: { message: "Account created. You can now sign in." } });
     } catch (err) {
-      if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.detail || "Registration failed.");
-      } else {
-        setError("An unexpected error occurred.");
-      }
+      // Flatten FastAPI 422 validation arrays to a string (audit M).
+      setError(axios.isAxiosError(err) ? errorDetail(err, "Registration failed.") : "An unexpected error occurred.");
     } finally {
       setIsLoading(false);
     }

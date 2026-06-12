@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import clsx from 'clsx';
 import { motion, AnimatePresence } from 'framer-motion';
-import { decodeUserFromToken } from '../utils/config';
+import { decodeUserFromToken, API_BASE_URL } from '../utils/config';
 import type { DecodedUser } from '../utils/config';
 
 const GunjLogo = () => (
@@ -21,6 +21,18 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
   const token = localStorage.getItem('arclogi_token');
   const user = React.useMemo(() => token ? decodeUserFromToken(token) as DecodedUser : null, [token]);
+  // Avatar is no longer carried in the JWT (it bloated the token past proxy
+  // header limits → Cloudflare 520). Fetch it from /auth/me instead.
+  const [avatar, setAvatar] = React.useState('');
+  React.useEffect(() => {
+    if (!token) { setAvatar(''); return; }
+    let cancelled = false;
+    fetch(`${API_BASE_URL}/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => { if (!cancelled && d) setAvatar(d.profile_picture || ''); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [token]);
   const ADMIN_ROLES = ['super_admin', 'model_trainer', 'researcher', 'staff'];
   const canAccessAdmin = !!user && ADMIN_ROLES.includes((user.role || '').toLowerCase());
 
@@ -65,8 +77,8 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
               <>
                 {user && (
                   <Link to="/profile" className="flex h-14 items-center gap-3 border-l border-[#393939] px-4 text-left transition-colors hover:bg-[#262626]">
-                    {user.profile_picture ? (
-                      <img src={user.profile_picture} alt={user.full_name || user.name} className="h-7 w-7 rounded-full object-cover" />
+                    {(avatar || user.profile_picture) ? (
+                      <img src={avatar || user.profile_picture} alt={user.full_name || user.name} className="h-7 w-7 rounded-full object-cover" />
                     ) : (
                       <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#393939] text-xs font-semibold text-white">
                         {(user.full_name || user.name || 'U').charAt(0)}
@@ -187,7 +199,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
                 </div>
               </div>
 
-              <nav className="grid grid-cols-3 text-sm font-medium md:flex md:flex-wrap md:items-center md:gap-y-2">
+              <nav className="flex flex-wrap justify-center gap-x-1 text-sm font-medium md:items-center md:gap-y-2">
                 <Link
                   to="/api-docs"
                   className="py-1.5 px-2 text-center text-arclogi-primary transition-colors hover:text-[#000000] md:px-4 md:text-left"

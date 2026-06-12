@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import {
@@ -1925,7 +1925,7 @@ const UpgradeRequestsView = ({ token }: { token: string | null }) => {
   const [filter, setFilter]     = useState<'pending' | 'approved' | 'rejected'>('pending');
   const [acting, setActing]     = useState<number | null>(null);
 
-  const fetchRequests = async (status = filter) => {
+  const fetchRequests = useCallback(async (status = filter) => {
     if (!token) return;
     setLoading(true);
     try {
@@ -1935,9 +1935,9 @@ const UpgradeRequestsView = ({ token }: { token: string | null }) => {
       setRequests(data.requests || []);
     } catch { setRequests([]); }
     finally { setLoading(false); }
-  };
+  }, [token, filter]);
 
-  useEffect(() => { fetchRequests(filter); }, [filter]);
+  useEffect(() => { fetchRequests(filter); }, [filter, fetchRequests]);
 
   const act = async (id: number, action: 'approve' | 'reject') => {
     if (!token) return;
@@ -1947,7 +1947,7 @@ const UpgradeRequestsView = ({ token }: { token: string | null }) => {
         headers: { Authorization: `Bearer ${token}` },
       });
       fetchRequests(filter);
-    } catch (e) { alert('Action failed'); }
+    } catch { alert('Action failed'); }
     finally { setActing(null); }
   };
 
@@ -2062,6 +2062,12 @@ const Admin = () => {
   const [createdUserSecret, setCreatedUserSecret] = useState<string | null>(null);
   const ws = useRef<WebSocket | null>(null);
   const retryCount = useRef(0);
+  // Audit H14: track the pending reconnect timer and a "tearing down" flag so
+  // the socket's onclose handler can't resurrect a connection after the effect
+  // unmounts/re-runs (which otherwise spawned an ever-multiplying reconnect
+  // loop calling setState on an unmounted component).
+  const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wsClosing = useRef(false);
 
   const token = localStorage.getItem('arclogi_token');
   const [userRole, setUserRole] = useState(localStorage.getItem('arclogi_role') || 'user');
@@ -2113,18 +2119,32 @@ const Admin = () => {
     };
 
     try {
-      const [u, asr, tts, train, an, s, l, sl, ds, ut] = await Promise.all([
-        safeFetch(`${API_BASE_URL}/admin/users`, ['super_admin', 'researcher']),
-        safeFetch(`${API_BASE_URL}/admin/models/asr`, ['super_admin', 'model_trainer', 'researcher']),
-        safeFetch(`${API_BASE_URL}/admin/models/tts`, ['super_admin', 'model_trainer', 'researcher']),
-        safeFetch(`${API_BASE_URL}/training/jobs`, ['super_admin', 'model_trainer', 'researcher']),
-        safeFetch(`${API_BASE_URL}/admin/analytics`, ['super_admin', 'model_trainer', 'researcher', 'staff']),
-        safeFetch(`${API_BASE_URL}/admin/settings`, ['super_admin', 'researcher', 'staff']),
-        safeFetch(`${API_BASE_URL}/admin/audit-logs`, ['super_admin', 'researcher', 'staff']),
-        safeFetch(`${API_BASE_URL}/admin/system-logs`, ['super_admin', 'researcher', 'staff']),
-        safeFetch(`${API_BASE_URL}/mlops/datasets`, ['super_admin', 'model_trainer', 'researcher']),
-        safeFetch(`${API_BASE_URL}/admin/user-tracking`, ['super_admin', 'researcher', 'staff']),
-      ]);
+      // Throttle the initial dashboard load. Firing all ~10 authenticated
+      // calls as one HTTP/2 burst made Cloudflare return 520 for the whole
+      // batch (the requests never reached the origin). Running ≤3 at a time
+      // avoids that while keeping result order for the destructure below.
+      const tasks: Array<() => Promise<any>> = [
+        () => safeFetch(`${API_BASE_URL}/admin/users`, ['super_admin', 'researcher']),
+        () => safeFetch(`${API_BASE_URL}/admin/models/asr`, ['super_admin', 'model_trainer', 'researcher']),
+        () => safeFetch(`${API_BASE_URL}/admin/models/tts`, ['super_admin', 'model_trainer', 'researcher']),
+        () => safeFetch(`${API_BASE_URL}/training/jobs`, ['super_admin', 'model_trainer', 'researcher']),
+        () => safeFetch(`${API_BASE_URL}/admin/analytics`, ['super_admin', 'model_trainer', 'researcher', 'staff']),
+        () => safeFetch(`${API_BASE_URL}/admin/settings`, ['super_admin', 'researcher', 'staff']),
+        () => safeFetch(`${API_BASE_URL}/admin/audit-logs`, ['super_admin', 'researcher', 'staff']),
+        () => safeFetch(`${API_BASE_URL}/admin/system-logs`, ['super_admin', 'researcher', 'staff']),
+        () => safeFetch(`${API_BASE_URL}/mlops/datasets`, ['super_admin', 'model_trainer', 'researcher']),
+        () => safeFetch(`${API_BASE_URL}/admin/user-tracking`, ['super_admin', 'researcher', 'staff']),
+      ];
+      const results: any[] = new Array(tasks.length);
+      let cursor = 0;
+      const runNext = async (): Promise<void> => {
+        const i = cursor++;
+        if (i >= tasks.length) return;
+        results[i] = await tasks[i]();
+        await runNext();
+      };
+      await Promise.all([runNext(), runNext(), runNext()]); // 3 concurrent
+      const [u, asr, tts, train, an, s, l, sl, ds, ut] = results;
 
       if (u) setUsers(Array.isArray(u) ? u : []);
       if (asr) setAsrModels(Array.isArray(asr) ? asr : []);
@@ -2163,8 +2183,10 @@ const Admin = () => {
     };
     verifyRole();
 
+    wsClosing.current = false;
+
     const connect = () => {
-        if (!token) return;
+        if (!token || wsClosing.current) return;
         if (ws.current) {
             ws.current.onclose = null;
             ws.current.close();
@@ -2193,10 +2215,13 @@ const Admin = () => {
 
         ws.current.onclose = (e: CloseEvent) => {
             setIsConnected(false);
+            // Don't reconnect if the component is tearing down — that loop
+            // outlived the page and multiplied on every effect re-run (H14).
+            if (wsClosing.current) return;
             console.warn(`WS: Link severed (Code: ${e.code}). Attempting re-sync...`);
             const delay = Math.min(1000 * Math.pow(2, retryCount.current), 10000);
             retryCount.current++;
-            setTimeout(connect, delay);
+            reconnectTimer.current = setTimeout(connect, delay);
         };
     };
 
@@ -2212,7 +2237,20 @@ const Admin = () => {
     }, 30000); // Reduced from 5s to 30s — telemetry is via WebSocket, bulk data doesn't need 5s polling
 
     return () => {
-        if (ws.current) ws.current.close();
+        // Mark teardown first so any in-flight onclose won't reschedule, then
+        // cancel a pending reconnect and detach handlers before closing.
+        wsClosing.current = true;
+        if (reconnectTimer.current) {
+            clearTimeout(reconnectTimer.current);
+            reconnectTimer.current = null;
+        }
+        if (ws.current) {
+            ws.current.onopen = null;
+            ws.current.onmessage = null;
+            ws.current.onclose = null;
+            ws.current.close();
+            ws.current = null;
+        }
         clearInterval(interval);
     };
   }, [token, fetchData, handleLogout]);
