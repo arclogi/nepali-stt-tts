@@ -108,6 +108,9 @@ $PYTHON_CMD scripts/migrate_tts_multispeaker.py || die "migrate_tts_multispeaker
 $PYTHON_CMD scripts/migrate_api_tokens.py   || die "migrate_api_tokens.py failed"
 $PYTHON_CMD scripts/migrate_user_tier.py    || die "migrate_user_tier.py failed"
 $PYTHON_CMD scripts/migrate_user_credits.py || die "migrate_user_credits.py failed"
+# Billing tier-upgrade requests table — the billing router INSERTs into this
+# on the first upgrade submission; without it a fresh deploy 500s (audit H7).
+$PYTHON_CMD scripts/migrate_upgrade_requests.py || die "migrate_upgrade_requests.py failed"
 
 info "Seeding model registry..."
 if ! $PYTHON_CMD scripts/seed_models.py; then
@@ -141,9 +144,12 @@ export DEVICE="$DEVICE_SETTING"
 [[ "$(uname)" == "Darwin" ]] && export OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES
 
 info "Starting Celery worker    → logs/worker.log"
+# -B embeds the beat scheduler in this single local worker so the asr/tts
+# worker-ready heartbeats fire and /ready stays green (audit H13). Without it
+# the 180s readiness flags expire ~3 min after boot and /ready flips to 503.
 $PYTHON_CMD -m celery -A api.celery_worker.celery worker \
     -Q asr_queue,tts_queue,training_queue,celery \
-    --loglevel=info --pool=solo \
+    --loglevel=info --pool=solo -B \
     >logs/worker.log 2>&1 &
 
 info "Starting API (port 8000)  → logs/api.log"

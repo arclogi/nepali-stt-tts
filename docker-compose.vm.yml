@@ -5,7 +5,12 @@ services:
       - "127.0.0.1:6380:6379"
     restart: always
     # NST-117: VM is 31GB/8vCPU (verified via free -h). Redis app-level cap 2GB.
-    command: redis-server --maxmemory 2gb --maxmemory-policy allkeys-lru
+    # Audit H12: policy MUST be `noeviction`. Redis is the Celery broker AND
+    # result backend, so `allkeys-lru` could silently evict queued task
+    # messages, results, and the /ready readiness flags under memory pressure —
+    # jobs would vanish and clients poll PENDING forever. With noeviction a full
+    # broker fails the write loudly instead of dropping work.
+    command: redis-server --maxmemory 2gb --maxmemory-policy noeviction
     # Container ceiling slightly above the app-level maxmemory.
     mem_limit: 2560m
     memswap_limit: 2560m
@@ -27,7 +32,8 @@ services:
              /opt/venv/bin/python scripts/migrate_tts_multispeaker.py
              /opt/venv/bin/python scripts/migrate_api_tokens.py
              /opt/venv/bin/python scripts/migrate_user_tier.py
-             /opt/venv/bin/python scripts/migrate_user_credits.py"
+             /opt/venv/bin/python scripts/migrate_user_credits.py
+             /opt/venv/bin/python scripts/migrate_upgrade_requests.py"
     volumes:
       - "./api:/app/api"
       - "./database:/app/database"
@@ -59,6 +65,10 @@ services:
       - "./api:/app/api:ro"
       - "./database:/app/database"
       - "./datasets:/app/datasets:ro"
+      # Payment receipts (billing upgrade requests) are written under
+      # /app/data/receipts and are the proof admins use to approve paid tiers.
+      # Must be a host-mounted volume or they vanish on `up --build` (audit H8).
+      - "./data:/app/data"
     env_file:
       - .env
     environment:
@@ -168,7 +178,12 @@ services:
     # it via the Docker internal network as mlflow:5000.
     ports:
       - "127.0.0.1:5050:5000"
-    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:///mlflow.db --default-artifact-root /app/artifacts
+    # Audit H8: use an ABSOLUTE store path under the mounted volume. The image
+    # workdir is `/`, so the relative `sqlite:///mlflow.db` resolved to
+    # `/mlflow.db` — outside the `./mlflow_data:/app` mount — and every run's
+    # metadata was wiped on container recreation. Four slashes = absolute
+    # `/app/mlflow.db`, which persists in ./mlflow_data/.
+    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////app/mlflow.db --default-artifact-root /app/artifacts
     volumes:
       - "./mlflow_data:/app"
     restart: unless-stopped

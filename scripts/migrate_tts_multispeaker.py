@@ -29,41 +29,55 @@ def migrate():
     # --- model_versions: repoint the production TTS registry row ----------------
     mv_cols = [r[1] for r in cur.execute("PRAGMA table_info(model_versions)").fetchall()]
     if mv_cols:
-        row = cur.execute(
-            "SELECT id FROM model_versions WHERE model_type = 'tts' "
-            "ORDER BY is_active DESC, created_at DESC LIMIT 1"
+        # Idempotency guard (audit H9): this is a ONE-TIME switch from the
+        # legacy single-speaker Kriti model to arclogi-vits-v1. Once an
+        # arclogi-vits-v1 row exists, the switch is already done — DO NOT rewrite
+        # the registry again. Re-running unconditionally used to grab the
+        # most-recent TTS row (which, after an operator promoted a new model via
+        # the MLOps UI, is that newly-promoted row) and force it back to
+        # arclogi-vits-v1, clobbering the promotion on every deploy.
+        already = cur.execute(
+            "SELECT id FROM model_versions WHERE model_type = 'tts' AND version_tag = ?",
+            (NEW_TAG,),
         ).fetchone()
-
-        sets = ["version_tag = ?", "file_path = ?", "config_path = ?",
-                "status = 'production'", "is_active = 1"]
-        vals = [NEW_TAG, NEW_MODEL_PTH, NEW_CONFIG]
-        if "provider" in mv_cols:
-            sets.append("provider = 'vits'")
-        if "artifact_uri" in mv_cols:
-            sets.append("artifact_uri = ?")
-            vals.append(NEW_MODEL_PTH)
-        if "lifecycle_state" in mv_cols:
-            sets.append("lifecycle_state = 'production'")
-
-        if row:
-            cur.execute("UPDATE model_versions SET is_active = 0 WHERE model_type = 'tts'")
-            cur.execute(f"UPDATE model_versions SET {', '.join(sets)} WHERE id = ?", vals + [row[0]])
-            print(f"  model_versions: repointed TTS row {row[0]} -> {NEW_TAG}")
+        if already:
+            print(f"  model_versions: {NEW_TAG} already present ({already[0]}); leaving registry untouched.")
         else:
-            cols = ["id", "model_type", "version_tag", "file_path", "config_path",
-                    "is_active", "status"]
-            ins = [str(uuid.uuid4()), "tts", NEW_TAG, NEW_MODEL_PTH, NEW_CONFIG, 1, "production"]
+            row = cur.execute(
+                "SELECT id FROM model_versions WHERE model_type = 'tts' "
+                "ORDER BY is_active DESC, created_at DESC LIMIT 1"
+            ).fetchone()
+
+            sets = ["version_tag = ?", "file_path = ?", "config_path = ?",
+                    "status = 'production'", "is_active = 1"]
+            vals = [NEW_TAG, NEW_MODEL_PTH, NEW_CONFIG]
             if "provider" in mv_cols:
-                cols.append("provider"); ins.append("vits")
+                sets.append("provider = 'vits'")
             if "artifact_uri" in mv_cols:
-                cols.append("artifact_uri"); ins.append(NEW_MODEL_PTH)
+                sets.append("artifact_uri = ?")
+                vals.append(NEW_MODEL_PTH)
             if "lifecycle_state" in mv_cols:
-                cols.append("lifecycle_state"); ins.append("production")
-            cur.execute(
-                f"INSERT INTO model_versions ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})",
-                ins,
-            )
-            print(f"  model_versions: inserted TTS row -> {NEW_TAG}")
+                sets.append("lifecycle_state = 'production'")
+
+            if row:
+                cur.execute("UPDATE model_versions SET is_active = 0 WHERE model_type = 'tts'")
+                cur.execute(f"UPDATE model_versions SET {', '.join(sets)} WHERE id = ?", vals + [row[0]])
+                print(f"  model_versions: repointed TTS row {row[0]} -> {NEW_TAG}")
+            else:
+                cols = ["id", "model_type", "version_tag", "file_path", "config_path",
+                        "is_active", "status"]
+                ins = [str(uuid.uuid4()), "tts", NEW_TAG, NEW_MODEL_PTH, NEW_CONFIG, 1, "production"]
+                if "provider" in mv_cols:
+                    cols.append("provider"); ins.append("vits")
+                if "artifact_uri" in mv_cols:
+                    cols.append("artifact_uri"); ins.append(NEW_MODEL_PTH)
+                if "lifecycle_state" in mv_cols:
+                    cols.append("lifecycle_state"); ins.append("production")
+                cur.execute(
+                    f"INSERT INTO model_versions ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})",
+                    ins,
+                )
+                print(f"  model_versions: inserted TTS row -> {NEW_TAG}")
 
     # --- tts_models: rename/repoint the admin-facing metadata row ----------------
     tm_cols = [r[1] for r in cur.execute("PRAGMA table_info(tts_models)").fetchall()]
