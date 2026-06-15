@@ -71,6 +71,14 @@ def _enforce_demo_rate(ip: str) -> None:
         )
 
 
+# VoxCPM2 multilingual / voice-cloning engine. Nepali stays on VITS (the
+# default); clients opt into VoxCPM with engine="voxcpm".
+VALID_TTS_ENGINES = {"vits", "voxcpm"}
+VALID_VOXCPM_MODES = {"standard", "design", "clone", "ultimate"}
+# ~7 MB raw → ~9.4 MB base64. Plenty for a short reference clip; blocks abuse.
+_MAX_REF_AUDIO_B64 = 10_000_000
+
+
 class SynthesizeRequest(BaseModel):
     text: str
     voice: Optional[str] = DEFAULT_TTS_VOICE
@@ -79,6 +87,18 @@ class SynthesizeRequest(BaseModel):
     # extreme `pitch` shifts produce non-music. Clamp to musical ranges.
     tempo: Optional[float] = Field(default=1.0, ge=0.5, le=2.0)
     pitch: Optional[float] = Field(default=0.0, ge=-12.0, le=12.0)
+
+    # ── VoxCPM2 fields (ignored by the VITS engine) ──────────────────────────
+    engine: Optional[str] = Field(default="vits")
+    mode: Optional[str] = Field(default="standard")
+    language: Optional[str] = Field(default=None, max_length=40)  # display hint only
+    voice_design: Optional[str] = Field(default=None, max_length=400)
+    style: Optional[str] = Field(default=None, max_length=400)
+    reference_audio_b64: Optional[str] = Field(default=None)
+    reference_text: Optional[str] = Field(default=None, max_length=4000)
+    cfg_value: Optional[float] = Field(default=2.0, ge=1.0, le=4.0)
+    inference_timesteps: Optional[int] = Field(default=10, ge=4, le=50)
+    denoise: Optional[bool] = Field(default=None)
 
 @router.post("/synthesize", summary="Synthesize Text to Speech")
 async def synthesize_text(request: Request, data: SynthesizeRequest):
@@ -123,10 +143,41 @@ async def synthesize_text(request: Request, data: SynthesizeRequest):
             detail=f"Text has {word_count} words; limit is {max_words}. Trim or split into batches."
         )
 
-    # Normalize the requested voice to an approved production voice. Unknown
-    # values fall back to the default rather than failing the request.
-    voice = (data.voice or DEFAULT_TTS_VOICE).strip()
-    voice = next((v for v in VALID_TTS_VOICES if v.lower() == voice.lower()), DEFAULT_TTS_VOICE)
+    # Resolve the engine. Nepali VITS is the default; VoxCPM is opt-in.
+    engine = (data.engine or "vits").strip().lower()
+    if engine not in VALID_TTS_ENGINES:
+        engine = "vits"
+
+    options = None
+    if engine == "voxcpm":
+        if not settings_data.get("voxcpm_enabled", True):
+            raise HTTPException(status_code=503, detail="Multilingual engine is currently disabled by administrator.")
+        mode = (data.mode or "standard").strip().lower()
+        if mode not in VALID_VOXCPM_MODES:
+            raise HTTPException(status_code=400, detail=f"Invalid VoxCPM mode '{mode}'.")
+        if mode in ("clone", "ultimate") and not data.reference_audio_b64:
+            raise HTTPException(status_code=400, detail=f"Voice cloning mode '{mode}' requires a reference audio clip.")
+        if mode == "design" and not (data.voice_design or "").strip():
+            raise HTTPException(status_code=400, detail="Voice design mode requires a voice description.")
+        if data.reference_audio_b64 and len(data.reference_audio_b64) > _MAX_REF_AUDIO_B64:
+            raise HTTPException(status_code=400, detail="Reference audio clip is too large (max ~7 MB).")
+        options = {
+            "mode": mode,
+            "voice_design": (data.voice_design or None),
+            "style": (data.style or None),
+            "reference_audio_b64": (data.reference_audio_b64 or None),
+            "reference_text": (data.reference_text or None),
+            "cfg_value": data.cfg_value,
+            "inference_timesteps": data.inference_timesteps,
+            "denoise": data.denoise,
+        }
+        # The "voice" slot becomes a human-readable label for history/logging.
+        voice = f"VoxCPM:{mode}"
+    else:
+        # Normalize the requested voice to an approved production voice. Unknown
+        # values fall back to the default rather than failing the request.
+        voice = (data.voice or DEFAULT_TTS_VOICE).strip()
+        voice = next((v for v in VALID_TTS_VOICES if v.lower() == voice.lower()), DEFAULT_TTS_VOICE)
 
     # 3. Metering — charge once, only now. The `charge` descriptor travels with
     #    the job so a synthesis failure refunds it (audit H3). NST-107: API
@@ -146,7 +197,7 @@ async def synthesize_text(request: Request, data: SynthesizeRequest):
 
     # 4. Enqueue
     try:
-        task = tts_synthesize_task.delay(data.text, voice, data.tempo, data.pitch, user_identity, charge)
+        task = tts_synthesize_task.delay(data.text, voice, data.tempo, data.pitch, user_identity, charge, engine, options)
 
         # Same ownership rules + bounded TTL as ASR (audit M): match the Celery
         # result lifetime envelope so an expired job 404s instead of PENDING.
@@ -159,6 +210,49 @@ async def synthesize_text(request: Request, data: SynthesizeRequest):
         _refund_charge(charge)
         logger.error(f"TTS Task failed: {e}")
         raise HTTPException(status_code=500, detail="Synthesis engine unreachable.")
+
+@router.get("/engines", summary="List TTS engines, Nepali voices, and VoxCPM status")
+async def list_engines():
+    """Drives the workspace engine/voice picker. Public — no metering."""
+    from api.services.tts_service import tts_service
+    voxcpm = tts_service.voxcpm_health()
+    languages = []
+    if voxcpm.get("ready"):
+        try:
+            import httpx
+            from api.utils.config import settings
+            r = httpx.get(f"{settings.VOXCPM_SERVICE_URL.rstrip('/')}/languages", timeout=5.0)
+            languages = r.json().get("languages", [])
+        except Exception:
+            languages = []
+    return {
+        "engines": [
+            {
+                "id": "vits",
+                "name": "Nepali (arclogi-vits-v1)",
+                "kind": "nepali",
+                "ready": True,
+                "voices": [v for v in VALID_TTS_VOICES],
+                "default_voice": DEFAULT_TTS_VOICE,
+            },
+            {
+                "id": "voxcpm",
+                "name": "Multilingual & Voice Cloning (VoxCPM2)",
+                "kind": "multilingual",
+                "ready": bool(voxcpm.get("ready")),
+                "status": voxcpm,
+                "modes": sorted(VALID_VOXCPM_MODES),
+                "languages": languages,
+            },
+        ]
+    }
+
+
+@router.get("/voxcpm/health", summary="VoxCPM sidecar readiness")
+async def voxcpm_health():
+    from api.services.tts_service import tts_service
+    return tts_service.voxcpm_health()
+
 
 class DemoRequest(BaseModel):
     name: Optional[str] = Field(default="", max_length=64)

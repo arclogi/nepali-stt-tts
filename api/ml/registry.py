@@ -23,6 +23,10 @@ class ModelRegistry:
     def __init__(self):
         if self._initialized: return
         self.active_models: Dict[str, Any] = {"asr": None, "tts": None}
+        # Auxiliary engines that run ALONGSIDE the active model (e.g. VoxCPM
+        # multilingual/cloning), keyed by "<model_type>:<engine>". Never evict
+        # the single active slot — see get_aux().
+        self.aux_models: Dict[str, Any] = {}
         self.shadow_models: Dict[str, Any] = {"asr": None, "tts": None}
         self.shadow_percentages: Dict[str, int] = {"asr": 0, "tts": 0}
         self.device = get_optimal_device()
@@ -56,9 +60,58 @@ class ModelRegistry:
             from api.ml.providers.wav2vec2 import Wav2Vec2Provider
             return Wav2Vec2Provider  # Only Wav2Vec2 is currently supported, expand later
         elif model_type == "tts":
+            # Dispatch on the provider column so multiple TTS engines coexist.
+            # Default stays VITS (Nepali) — the registry's single active slot.
+            if (provider_name or "").lower() == "voxcpm":
+                from api.ml.providers.voxcpm import VoxCPMProvider
+                return VoxCPMProvider
             from api.ml.providers.vits import VITSProvider
             return VITSProvider
         raise ValueError(f"Unsupported model type or provider: {model_type}/{provider_name}")
+
+    def get_aux(self, engine: str, model_type: str = "tts") -> Optional[Any]:
+        """Return an auxiliary (non-active) provider that runs ALONGSIDE the
+        active model, keyed by engine name (e.g. 'voxcpm').
+
+        The registry's ``active_models`` slot is single-occupancy and drives the
+        Nepali VITS hot-swap. VoxCPM is a parallel multilingual/cloning engine
+        that must NOT evict VITS, so it lives in its own lazily-loaded,
+        process-light lane here. Cached per (model_type, engine).
+        """
+        key = f"{model_type}:{engine}".lower()
+        with self._lock:
+            existing = self.aux_models.get(key)
+            if existing is not None:
+                return existing
+
+            # Prefer a DB-registered row (so file_path/version_tag stay in the
+            # MLOps registry) but fall back to a bare provider — VoxCPM is a
+            # stateless HTTP client and needs no local artifact.
+            with get_db_connection() as conn:
+                row = conn.execute(
+                    "SELECT * FROM model_versions WHERE model_type = ? AND provider = ? "
+                    "ORDER BY is_active DESC, created_at DESC LIMIT 1",
+                    (model_type, engine),
+                ).fetchone()
+
+            try:
+                ProviderClass = self._get_provider_class(engine, model_type)
+                provider = ProviderClass()
+                provider.model_id = (dict(row)["id"] if row else f"{engine}-aux")
+                config = {"model_id": provider.model_id, "device": self.device}
+                if row:
+                    rd = dict(row)
+                    config["version_tag"] = rd.get("version_tag")
+                    if rd.get("file_path"):
+                        config["model_path"] = ArtifactStorage.resolve_path(rd["file_path"])
+                provider.load(config)
+                self.aux_models[key] = provider
+                logger.info("Registry: aux engine '%s' (%s) loaded alongside active model.",
+                            engine, model_type)
+                return provider
+            except Exception as exc:
+                logger.error("Registry: failed to init aux engine '%s': %s", engine, exc)
+                return None
 
     def activate(self, model_id: str) -> bool:
         """Loads and activates a model, making it the primary production instance."""

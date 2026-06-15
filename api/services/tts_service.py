@@ -34,10 +34,18 @@ class TTSService:
         except Exception as e:
             logger.error(f"MLOPS_HOT_SWAP_FAILURE: {e}")
 
-    def synthesize(self, text: str, voice: str = "Sita", tempo: float = 1.0, pitch: float = 0.0) -> dict:
+    def synthesize(self, text: str, voice: str = "Sita", tempo: float = 1.0,
+                   pitch: float = 0.0, engine: str = "vits",
+                   options: dict = None) -> dict:
         from api.ml.registry import registry
         from api.utils.db import get_db_connection
-        
+
+        # ── VoxCPM lane: multilingual + voice cloning ────────────────────────
+        # Routed to the parallel aux engine so it never evicts the active Nepali
+        # VITS model. Cache/shadow logic below is VITS-specific and skipped here.
+        if (engine or "vits").lower() == "voxcpm":
+            return self._synthesize_voxcpm(text, options or {})
+
         provider = registry.get_active("tts")
         if not provider:
             logger.error("TTS Provider not loaded via Registry.")
@@ -95,6 +103,48 @@ class TTSService:
                 "error": f"Internal synthesis error (trace_id={trace_id}).",
                 "trace_id": trace_id,
             }
+
+    def _synthesize_voxcpm(self, text: str, options: dict) -> dict:
+        """Run synthesis on the VoxCPM2 sidecar via the aux engine lane."""
+        from api.ml.registry import registry
+        provider = registry.get_aux("voxcpm", "tts")
+        if not provider:
+            return {"audio_content": None, "latency_ms": 0, "sample_rate": 0,
+                    "error": "Multilingual engine unavailable. Is the VoxCPM "
+                             "sidecar running?"}
+        try:
+            return provider.infer(
+                text,
+                mode=options.get("mode", "standard"),
+                voice_design=options.get("voice_design"),
+                style=options.get("style"),
+                reference_audio_b64=options.get("reference_audio_b64"),
+                reference_text=options.get("reference_text"),
+                cfg_value=options.get("cfg_value", 2.0),
+                inference_timesteps=options.get("inference_timesteps", 10),
+                normalize=options.get("normalize", True),
+                denoise=options.get("denoise"),
+            )
+        except Exception:
+            import uuid as _uuid
+            trace_id = _uuid.uuid4().hex[:12]
+            logger.exception("VOXCPM_EXCEPTION trace_id=%s", trace_id)
+            return {"audio_content": None, "latency_ms": 0, "sample_rate": 0,
+                    "error": f"Internal synthesis error (trace_id={trace_id})."}
+
+    def voxcpm_health(self) -> dict:
+        """Report sidecar readiness for the UI without forcing a load."""
+        from api.ml.registry import registry
+        provider = registry.aux_models.get("tts:voxcpm")
+        if provider is None:
+            # Probe lazily without caching a failed provider.
+            try:
+                from api.ml.providers.voxcpm import VoxCPMProvider
+                return VoxCPMProvider().health()
+            except Exception as exc:
+                return {"ready": False, "error": str(exc)}
+        return provider.health()
+
 
 # Global instance
 tts_service = TTSService()

@@ -35,7 +35,13 @@ class Settings(BaseSettings):
     # api.main._validate_model_paths and gated by /ready.
     TTS_CHECKPOINT_PATH: str = str(BASE_DIR / "tts" / "model" / "vits_nepali_multispeaker" / "model.pth")
     TTS_CONFIG_PATH: str = str(BASE_DIR / "tts" / "model" / "vits_nepali_multispeaker" / "config.json")
-    
+
+    # VoxCPM2 multilingual + voice-cloning engine runs as an ISOLATED sidecar
+    # (own venv/container, torch>=2.5) reached over HTTP — see voxcpm_service/.
+    # Nepali VITS stays the default; VoxCPM is opt-in per request (engine=voxcpm).
+    VOXCPM_SERVICE_URL: str = "http://127.0.0.1:8200"
+    VOXCPM_TIMEOUT_SECONDS: float = 120.0
+
     # Inference cache (NST-117 D3) — Redis-backed ASR/TTS result cache.
     # Default OFF so it is behaviorally inert until explicitly enabled.
     INFERENCE_CACHE_ENABLED: bool = False

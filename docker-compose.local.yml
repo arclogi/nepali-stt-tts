@@ -1,0 +1,20 @@
+# Local-Mac override for docker-compose.vm.yml.
+# Publishes the backend port to the host so the native Vite dev server (5173)
+# can reach it, and avoids the prod frontend container (binds 443 + needs
+# /etc/letsencrypt, which is not present on a dev machine).
+#
+#   docker compose -f docker-compose.vm.yml -f docker-compose.local.yml up -d \
+#       redis db_migration backend tts_worker asr_worker
+#
+# Then run the UI natively:  cd web && npm run dev   (config.ts pins API to :8000)
+services:
+  backend:
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      # The VoxCPM sidecar runs NATIVELY on the host (MPS, fp16) for speed, so
+      # the containers reach it via host.docker.internal, not the compose name.
+      - VOXCPM_SERVICE_URL=http://host.docker.internal:8200
+  tts_worker:
+    environment:
+      - VOXCPM_SERVICE_URL=http://host.docker.internal:8200

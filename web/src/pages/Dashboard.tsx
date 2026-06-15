@@ -281,6 +281,49 @@ const TTS_VOICES = [
   { id: 'Prakash', name: 'Prakash', native: 'प्रकाश', subtitle: 'Natural, even male Nepali voice', badge: 'Neural Male', modelInfo: 'arclogi-vits-v1 • Good quality' },
 ];
 
+/* ─── VoxCPM multilingual sample scripts (per supported language) ───
+   When the multilingual engine + a language are picked, the script box loads a
+   matching native-language sample. Two samples each so the Sample button can
+   shuffle. Keys MUST match the language names from /tts/engines. */
+const VOX_SAMPLES: Record<string, string[]> = {
+  'English': ["Hello, welcome to our multilingual speech studio.", "The quick brown fox jumps over the lazy dog near the river."],
+  'Mandarin Chinese': ["你好，欢迎使用我们的多语言语音合成系统。", "今天天气很好，我们一起去公园散步吧。"],
+  'Cantonese': ["你好，歡迎使用我哋嘅多語言語音系統。", "今日天氣好好，不如一齊去飲茶啦。"],
+  'Spanish': ["Hola, bienvenido a nuestro estudio de voz multilingüe.", "El sol brilla sobre las montañas en una mañana tranquila."],
+  'French': ["Bonjour et bienvenue dans notre studio vocal multilingue.", "Le soleil se lève doucement sur la ville endormie."],
+  'German': ["Hallo und willkommen in unserem mehrsprachigen Sprachstudio.", "Die Sonne geht langsam über den ruhigen Bergen auf."],
+  'Italian': ["Ciao e benvenuto nel nostro studio vocale multilingue.", "Il sole sorge lentamente sulle colline silenziose."],
+  'Portuguese': ["Olá, bem-vindo ao nosso estúdio de voz multilíngue.", "O sol nasce devagar sobre as montanhas tranquilas."],
+  'Russian': ["Здравствуйте, добро пожаловать в нашу мультиязычную голосовую студию.", "Солнце медленно встаёт над тихими горами."],
+  'Japanese': ["こんにちは、多言語音声スタジオへようこそ。", "朝の光が静かな街をやさしく照らしています。"],
+  'Korean': ["안녕하세요, 다국어 음성 스튜디오에 오신 것을 환영합니다.", "아침 햇살이 고요한 도시를 부드럽게 비춥니다."],
+  'Arabic': ["مرحبًا، أهلًا بك في استوديو الصوت متعدد اللغات.", "تشرق الشمس بهدوء فوق الجبال في الصباح الباكر."],
+  'Turkish': ["Merhaba, çok dilli ses stüdyomuza hoş geldiniz.", "Güneş sessiz dağların üzerinde yavaşça yükseliyor."],
+  'Vietnamese': ["Xin chào, chào mừng bạn đến với phòng thu giọng nói đa ngôn ngữ.", "Mặt trời từ từ mọc lên trên những ngọn núi yên tĩnh."],
+  'Thai': ["สวัสดีค่ะ ยินดีต้อนรับสู่สตูดิโอเสียงหลายภาษาของเรา", "แสงแดดยามเช้าส่องสว่างเหนือเมืองอันเงียบสงบ"],
+  'Indonesian': ["Halo, selamat datang di studio suara multibahasa kami.", "Matahari terbit perlahan di atas pegunungan yang tenang."],
+  'Hindi': ["नमस्ते, हमारे बहुभाषी वॉइस स्टूडियो में आपका स्वागत है।", "सुबह की धूप शांत पहाड़ों पर धीरे-धीरे फैल रही है।"],
+  'Dutch': ["Hallo en welkom in onze meertalige spraakstudio.", "De zon komt langzaam op boven de stille bergen."],
+  'Polish': ["Cześć, witaj w naszym wielojęzycznym studiu głosowym.", "Słońce powoli wschodzi nad cichymi górami."],
+  'Swedish': ["Hej och välkommen till vår flerspråkiga röststudio.", "Solen går långsamt upp över de tysta bergen."],
+  'Greek': ["Γεια σας, καλώς ήρθατε στο πολύγλωσσο φωνητικό μας στούντιο.", "Ο ήλιος ανατέλλει αργά πάνω από τα ήσυχα βουνά."],
+  'Czech': ["Ahoj, vítejte v našem vícejazyčném hlasovém studiu.", "Slunce pomalu vychází nad tichými horami."],
+  'Hungarian': ["Üdvözöljük a többnyelvű hangstúdiónkban.", "A nap lassan felkel a csendes hegyek fölött."],
+  'Finnish': ["Hei ja tervetuloa monikieliseen äänistudioomme.", "Aurinko nousee hitaasti hiljaisten vuorten ylle."],
+  'Hebrew': ["שלום, ברוכים הבאים לאולפן הקול הרב-לשוני שלנו.", "השמש זורחת לאט מעל ההרים השקטים."],
+  'Romanian': ["Bună ziua și bine ați venit în studioul nostru vocal multilingv.", "Soarele răsare încet peste munții liniștiți."],
+  'Ukrainian': ["Привіт, ласкаво просимо до нашої багатомовної голосової студії.", "Сонце повільно сходить над тихими горами."],
+  'Malay': ["Helo, selamat datang ke studio suara pelbagai bahasa kami.", "Matahari terbit perlahan di atas pergunungan yang tenang."],
+  'Filipino': ["Kumusta, maligayang pagdating sa aming multilingguwal na voice studio.", "Dahan-dahang sumisikat ang araw sa ibabaw ng tahimik na kabundukan."],
+  'Danish': ["Hej og velkommen til vores flersprogede stemmestudie.", "Solen står langsomt op over de stille bjerge."],
+};
+const VOX_DEFAULT_SAMPLE = "Hello, welcome to our multilingual speech studio.";
+const pickVoxSample = (lang: string, avoid?: string): string => {
+  const list = VOX_SAMPLES[lang] || VOX_SAMPLES['English'] || [VOX_DEFAULT_SAMPLE];
+  const pool = list.length > 1 && avoid ? list.filter(s => s !== avoid) : list;
+  return (pool.length ? pool : list)[Math.floor(Math.random() * (pool.length ? pool.length : list.length))];
+};
+
 type HistoryItem = { id: number; service: string; content: string; timestamp: string };
 
 const relativeTime = (ts: string): string => {
@@ -390,6 +433,119 @@ const Dashboard = () => {
   const [ttsText, setTtsText] = useState(() => ttsSamples[Math.floor(Math.random() * ttsSamples.length)]);
   const [selectedVoice, setSelectedVoice] = useState("Sita");
   const activeVoice = TTS_VOICES.find(v => v.id === selectedVoice);
+
+  // ─── TTS engine: Nepali VITS (default) vs VoxCPM2 multilingual + cloning ───
+  const [ttsEngine, setTtsEngine] = useState<'vits' | 'voxcpm'>('vits');
+  const [voxMode, setVoxMode] = useState<'standard' | 'design' | 'clone' | 'ultimate'>('standard');
+  const [voxLanguage, setVoxLanguage] = useState('English');
+  const [voxDesign, setVoxDesign] = useState('');
+  const [voxStyle, setVoxStyle] = useState('');
+  const [voxRefB64, setVoxRefB64] = useState<string | null>(null);
+  const [voxRefName, setVoxRefName] = useState<string | null>(null);
+  const [voxRefText, setVoxRefText] = useState('');
+  const [voxCfg, setVoxCfg] = useState(2.0);
+  const [voxSteps, setVoxSteps] = useState(10);
+  const [voxAdvanced, setVoxAdvanced] = useState(false);
+  // Sidecar status + supported languages, fetched from /tts/engines.
+  const [voxStatus, setVoxStatus] = useState<{ ready: boolean; device?: string; error?: string | null } | null>(null);
+  const [voxLanguages, setVoxLanguages] = useState<string[]>([]);
+  // Mic-recording state for the cloning reference (own refs so it never clashes
+  // with the ASR recorder above).
+  const [voxRecording, setVoxRecording] = useState(false);
+  const voxStreamRef = useRef<MediaStream | null>(null);
+  const voxCtxRef = useRef<AudioContext | null>(null);
+  const voxProcRef = useRef<ScriptProcessorNode | null>(null);
+  const voxChunksRef = useRef<Float32Array[]>([]);
+
+  const blobToVoxRef = (blob: Blob, name: string) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      setVoxRefB64(result.includes(',') ? result.split(',')[1] : result);
+      setVoxRefName(name);
+    };
+    reader.readAsDataURL(blob);
+  };
+
+  const startVoxRecording = async () => {
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error("no mic");
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      voxStreamRef.current = stream;
+      const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const ctx = new AC({ sampleRate: 16000 });
+      voxCtxRef.current = ctx;
+      const source = ctx.createMediaStreamSource(stream);
+      const proc = ctx.createScriptProcessor(4096, 1, 1);
+      voxProcRef.current = proc;
+      voxChunksRef.current = [];
+      proc.onaudioprocess = (e) => { voxChunksRef.current.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+      source.connect(proc); proc.connect(ctx.destination);
+      setVoxRecording(true); setError(null);
+    } catch {
+      setError("Microphone access denied or not available.");
+    }
+  };
+
+  const stopVoxRecording = () => {
+    if (voxProcRef.current) {
+      const blob = encodeWAV(voxChunksRef.current, 16000);
+      blobToVoxRef(blob, "recorded_reference.wav");
+    }
+    voxProcRef.current?.disconnect();
+    voxCtxRef.current?.close().catch(() => {});
+    voxStreamRef.current?.getTracks().forEach(t => t.stop());
+    voxProcRef.current = null; voxCtxRef.current = null; voxStreamRef.current = null;
+    setVoxRecording(false);
+  };
+
+  const loadVoxReference = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      // Strip the "data:audio/wav;base64," prefix → raw base64.
+      setVoxRefB64(result.includes(',') ? result.split(',')[1] : result);
+      setVoxRefName(file.name);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Poll the VoxCPM sidecar status when the multilingual engine is in view, so
+  // the UI can show "warming up" while the 2B model loads. Nepali stays usable.
+  useEffect(() => {
+    if (ttsEngine !== 'voxcpm') return;
+    let alive = true;
+    const fetchEngines = async () => {
+      try {
+        const { data } = await axios.get(`${API_BASE_URL}/tts/engines`);
+        const vox = (data.engines || []).find((e: { id: string }) => e.id === 'voxcpm');
+        if (!alive || !vox) return;
+        setVoxStatus({ ready: !!vox.ready, ...(vox.status || {}) });
+        if (Array.isArray(vox.languages) && vox.languages.length) setVoxLanguages(vox.languages);
+      } catch { /* sidecar may be down — handled by the banner */ }
+    };
+    fetchEngines();
+    const id = setInterval(fetchEngines, 5000);
+    return () => { alive = false; clearInterval(id); };
+  }, [ttsEngine]);
+
+  // Swap the script box to a sample in the matching language when the engine or
+  // the VoxCPM language changes. Nepali engine restores a Nepali sample.
+  useEffect(() => {
+    if (ttsEngine === 'voxcpm') {
+      setTtsText(prev => pickVoxSample(voxLanguage, prev));
+    } else {
+      setTtsText(ttsSamples[Math.floor(Math.random() * ttsSamples.length)]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ttsEngine, voxLanguage]);
+
+  // Engine-aware labels for the shared script/output panels below.
+  const voxModeLabel = ({ standard: 'Standard', design: 'Voice Design', clone: 'Voice Clone', ultimate: 'Ultimate Clone' } as const)[voxMode];
+  const ttsDisplayName = ttsEngine === 'voxcpm' ? 'VoxCPM2' : (activeVoice?.name || '');
+  const ttsDisplaySub = ttsEngine === 'voxcpm' ? `${voxLanguage} · ${voxModeLabel}` : (activeVoice?.native || '');
+  const ttsDisplayBadge = ttsEngine === 'voxcpm' ? 'Multilingual' : (activeVoice?.badge || '');
+  const ttsFileLabel = ttsEngine === 'voxcpm' ? 'voxcpm' : selectedVoice.toLowerCase();
 
   // Resource caps — admin-controlled, fetched via /admin/settings/public
   const asrMaxFileMb = Number(settings?.asr_max_file_size_mb ?? 10);
@@ -848,11 +1004,34 @@ const Dashboard = () => {
 
   const handleSynthesize = async () => {
     if (!ttsText) return;
+    // Guard VoxCPM modes that need extra inputs before spending a credit.
+    if (ttsEngine === 'voxcpm') {
+      if ((voxMode === 'clone' || voxMode === 'ultimate') && !voxRefB64) {
+        setError('Upload a reference audio clip to clone a voice.'); return;
+      }
+      if (voxMode === 'design' && !voxDesign.trim()) {
+        setError('Describe the voice you want to design.'); return;
+      }
+    }
     setIsLoading(true); setError(null);
     if (audioRef.current) { audioRef.current.pause(); setIsPlaying(false); }
     try {
       const auth = buildAuthHeaders();
-      const response = await axios.post(`${API_BASE_URL}/tts/synthesize`, { text: ttsText, voice: selectedVoice, tempo: 1.0, pitch: 0.0 }, {
+      const payload = ttsEngine === 'voxcpm'
+        ? {
+            text: ttsText,
+            engine: 'voxcpm',
+            mode: voxMode,
+            language: voxLanguage,
+            voice_design: voxMode === 'design' ? voxDesign : undefined,
+            style: voxMode === 'clone' ? (voxStyle || undefined) : undefined,
+            reference_audio_b64: (voxMode === 'clone' || voxMode === 'ultimate') ? voxRefB64 : undefined,
+            reference_text: voxMode === 'ultimate' ? (voxRefText || undefined) : undefined,
+            cfg_value: voxCfg,
+            inference_timesteps: voxSteps,
+          }
+        : { text: ttsText, voice: selectedVoice, tempo: 1.0, pitch: 0.0, engine: 'vits' };
+      const response = await axios.post(`${API_BASE_URL}/tts/synthesize`, payload, {
         headers: auth,
       });
       if (response.data.job_id) { pollTaskStatus(response.data.job_id, 'tts'); refreshBilling(); }
@@ -886,7 +1065,7 @@ const Dashboard = () => {
     if (result?.audioBlob) {
       const url = window.URL.createObjectURL(result.audioBlob);
       const link = document.createElement('a'); link.href = url;
-      link.setAttribute('download', `gunj_tts_${selectedVoice.toLowerCase()}.wav`);
+      link.setAttribute('download', `gunj_tts_${ttsFileLabel}.wav`);
       document.body.appendChild(link); link.click(); link.remove();
       // Revoke once the download has had time to start (audit H16).
       setTimeout(() => window.URL.revokeObjectURL(url), 10000);
@@ -1246,11 +1425,58 @@ const Dashboard = () => {
 
                   {billing && <CreditBadge billing={billing} service="tts" />}
 
-                  {/* Step 1: Voice Selection */}
+                  {/* Engine selector — Nepali VITS vs VoxCPM2 multilingual + cloning */}
+                  <div className="carbon-card mb-3 px-5 py-4 md:px-6">
+                    <div className="carbon-label text-arclogi-primary mb-2">Step 1 · Engine</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                      {[
+                        { id: 'vits' as const, name: 'Nepali Voices', sub: 'arclogi-vits-v1 · 4 studio voices', tag: 'Native Nepali' },
+                        { id: 'voxcpm' as const, name: 'Multilingual & Cloning', sub: 'VoxCPM2 · 30 languages · clone any voice', tag: 'New' },
+                      ].map((e) => {
+                        const on = ttsEngine === e.id;
+                        return (
+                          <button
+                            key={e.id}
+                            onClick={() => { setTtsEngine(e.id); setResult(null); setError(null); }}
+                            className={clsx(
+                              "text-left p-4 transition-colors",
+                              on ? "bg-[#161616] text-white" : "bg-white text-[#161616] hover:bg-[#f4f4f4]"
+                            )}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-sans text-base font-semibold">{e.name}</span>
+                              <span className={clsx(
+                                "px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.32px] border",
+                                on ? "border-arclogi-primary/40 bg-arclogi-primary/20 text-arclogi-primary" : "border-[#c6c6c6] bg-[#f4f4f4] text-[#525252]"
+                              )}>{e.tag}</span>
+                            </div>
+                            <div className={clsx("mt-1 text-xs", on ? "text-white/60" : "text-[#525252]")}>{e.sub}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {ttsEngine === 'voxcpm' && voxStatus && !voxStatus.ready && (
+                      <div className="mt-3 flex items-center gap-2 border border-[#f1c21b] bg-[#fcf4d6] px-3 py-2 text-xs font-semibold text-[#684e1a]">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        {voxStatus.error
+                          ? `Multilingual engine offline — ${voxStatus.error}`
+                          : 'Multilingual engine is warming up (loading the 2B model). Nepali voices remain available.'}
+                      </div>
+                    )}
+                    {ttsEngine === 'voxcpm' && voxStatus?.ready && (
+                      <div className="mt-3 flex items-center gap-2 text-[11px] font-semibold text-[#0e6027]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
+                        VoxCPM2 ready{voxStatus.device ? ` · ${voxStatus.device}` : ''}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Step 2 (VITS): Voice Selection */}
+                  {ttsEngine === 'vits' && (
                   <div className="carbon-card mb-3 px-5 py-4 md:px-6">
                     <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
                       <div>
-                        <div className="carbon-label text-arclogi-primary mb-0.5">Step 1 · Voice</div>
+                        <div className="carbon-label text-arclogi-primary mb-0.5">Step 2 · Voice</div>
                         <h2 className="font-sans text-base font-semibold text-[#000000]">Select voice profile</h2>
                       </div>
                       <span className="carbon-tag">Premium neural</span>
@@ -1271,19 +1497,177 @@ const Dashboard = () => {
                       ))}
                     </div>
                   </div>
+                  )}
+
+                  {/* Step 2 (VoxCPM): Mode + cloning / design controls */}
+                  {ttsEngine === 'voxcpm' && (
+                  <div className="carbon-card mb-3 px-5 py-4 md:px-6">
+                    <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
+                      <div>
+                        <div className="carbon-label text-arclogi-primary mb-0.5">Step 2 · Mode</div>
+                        <h2 className="font-sans text-base font-semibold text-[#000000]">Choose what to generate</h2>
+                      </div>
+                      <span className="carbon-tag">VoxCPM2 · 30 languages</span>
+                    </div>
+
+                    {/* Mode tabs */}
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#e0e0e0] border border-[#e0e0e0] mb-4">
+                      {[
+                        { id: 'standard' as const, name: 'Standard', sub: 'Plain multilingual speech' },
+                        { id: 'design' as const, name: 'Voice Design', sub: 'Describe a voice in words' },
+                        { id: 'clone' as const, name: 'Voice Clone', sub: 'Clone from a sample' },
+                        { id: 'ultimate' as const, name: 'Ultimate Clone', sub: 'Max fidelity + transcript' },
+                      ].map((m) => {
+                        const on = voxMode === m.id;
+                        return (
+                          <button
+                            key={m.id}
+                            onClick={() => setVoxMode(m.id)}
+                            className={clsx("text-left p-3 transition-colors", on ? "bg-arclogi-primary text-white" : "bg-white text-[#161616] hover:bg-[#f4f4f4]")}
+                          >
+                            <div className="text-sm font-semibold">{m.name}</div>
+                            <div className={clsx("mt-0.5 text-[11px]", on ? "text-white/70" : "text-[#525252]")}>{m.sub}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Language hint */}
+                    <div className="flex items-center gap-3 mb-4 flex-wrap">
+                      <span className="carbon-label text-[#525252]">Language</span>
+                      <select
+                        value={voxLanguage}
+                        onChange={(e) => setVoxLanguage(e.target.value)}
+                        className="border border-[#c6c6c6] bg-white px-3 py-2 text-sm text-[#161616] focus:border-arclogi-primary focus:outline-none"
+                      >
+                        {(voxLanguages.length ? voxLanguages : ['English', 'Mandarin Chinese', 'Spanish', 'French', 'German', 'Hindi', 'Japanese', 'Korean', 'Arabic', 'Russian']).map((l) => (
+                          <option key={l} value={l}>{l}</option>
+                        ))}
+                      </select>
+                      <span className="text-[11px] text-[#8d8d8d]">Auto-detected from your text — this is just a hint.</span>
+                    </div>
+
+                    {/* Voice design input */}
+                    {voxMode === 'design' && (
+                      <div className="mb-3">
+                        <label className="carbon-label text-[#525252] mb-1 block">Describe the voice</label>
+                        <input
+                          value={voxDesign}
+                          onChange={(e) => setVoxDesign(e.target.value)}
+                          placeholder="A young woman, gentle and warm, speaking calmly"
+                          className="w-full border border-[#c6c6c6] bg-white px-3 py-2 text-sm text-[#161616] placeholder:text-[#a8a8a8] focus:border-arclogi-primary focus:outline-none"
+                        />
+                      </div>
+                    )}
+
+                    {/* Reference audio for cloning */}
+                    {(voxMode === 'clone' || voxMode === 'ultimate') && (
+                      <div className="mb-3 grid grid-cols-1 lg:grid-cols-2 gap-3">
+                        <div>
+                          <label className="carbon-label text-[#525252] mb-1 block">Reference audio (voice to clone)</label>
+                          <div className="flex items-stretch gap-2">
+                            <label className={clsx(
+                              "flex flex-1 min-w-0 cursor-pointer items-center gap-2 border border-dashed px-3 py-3 text-sm",
+                              voxRecording ? "border-[#c6c6c6] bg-[#f4f4f4] text-[#a8a8a8] pointer-events-none" : "border-[#c6c6c6] bg-[#f4f4f4] text-[#525252] hover:border-arclogi-primary"
+                            )}>
+                              <Upload className="h-4 w-4 flex-shrink-0 text-arclogi-primary" />
+                              <span className="truncate">{voxRefName || 'Upload a clip (3–10 s)'}</span>
+                              <input
+                                type="file"
+                                accept="audio/*"
+                                className="hidden"
+                                disabled={voxRecording}
+                                onChange={(e) => { const f = e.target.files?.[0]; if (f) loadVoxReference(f); }}
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              onClick={voxRecording ? stopVoxRecording : startVoxRecording}
+                              className={clsx(
+                                "flex flex-shrink-0 items-center gap-2 border px-3 py-3 text-sm font-semibold transition-colors",
+                                voxRecording
+                                  ? "border-[#da1e28] bg-[#fff1f1] text-[#a2191f]"
+                                  : "border-[#c6c6c6] bg-white text-[#161616] hover:border-arclogi-primary hover:text-arclogi-primary"
+                              )}
+                              title={voxRecording ? 'Stop recording' : 'Record reference from mic'}
+                            >
+                              {voxRecording
+                                ? <><Square className="h-4 w-4 fill-current animate-pulse" /> Stop</>
+                                : <><AsrIcon className="h-4 w-4" /> Record</>}
+                            </button>
+                          </div>
+                          {voxRefName && !voxRecording && (
+                            <button
+                              type="button"
+                              onClick={() => { setVoxRefB64(null); setVoxRefName(null); }}
+                              className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#a2191f] hover:underline"
+                            >
+                              <X className="h-3 w-3" /> Clear reference ({voxRefName})
+                            </button>
+                          )}
+                          {voxRecording && (
+                            <p className="mt-1 text-[11px] font-semibold text-[#a2191f]">● Recording — speak now, then press Stop.</p>
+                          )}
+                        </div>
+                        {voxMode === 'clone' && (
+                          <div>
+                            <label className="carbon-label text-[#525252] mb-1 block">Style (optional)</label>
+                            <input
+                              value={voxStyle}
+                              onChange={(e) => setVoxStyle(e.target.value)}
+                              placeholder="slightly faster, cheerful tone"
+                              className="w-full border border-[#c6c6c6] bg-white px-3 py-2 text-sm text-[#161616] placeholder:text-[#a8a8a8] focus:border-arclogi-primary focus:outline-none"
+                            />
+                          </div>
+                        )}
+                        {voxMode === 'ultimate' && (
+                          <div>
+                            <label className="carbon-label text-[#525252] mb-1 block">Reference transcript (what the clip says)</label>
+                            <input
+                              value={voxRefText}
+                              onChange={(e) => setVoxRefText(e.target.value)}
+                              placeholder="Exact words spoken in the reference clip"
+                              className="w-full border border-[#c6c6c6] bg-white px-3 py-2 text-sm text-[#161616] placeholder:text-[#a8a8a8] focus:border-arclogi-primary focus:outline-none"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Advanced controls */}
+                    <button
+                      onClick={() => setVoxAdvanced(v => !v)}
+                      className="text-[11px] font-semibold uppercase tracking-[0.32px] text-[#525252] hover:text-arclogi-primary"
+                    >
+                      {voxAdvanced ? '− Hide' : '+ Show'} advanced controls
+                    </button>
+                    {voxAdvanced && (
+                      <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <div className="flex justify-between text-xs text-[#525252] mb-1"><span>Expressiveness (cfg)</span><span className="tabular-nums font-semibold">{voxCfg.toFixed(1)}</span></div>
+                          <input type="range" min={1} max={4} step={0.1} value={voxCfg} onChange={(e) => setVoxCfg(parseFloat(e.target.value))} className="w-full accent-arclogi-primary" />
+                        </div>
+                        <div>
+                          <div className="flex justify-between text-xs text-[#525252] mb-1"><span>Quality (diffusion steps)</span><span className="tabular-nums font-semibold">{voxSteps}</span></div>
+                          <input type="range" min={4} max={30} step={1} value={voxSteps} onChange={(e) => setVoxSteps(parseInt(e.target.value))} className="w-full accent-arclogi-primary" />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  )}
 
                   {/* Step 2+3: Script & Audio — side by side */}
                   <div className="carbon-card mb-3 p-5 md:p-6">
                     <div className="flex items-center justify-between gap-4 mb-5 flex-wrap">
                       <div>
-                        <div className="carbon-label text-arclogi-primary mb-1">Step 2 · Script &amp; Audio</div>
+                        <div className="carbon-label text-arclogi-primary mb-1">Step 3 · Script &amp; Audio</div>
                         <div className="flex items-center gap-3 flex-wrap">
-                          <h2 className="font-sans text-xl font-semibold text-[#000000]">Enter text, then listen</h2>
+                          <h2 className="font-sans text-xl font-semibold text-[#000000]">{ttsEngine === 'voxcpm' ? 'Enter text in any language' : 'Enter text, then listen'}</h2>
                           <span className="inline-flex items-center gap-1.5 border border-[#c6c6c6] bg-[#f4f4f4] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.32px]">
                             <TtsIcon className="h-3 w-3 text-arclogi-primary" />
-                            <span className="text-[#161616]">{activeVoice?.name}</span>
+                            <span className="text-[#161616]">{ttsDisplayName}</span>
                             <span className="text-[#c6c6c6]">·</span>
-                            <span className="text-[#525252]">{activeVoice?.native}</span>
+                            <span className="text-[#525252]">{ttsDisplaySub}</span>
                           </span>
                         </div>
                       </div>
@@ -1291,8 +1675,12 @@ const Dashboard = () => {
                         <button
                           type="button"
                           onClick={() => {
-                            const others = ttsSamples.filter(s => s !== ttsText);
-                            setTtsText(others[Math.floor(Math.random() * others.length)]);
+                            if (ttsEngine === 'voxcpm') {
+                              setTtsText(pickVoxSample(voxLanguage, ttsText));
+                            } else {
+                              const others = ttsSamples.filter(s => s !== ttsText);
+                              setTtsText(others[Math.floor(Math.random() * others.length)]);
+                            }
                           }}
                           className="inline-flex items-center gap-1.5 border border-[#c6c6c6] bg-white px-3 py-1.5 text-[#525252] transition-colors hover:border-arclogi-primary hover:text-arclogi-primary"
                         >
@@ -1318,7 +1706,7 @@ const Dashboard = () => {
                         <textarea
                           value={ttsText}
                           onChange={e => setTtsText(e.target.value)}
-                          placeholder="नेपाली पाठ टाइप गर्नुस् वा टाँस्नुस्…"
+                          placeholder={ttsEngine === 'voxcpm' ? 'Type or paste text in any of the 30 supported languages…' : 'नेपाली पाठ टाइप गर्नुस् वा टाँस्नुस्…'}
                           className={clsx(
                             "w-full min-h-[224px] resize-none border bg-white px-4 py-3 text-base font-normal text-[#161616] placeholder:text-[#a8a8a8] focus:outline-none",
                             ttsOverLimit ? "border-[#da1e28]" : "border-[#c6c6c6] focus:border-arclogi-primary"
@@ -1385,12 +1773,12 @@ const Dashboard = () => {
                                   </div>
                                   <div className="min-w-0">
                                     <div className="flex items-center gap-1.5">
-                                      <span className="text-sm font-semibold text-white">{activeVoice?.name}</span>
+                                      <span className="text-sm font-semibold text-white">{ttsDisplayName}</span>
                                       <span className="text-white/30">·</span>
-                                      <span className="text-sm text-white/60">{activeVoice?.native}</span>
+                                      <span className="text-sm text-white/60">{ttsDisplaySub}</span>
                                     </div>
                                     <span className="mt-0.5 inline-flex items-center px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.32px] bg-arclogi-primary/20 text-arclogi-primary border border-arclogi-primary/30">
-                                      {activeVoice?.badge}
+                                      {ttsDisplayBadge}
                                     </span>
                                   </div>
                                 </div>
@@ -1438,11 +1826,11 @@ const Dashboard = () => {
                                   <button
                                     onClick={downloadAudio}
                                     className="inline-flex items-center gap-1.5 px-2.5 py-2 bg-white/5 border border-white/10 text-white hover:bg-white/20 transition-all"
-                                    title={`Download gunj_tts_${selectedVoice.toLowerCase()}.wav`}
+                                    title={`Download gunj_tts_${ttsFileLabel}.wav`}
                                   >
                                     <Download className="h-3.5 w-3.5" />
                                     <span className="hidden sm:block text-[10px] font-semibold uppercase tracking-[0.32px]">
-                                      {selectedVoice.toLowerCase()}.wav
+                                      {ttsFileLabel}.wav
                                     </span>
                                   </button>
                                 </div>
@@ -1547,14 +1935,14 @@ const Dashboard = () => {
                       {activeTab === 'asr' ? 'ASR · Speech recognition engine' : 'TTS · Speech synthesis engine'}
                     </div>
                     <div className="font-mono text-sm font-semibold text-white">
-                      {activeTab === 'asr' ? 'Wav2Vec2 · MMS-300M · v1.4.0' : 'VITS · arclogi-vits-v1'}
+                      {activeTab === 'asr' ? 'Wav2Vec2 · MMS-300M · v1.4.0' : (ttsEngine === 'voxcpm' ? 'VoxCPM2 · multilingual + cloning' : 'VITS · arclogi-vits-v1')}
                     </div>
                   </div>
                 </div>
                 <div className="hidden sm:flex items-center gap-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-white/40 animate-pulse" />
                   <span className="font-mono text-[10px] uppercase tracking-[0.32px] text-white/50">
-                    {activeTab === 'asr' ? 'Nepali ASR' : 'Nepali TTS'}
+                    {activeTab === 'asr' ? 'Nepali ASR' : (ttsEngine === 'voxcpm' ? '30 languages' : 'Nepali TTS')}
                   </span>
                 </div>
               </div>
@@ -1574,6 +1962,13 @@ const Dashboard = () => {
                     { value: 'CTC + KenLM', label: 'Decoder', sub: '4-gram unpruned' },
                     { value: '16 kHz', label: 'Input rate', sub: 'Sample rate' },
                     { value: 'Real-time', label: 'Latency', sub: 'Low latency' },
+                  ] : ttsEngine === 'voxcpm' ? [
+                    { value: '2B', label: 'Parameters', sub: 'Diffusion-AR' },
+                    { value: '48 kHz', label: 'Output rate', sub: 'Studio quality' },
+                    { value: '30 langs', label: 'Languages', sub: 'Auto-detected' },
+                    { value: 'Cloning', label: 'Voice', sub: 'Clone + design' },
+                    { value: 'Tokenizer-free', label: 'Architecture', sub: 'VoxCPM2' },
+                    { value: 'Sidecar', label: 'Inference', sub: 'Isolated engine' },
                   ] : [
                     { value: '86M', label: 'Parameters', sub: 'VITS architecture' },
                     { value: '22.05 kHz', label: 'Output rate', sub: 'Sample rate' },

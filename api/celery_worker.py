@@ -186,7 +186,7 @@ def asr_transcribe_task(audio_data_b64: str, user_email: str = None, charge: dic
 
 
 @celery.task(name="tts_synthesize_task")
-def tts_synthesize_task(text: str, voice: str, tempo: float = 1.0, pitch: float = 0.0, user_email: str = None, charge: dict = None):
+def tts_synthesize_task(text: str, voice: str, tempo: float = 1.0, pitch: float = 0.0, user_email: str = None, charge: dict = None, engine: str = "vits", options: dict = None):
     import base64
     from api.services.tts_service import tts_service
     from api.utils.logger import neural_logger
@@ -194,11 +194,14 @@ def tts_synthesize_task(text: str, voice: str, tempo: float = 1.0, pitch: float 
     import time
 
     start = time.time()
-    # Explicitly check and load via registry to handle fork state
-    if not tts_service.synthesizer:
+    engine = (engine or "vits").lower()
+    # VITS weights must be in memory for the Nepali lane; the VoxCPM lane is a
+    # remote sidecar and needs no local preload.
+    if engine != "voxcpm" and not tts_service.synthesizer:
         tts_service.load_model()
 
-    result = tts_service.synthesize(text, voice=voice, tempo=tempo, pitch=pitch)
+    result = tts_service.synthesize(text, voice=voice, tempo=tempo, pitch=pitch,
+                                    engine=engine, options=options)
     has_error = (
         (not isinstance(result, dict))
         or bool(result.get("error"))

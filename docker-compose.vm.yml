@@ -30,6 +30,7 @@ services:
              /opt/venv/bin/python scripts/migrate_mlops_v2.py
              /opt/venv/bin/python scripts/migrate_user_history.py
              /opt/venv/bin/python scripts/migrate_tts_multispeaker.py
+             /opt/venv/bin/python scripts/migrate_voxcpm.py
              /opt/venv/bin/python scripts/migrate_api_tokens.py
              /opt/venv/bin/python scripts/migrate_user_tier.py
              /opt/venv/bin/python scripts/migrate_user_credits.py
@@ -76,6 +77,9 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - DB_POOL_SIZE=15
       - DOCKER_ENV=production
+      # VoxCPM2 multilingual/cloning sidecar (own container, own deps). Backend
+      # gracefully degrades to "engine warming up" if it is down.
+      - VOXCPM_SERVICE_URL=http://voxcpm:8200
       - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env (openssl rand -hex 32)}
     depends_on:
       db_migration:
@@ -131,6 +135,9 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - DB_POOL_SIZE=10
       - DOCKER_ENV=production
+      # The TTS worker is what actually calls the VoxCPM sidecar for the
+      # multilingual/cloning lane — it must know where to reach it.
+      - VOXCPM_SERVICE_URL=http://voxcpm:8200
       - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env}
     depends_on:
       - backend
@@ -190,6 +197,32 @@ services:
     mem_limit: 2g
     memswap_limit: 2g
 
+  # VoxCPM2 multilingual TTS + voice-cloning engine. ISOLATED image (its own
+  # torch>=2.5 stack) so it never collides with the backend's numpy 1.23.5 /
+  # Coqui TTS pins. Weights (~5GB) download once into the voxcpm_models volume.
+  # NOTE: on a CPU-only VM this is SLOW; intended for GPU hosts. The rest of the
+  # stack (Nepali VITS, ASR) is unaffected whether or not this is running.
+  voxcpm:
+    build:
+      context: .
+      dockerfile: voxcpm_service/Dockerfile
+    image: nepali-stt-tts-voxcpm:latest
+    environment:
+      - VOXCPM_MODEL_REPO=openbmb/VoxCPM2
+      - VOXCPM_EAGER_LOAD=1
+      - HF_HOME=/models/hf
+      # Memory: half precision halves the 2B model's footprint (~8GB→~4GB).
+      # Set VOXCPM_DTYPE=float32 for max fidelity if the host has the RAM.
+      - VOXCPM_DTYPE=auto
+      - VOXCPM_OPTIMIZE=0
+    volumes:
+      - "./voxcpm_service:/app/voxcpm_service:ro"
+      - "voxcpm_models:/models/hf"
+    restart: always
+    # 2B params; float16 keeps weights ~4GB. Generous ceiling + swap headroom.
+    mem_limit: 8g
+    memswap_limit: 10g
+
   frontend:
     build:
       context: .
@@ -205,3 +238,7 @@ services:
     restart: always
     mem_limit: 512m
     memswap_limit: 512m
+
+volumes:
+  # Persists VoxCPM2's HuggingFace weight cache so the ~5GB download happens once.
+  voxcpm_models:

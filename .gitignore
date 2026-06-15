@@ -1,5 +1,8 @@
 .venv
+.venv-voxcpm
 venv/
+# Local secrets — never commit. Use .env.example as the template.
+.env
 .mplconfig
 __pycache__/
 .cache/

@@ -5,6 +5,13 @@
 
 set -uo pipefail
 
+# Optional: also launch the VoxCPM2 multilingual + voice-cloning sidecar.
+#   bash run.sh --with-voxcpm
+WITH_VOXCPM=0
+for arg in "$@"; do
+    [[ "$arg" == "--with-voxcpm" ]] && WITH_VOXCPM=1
+done
+
 die()  { echo "ERROR: $*" >&2; exit 1; }
 warn() { echo "WARNING: $*" >&2; }
 info() { echo "==> $*"; }
@@ -105,6 +112,7 @@ $PYTHON_CMD scripts/migrate_mlops.py        || die "migrate_mlops.py failed"
 $PYTHON_CMD scripts/migrate_mlops_v2.py     || die "migrate_mlops_v2.py failed"
 $PYTHON_CMD scripts/migrate_user_history.py || die "migrate_user_history.py failed"
 $PYTHON_CMD scripts/migrate_tts_multispeaker.py || die "migrate_tts_multispeaker.py failed"
+$PYTHON_CMD scripts/migrate_voxcpm.py       || die "migrate_voxcpm.py failed"
 $PYTHON_CMD scripts/migrate_api_tokens.py   || die "migrate_api_tokens.py failed"
 $PYTHON_CMD scripts/migrate_user_tier.py    || die "migrate_user_tier.py failed"
 $PYTHON_CMD scripts/migrate_user_credits.py || die "migrate_user_credits.py failed"
@@ -159,12 +167,45 @@ $PYTHON_CMD -m uvicorn api.main:app --host 127.0.0.1 --port 8000 \
 info "Starting frontend (5173)  → logs/frontend.log"
 (cd web && npm run dev) >logs/frontend.log 2>&1 &
 
+# ── VoxCPM2 sidecar (optional) ────────────────────────────────────────────────
+# Runs in its OWN venv (torch>=2.5) so it never collides with the main app's
+# numpy 1.23.5 / Coqui TTS pins. Needs Python 3.10-3.12 (NOT 3.13).
+if [[ "$WITH_VOXCPM" -eq 1 ]]; then
+    VOX_PY=""
+    if [[ -x .venv-voxcpm/bin/python ]]; then VOX_PY=".venv-voxcpm/bin/python"; fi
+    if [[ -z "$VOX_PY" ]]; then
+        VOX_BOOT=""
+        for c in python3.12 python3.11 python3.10; do command -v "$c" &>/dev/null && { VOX_BOOT="$c"; break; }; done
+        if [[ -z "$VOX_BOOT" ]]; then
+            warn "VoxCPM needs Python 3.10-3.12 (not 3.13). Skipping sidecar."
+        else
+            info "Creating .venv-voxcpm via $VOX_BOOT (first run downloads torch + ~5GB weights)..."
+            "$VOX_BOOT" -m venv .venv-voxcpm && \
+                .venv-voxcpm/bin/python -m pip install -q --upgrade pip && \
+                .venv-voxcpm/bin/python -m pip install -q -r voxcpm_service/requirements.txt \
+                && VOX_PY=".venv-voxcpm/bin/python" \
+                || warn "VoxCPM venv setup failed — see the error above. Sidecar skipped."
+        fi
+    fi
+    if [[ -n "$VOX_PY" ]]; then
+        # Guard against a second 2B model in memory (two copies ≈ 16GB → OOM):
+        # kill any sidecar already bound to 8200 before starting a fresh one.
+        pkill -f "voxcpm_service.server:app" 2>/dev/null && sleep 2 || true
+        info "Starting VoxCPM sidecar (8200) → logs/voxcpm.log"
+        # float16 halves the model's memory (~8GB→~4GB); torch.compile off on MPS/CPU.
+        VOXCPM_DTYPE="${VOXCPM_DTYPE:-auto}" VOXCPM_OPTIMIZE=0 PYTORCH_ENABLE_MPS_FALLBACK=1 \
+            "$VOX_PY" -m uvicorn voxcpm_service.server:app --host 127.0.0.1 --port 8200 \
+            >logs/voxcpm.log 2>&1 &
+    fi
+fi
+
 echo ""
 echo "Services running. Logs in logs/"
 echo "  API:      http://localhost:8000"
 echo "  Swagger:  http://localhost:8000/api/docs"
 echo "  Frontend: http://localhost:5173"
 echo "  Ready?    curl -s http://localhost:8000/ready | python3 -m json.tool"
+[[ "$WITH_VOXCPM" -eq 1 ]] && echo "  VoxCPM:   http://localhost:8200/health  (warms up the 2B model in background)"
 echo ""
 echo "Press Ctrl-C to stop all services."
 wait
