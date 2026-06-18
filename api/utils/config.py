@@ -40,7 +40,9 @@ class Settings(BaseSettings):
     # (own venv/container, torch>=2.5) reached over HTTP — see voxcpm_service/.
     # Nepali VITS stays the default; VoxCPM is opt-in per request (engine=voxcpm).
     VOXCPM_SERVICE_URL: str = "http://127.0.0.1:8200"
-    VOXCPM_TIMEOUT_SECONDS: float = 120.0
+    # Generation can be slow on CPU-only hosts (no GPU/MPS). Give it room; the
+    # Celery task_time_limit (3600s) is the real upper bound.
+    VOXCPM_TIMEOUT_SECONDS: float = 300.0
 
     # Inference cache (NST-117 D3) — Redis-backed ASR/TTS result cache.
     # Default OFF so it is behaviorally inert until explicitly enabled.

@@ -28,15 +28,30 @@ logger = logging.getLogger("voxcpm.server")
 
 app = FastAPI(title="VoxCPM2 Sidecar", version="1.0.0")
 
-# VoxCPM2 needs no language tag — it auto-detects — but the UI shows a picker so
-# users know what's supported. Display-only.
-SUPPORTED_LANGUAGES = [
+from voxcpm_service.engine import MODEL_REPO
+
+# Language support is PER MODEL — it must reflect the loaded weights, not a fixed
+# list, or the UI could offer languages the model can't actually speak.
+#   * VoxCPM2 (2B): 30 languages, auto-detected.
+#   * Other VoxCPM variants: BILINGUAL — English + Chinese only (their model
+#     cards note performance on other languages is not guaranteed).
+LANGUAGES_2B = [
     "English", "Mandarin Chinese", "Cantonese", "Spanish", "French", "German",
     "Italian", "Portuguese", "Russian", "Japanese", "Korean", "Arabic",
     "Turkish", "Vietnamese", "Thai", "Indonesian", "Hindi", "Dutch", "Polish",
     "Swedish", "Greek", "Czech", "Hungarian", "Finnish", "Hebrew", "Romanian",
     "Ukrainian", "Malay", "Filipino", "Danish",
 ]
+LANGUAGES_BILINGUAL = ["English", "Mandarin Chinese"]
+
+
+def _supported_languages() -> list:
+    """Return the languages the LOADED model can actually speak."""
+    repo = (MODEL_REPO or "").lower()
+    # Anything that isn't the 2B multilingual model is the bilingual line.
+    if "voxcpm2" in repo:
+        return LANGUAGES_2B
+    return LANGUAGES_BILINGUAL
 
 
 @app.on_event("startup")
@@ -63,8 +78,17 @@ def health():
 
 @app.get("/languages")
 def languages():
-    return {"languages": SUPPORTED_LANGUAGES, "count": len(SUPPORTED_LANGUAGES),
-            "note": "Language is auto-detected from the text; no tag needed."}
+    langs = _supported_languages()
+    bilingual = langs is LANGUAGES_BILINGUAL
+    return {
+        "languages": langs,
+        "count": len(langs),
+        "model": MODEL_REPO,
+        "note": ("This model is bilingual — English + Chinese only; other "
+                 "languages produce unreliable audio."
+                 if bilingual else
+                 "Language is auto-detected from the text; no tag needed."),
+    }
 
 
 class GenerateRequest(BaseModel):

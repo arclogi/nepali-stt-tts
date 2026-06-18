@@ -11,7 +11,8 @@ This is an internal project — *not* a polished public release. Treat the crede
 | Area | What you actually get today |
 |---|---|
 | ASR model | **Wav2Vec2 MMS-300M (300M params) + KenLM 4-gram unpruned** (v1.4.0). VAD-chunked inference, batched forward, optional dictionary segmenter. Nepali only. |
-| TTS model | Coqui **VITS** Nepali multi-speaker checkpoint (`arclogi-vits-v1`, ~86M params). Trained on 6 speakers; the workspace exposes **4 production voices** — Sita & Gita (female), Bibek & Prakash (male). Character-level Devanagari, 22.05 kHz mono output. Provider at `api/ml/providers/vits.py`. RNG is pinned per request so a given (text, voice) renders consistently. |
+| TTS model (Nepali) | Coqui **VITS** Nepali multi-speaker checkpoint (`arclogi-vits-v1`, ~86M params). Trained on 6 speakers; the workspace exposes **4 production voices** — Sita & Gita (female), Bibek & Prakash (male). Character-level Devanagari, 22.05 kHz mono output. Provider at `api/ml/providers/vits.py`. RNG is pinned per request so a given (text, voice) renders consistently. This stays the **default** active TTS engine. |
+| TTS engine #2 (multilingual + cloning) | **VoxCPM2** (OpenBMB, 2B params, Apache-2.0) — opt-in **multilingual** TTS (30 languages) plus **voice cloning** and **voice design**, 48 kHz. Runs as an **isolated sidecar** (`voxcpm_service/`, its own `torch>=2.5` environment) that the gateway reaches over HTTP — provider `api/ml/providers/voxcpm.py`. Nepali stays on VITS; clients opt in per request with `engine: "voxcpm"`. Needs a **GPU host** (~8 GB VRAM, CUDA 12) for production. Full write-up: `docs/VoxCPM2.md`. |
 | API | FastAPI on port `8000`, all routes under `/api/v1/...`. Auto-generated Swagger at `/api/docs`. |
 | Auth | Email + password (PBKDF2 via `LaboratorySecurity`). Optional TOTP 2FA per user. Optional Google OAuth (set `GOOGLE_CLIENT_*` envs). |
 | Frontend | React 19 + Vite + Tailwind 4. Single SPA: `/`, `/dashboard`, `/admin`, `/profile`, `/login`, `/signup`, `/api-docs`, `/contact`, `/privacy`, `/terms`. |
@@ -217,7 +218,7 @@ All endpoints are versioned under `/api/v1/`. The legacy `/api/{service}/...` fo
 | Auth | `POST /auth/signup`, `POST /auth/login`, `POST /auth/verify-2fa`, `GET/PATCH /auth/me`, `POST /auth/me/picture`, `POST /auth/logout`, `POST /auth/heartbeat` |
 | Google OAuth | `GET /auth/google/login`, `GET /auth/google/callback` |
 | ASR | `POST /asr/transcribe` (multipart audio), `GET /asr/status/{job_id}`, `POST /asr/export-srt` |
-| TTS | `POST /tts/synthesize` (`{text, voice, tempo, pitch}`), `GET /tts/status/{job_id}` |
+| TTS | `POST /tts/synthesize` (`{text, voice, tempo, pitch}`; opt into VoxCPM2 with `engine:"voxcpm"` + `mode`/cloning options), `GET /tts/status/{job_id}`, `GET /tts/engines`, `GET /tts/voxcpm/health` |
 | Admin | `GET /admin/users`, `POST /admin/users/{id}/toggle`, `POST /admin/users/{id}/role`, `GET/POST /admin/settings*`, `GET /admin/analytics`, `GET /admin/audit-logs`, `GET/POST /admin/blocked-ips` |
 | Training | `POST /training/start`, `GET /training/jobs`, `GET /training/job/{id}` |
 | MLOps | `GET /mlops/datasets`, `GET /mlops/versions/{type}`, `POST /mlops/versions/{id}/action`, `GET /mlops/logs/{job_id}` |

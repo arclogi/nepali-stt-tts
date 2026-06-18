@@ -114,13 +114,13 @@ class VoxCPMEngine:
             # torch.compile (optimize) only pays off on CUDA; on MPS/CPU it
             # inflates memory and recompiles per shape — keep it off there.
             optimize = OPTIMIZE and self._device == "cuda"
-            # "auto": float32 on MPS/CPU (half precision hangs there), bf16 on CUDA.
-            if DTYPE == "auto":
-                requested = "bfloat16" if self._device == "cuda" else "float32"
-            else:
-                requested = _DTYPES.get(DTYPE, "float32")
+            # "auto" (default): DON'T cast — keep the library's native dtype
+            # (it picks bf16 on CPU/CUDA, float32 on MPS). Forcing a dtype can
+            # break generation on some models. Only an explicit VOXCPM_DTYPE
+            # override casts, for advanced GPU tuning.
+            requested = None if DTYPE in ("auto", "native", "", "none") else _DTYPES.get(DTYPE)
             logger.info("Loading VoxCPM %s on %s (denoiser=%s, optimize=%s, dtype=%s)...",
-                        MODEL_REPO, self._device, LOAD_DENOISER, optimize, requested)
+                        MODEL_REPO, self._device, LOAD_DENOISER, optimize, requested or "native")
             self._model = VoxCPM.from_pretrained(
                 MODEL_REPO, load_denoiser=LOAD_DENOISER,
                 optimize=optimize, device=self._device,
@@ -130,34 +130,29 @@ class VoxCPMEngine:
             except Exception:
                 self._sample_rate = 48000
 
-            # Reduce resident memory by casting weights to half precision.
-            applied = self._apply_dtype(requested)
+            # Optional explicit precision cast (advanced; default is no cast).
+            applied = self._apply_dtype(requested) if requested else None
             self._empty_cache()
             logger.info("VoxCPM loaded in %.1fs (%d Hz, dtype=%s). Warming up...",
-                        time.time() - t0, self._sample_rate, applied or "float32")
+                        time.time() - t0, self._sample_rate, applied or "native")
 
             # Warm start: a real generate() so the first user request isn't the
             # cold path. Validate it produced audio before declaring ready.
             try:
                 wav = self._warmup_generate()
             except Exception as warm_exc:
-                # Half precision can overflow on some ops — fall back to float32
-                # in place (no reload) and retry once before giving up.
-                if applied and applied != "float32":
-                    logger.warning("Half-precision warm-up failed (%s); falling back to float32.",
-                                   warm_exc)
-                    self._apply_dtype("float32")
-                    self._empty_cache()
-                    wav = self._warmup_generate()
-                    applied = "float32"
-                else:
-                    raise
+                # An explicit cast that breaks generation: surface a clear hint
+                # to use the default (native) precision rather than failing dark.
+                if applied:
+                    logger.error("Warm-up failed with dtype=%s (%s). Set VOXCPM_DTYPE=auto "
+                                 "to keep the model's native precision.", applied, warm_exc)
+                raise
             if wav is None or len(np.asarray(wav).reshape(-1)) == 0:
                 self._error = "warm-up produced no audio"
                 raise RuntimeError(self._error)
 
             self._empty_cache()
-            self._dtype_applied = applied or "float32"
+            self._dtype_applied = applied or "native"
             self._ready = True
             self._error = None
             logger.info("VoxCPM warm-up validated; engine READY in %.1fs total (dtype=%s).",
@@ -239,9 +234,12 @@ class VoxCPMEngine:
             raise RuntimeError(self._error or "engine not ready")
 
         # Voice design / controllable style is expressed as a parenthetical
-        # prefix on the text, per the VoxCPM2 prompt format.
+        # prefix on the text — a VoxCPM2 capability. On models without the
+        # voice-design feature the model would literally SPEAK the description
+        # (e.g. "(a young woman...)"), so only prepend it for VoxCPM2; otherwise
+        # drop it so it's never voiced.
         prefix = (voice_design or style or "").strip()
-        if prefix:
+        if prefix and "voxcpm2" in (MODEL_REPO or "").lower():
             if not prefix.startswith("("):
                 prefix = f"({prefix})"
             final_text = f"{prefix}{text}"
@@ -258,14 +256,15 @@ class VoxCPMEngine:
         try:
             if mode in ("clone", "ultimate") and reference_audio_b64:
                 ref_path = self._write_ref_wav(reference_audio_b64)
-                if mode == "ultimate":
-                    # Maximum fidelity: reference audio + its transcript.
-                    gen_kwargs["prompt_wav_path"] = ref_path
-                    if reference_text:
-                        gen_kwargs["prompt_text"] = reference_text
-                    gen_kwargs["reference_wav_path"] = ref_path
-                else:
-                    # Controllable cloning with optional style prefix.
+                # prompt_wav_path (+ prompt_text) is the UNIVERSAL cloning input —
+                # it works across VoxCPM model variants, including VoxCPM2.
+                gen_kwargs["prompt_wav_path"] = ref_path
+                if reference_text:
+                    gen_kwargs["prompt_text"] = reference_text
+                # reference_wav_path (style-controllable cloning) is VoxCPM2-only;
+                # other variants raise "only supported with VoxCPM2 models", so
+                # add it only when the VoxCPM2 model is loaded.
+                if "voxcpm2" in (MODEL_REPO or "").lower():
                     gen_kwargs["reference_wav_path"] = ref_path
 
             with self._lock:

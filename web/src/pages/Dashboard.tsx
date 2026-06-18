@@ -210,6 +210,18 @@ const MaintenanceView = ({ type }: { type: 'ASR' | 'TTS' }) => (
 );
 
 
+/* ─── Field requirement badges ─── */
+const ReqTag = () => (
+  <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.32px] bg-[#fff1f1] text-[#a2191f] border border-[#ffd7d9]">
+    Required
+  </span>
+);
+const OptTag = () => (
+  <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.32px] bg-[#f4f4f4] text-[#6f6f6f] border border-[#e0e0e0]">
+    Optional
+  </span>
+);
+
 /* ─── Voice Card ─── */
 const VoiceCard = ({ name, subtitle, badge, selected, modelInfo, onClick }: {
   id: string; name: string; subtitle: string; badge: string; selected: boolean; modelInfo?: string; onClick: () => void;
@@ -447,7 +459,9 @@ const Dashboard = () => {
   const [voxSteps, setVoxSteps] = useState(10);
   const [voxAdvanced, setVoxAdvanced] = useState(false);
   // Sidecar status + supported languages, fetched from /tts/engines.
-  const [voxStatus, setVoxStatus] = useState<{ ready: boolean; device?: string; error?: string | null } | null>(null);
+  const [voxStatus, setVoxStatus] = useState<{ ready: boolean; device?: string; model?: string; error?: string | null } | null>(null);
+  // Voice design + style guidance are VoxCPM2-only.
+  const voxIs2B = (voxStatus?.model || '').toLowerCase().includes('voxcpm2');
   const [voxLanguages, setVoxLanguages] = useState<string[]>([]);
   // Mic-recording state for the cloning reference (own refs so it never clashes
   // with the ASR recorder above).
@@ -1007,7 +1021,10 @@ const Dashboard = () => {
     // Guard VoxCPM modes that need extra inputs before spending a credit.
     if (ttsEngine === 'voxcpm') {
       if ((voxMode === 'clone' || voxMode === 'ultimate') && !voxRefB64) {
-        setError('Upload a reference audio clip to clone a voice.'); return;
+        setError('Upload or record a reference audio clip to clone a voice.'); return;
+      }
+      if (voxMode === 'ultimate' && !voxRefText.trim()) {
+        setError('Ultimate Clone needs the transcript of your reference clip.'); return;
       }
       if (voxMode === 'design' && !voxDesign.trim()) {
         setError('Describe the voice you want to design.'); return;
@@ -1550,13 +1567,22 @@ const Dashboard = () => {
                     {/* Voice design input */}
                     {voxMode === 'design' && (
                       <div className="mb-3">
-                        <label className="carbon-label text-[#525252] mb-1 block">Describe the voice</label>
+                        <label className="carbon-label text-[#525252] mb-1 block">Describe the voice<ReqTag /></label>
                         <input
                           value={voxDesign}
                           onChange={(e) => setVoxDesign(e.target.value)}
                           placeholder="A young woman, gentle and warm, speaking calmly"
                           className="w-full border border-[#c6c6c6] bg-white px-3 py-2 text-sm text-[#161616] placeholder:text-[#a8a8a8] focus:border-arclogi-primary focus:outline-none"
                         />
+                        <p className="mt-1 text-[11px] text-[#8d8d8d]">
+                          Describes the voice's character — it is <strong>not spoken</strong>. Only the script below is voiced.
+                        </p>
+                        {voxStatus?.ready && !voxIs2B && (
+                          <p className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-[#684e1a] bg-[#fcf4d6] border border-[#f1c21b] px-2 py-1">
+                            <AlertCircle className="h-3 w-3 flex-shrink-0" />
+                            Voice design needs the VoxCPM2 model. On this test model the description is ignored (not spoken).
+                          </p>
+                        )}
                       </div>
                     )}
 
@@ -1564,7 +1590,7 @@ const Dashboard = () => {
                     {(voxMode === 'clone' || voxMode === 'ultimate') && (
                       <div className="mb-3 grid grid-cols-1 lg:grid-cols-2 gap-3">
                         <div>
-                          <label className="carbon-label text-[#525252] mb-1 block">Reference audio (voice to clone)</label>
+                          <label className="carbon-label text-[#525252] mb-1 block">Reference audio (voice to clone)<ReqTag /></label>
                           <div className="flex items-stretch gap-2">
                             <label className={clsx(
                               "flex flex-1 min-w-0 cursor-pointer items-center gap-2 border border-dashed px-3 py-3 text-sm",
@@ -1611,18 +1637,19 @@ const Dashboard = () => {
                         </div>
                         {voxMode === 'clone' && (
                           <div>
-                            <label className="carbon-label text-[#525252] mb-1 block">Style (optional)</label>
+                            <label className="carbon-label text-[#525252] mb-1 block">Style<OptTag /></label>
                             <input
                               value={voxStyle}
                               onChange={(e) => setVoxStyle(e.target.value)}
                               placeholder="slightly faster, cheerful tone"
                               className="w-full border border-[#c6c6c6] bg-white px-3 py-2 text-sm text-[#161616] placeholder:text-[#a8a8a8] focus:border-arclogi-primary focus:outline-none"
                             />
+                            <p className="mt-1 text-[11px] text-[#8d8d8d]">Steers delivery — <strong>not spoken</strong>.{voxStatus?.ready && !voxIs2B ? ' Ignored on this test model (VoxCPM2 only).' : ''}</p>
                           </div>
                         )}
                         {voxMode === 'ultimate' && (
                           <div>
-                            <label className="carbon-label text-[#525252] mb-1 block">Reference transcript (what the clip says)</label>
+                            <label className="carbon-label text-[#525252] mb-1 block">Reference transcript (what the clip says)<ReqTag /></label>
                             <input
                               value={voxRefText}
                               onChange={(e) => setVoxRefText(e.target.value)}

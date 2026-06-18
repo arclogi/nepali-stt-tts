@@ -92,6 +92,13 @@ class VoxCPMProvider(TTSProvider):
         try:
             r = httpx.post(f"{self.base_url}/generate", json=payload,
                            timeout=self.timeout)
+        except httpx.TimeoutException as exc:
+            # Reachable but generation ran past the timeout — common on CPU-only
+            # hosts. Don't mislabel this as "unreachable".
+            logger.error("VoxCPM sidecar timed out after %ss: %s", self.timeout, exc)
+            return self._err("Multilingual engine is taking too long to generate "
+                             "(it runs on CPU here). Use shorter text or fewer "
+                             "inference steps, or run it on a GPU.")
         except Exception as exc:
             logger.error("VoxCPM sidecar request failed: %s", exc)
             return self._err("Multilingual engine unreachable. Is the VoxCPM "
