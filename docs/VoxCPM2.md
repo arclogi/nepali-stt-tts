@@ -6,9 +6,11 @@ VoxCPM2 is the **second TTS engine** in the Gunj platform, added **alongside** o
 VoxCPM2. It is integrated as an **isolated sidecar service** so it never destabilises the existing
 ASR/TTS stack.
 
-> **Status:** implemented on branch `NST-124-voxcpm2-tts`. VITS remains the single active TTS engine;
-> VoxCPM2 is opt-in per request (`engine: "voxcpm"`). Runs as a local/dev engine today; production
-> serving needs a GPU host (see *Server Requirements*).
+> **Status:** integration complete on branch `NST-124-voxcpm2-tts`. The full workflow is verified
+> end-to-end — engine routing, the four modes, the workspace UI, and graceful fallback all work, and the
+> Nepali VITS path is unchanged. VITS remains the single active TTS engine; VoxCPM2 is opt-in per request
+> (`engine: "voxcpm"`). Remaining: **production hardware** — the 2B model needs a GPU host (see *Server
+> Requirements*) to run and validate its output quality; the current CPU VM serves ASR + Nepali VITS only.
 
 ---
 
@@ -207,10 +209,13 @@ Browser → POST /api/v1/tts/synthesize { engine: "voxcpm", mode, ... }
 
 - **Step 1 · Engine** picker: **Nepali Voices** (VITS) vs **Multilingual & Cloning** (VoxCPM2).
 - **Mode tabs:** Standard / Voice Design / Voice Clone / Ultimate Clone.
-- **Language picker (30 languages)** — switching it **loads a matching native-language sample** into the
-  script box; the *Sample* button shuffles within that language.
-- **Cloning reference:** upload a clip **or record from the mic** (Record/Stop), plus a transcript field for
-  Ultimate Clone.
+- **Language picker** — driven by the engine's reported languages; switching it **loads a matching
+  native-language sample** into the script box, and the *Sample* button shuffles within that language.
+- **Cloning reference:** upload a clip **or record from the mic** (Record/Stop), with a *Clear reference*
+  control. Ultimate Clone adds a transcript field.
+- **Clear field guidance:** every input is marked **Required** or **Optional**; the voice-design and style
+  fields note they **describe/steer the voice and are not spoken** (only the script is voiced). Ultimate
+  Clone enforces its transcript before submitting.
 - **Advanced controls:** expressiveness (cfg) and quality (diffusion steps) sliders.
 - **Graceful state:** if the sidecar is down/warming, the engine shows a clear banner — **Nepali TTS keeps
   working throughout.**
@@ -219,9 +224,12 @@ Browser → POST /api/v1/tts/synthesize { engine: "voxcpm", mode, ... }
 
 ## 🗺️ Rollout plan
 
-1. **Now (dev):** runs locally on MPS (slow) for integration testing; ships behind the engine picker.
-2. **Production:** provision a GPU host (T4 16 GB minimum; L4/A10 recommended), point
-   `VOXCPM_SERVICE_URL` at it, enable `bfloat16`. ASR + Nepali VITS stay on the existing CPU VM, untouched.
+1. **Done — built & integration-verified:** the engine, workspace UI, migration, Docker, and docs are
+   complete and on the branch; the full pipeline (routing + all four modes + fallback) is confirmed working
+   behind the engine picker.
+2. **Production (next):** provision a GPU host (T4 16 GB minimum; L4/A10 recommended), point
+   `VOXCPM_SERVICE_URL` at it, enable `bfloat16`, **run the 2B model and validate output quality**, then QA.
+   ASR + Nepali VITS stay on the existing CPU VM, untouched.
 3. **Future:** per-user saved cloned voices, batch synthesis, and concurrency scaling (multiple sidecar
    replicas behind the same lane).
 
