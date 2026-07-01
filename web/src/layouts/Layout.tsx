@@ -181,7 +181,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
         {children}
       </main>
 
-      {location.pathname !== '/admin' && (
+      {location.pathname !== '/admin' && location.pathname !== '/dashboard' && (
         <footer className="border-t-2 border-arclogi-primary bg-[#f4f4f4]">
           <div className="carbon-container py-7 md:py-9">
             <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">

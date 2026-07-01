@@ -139,3 +139,21 @@ export interface UserTrackingData {
     recent_activity: UserActivity[];
     window_hours?: number;
 }
+
+export interface ServiceCredits {
+  used: number;
+  total: number;
+  remaining: number;
+}
+
+export interface BillingSnapshot {
+  tier: 'free' | 'builder' | 'scale' | 'enterprise' | string;
+  role: string;
+  can_mint_tokens: boolean;
+  paid_tiers: string[];
+  asr: ServiceCredits;
+  tts: ServiceCredits;
+  period_started_at: string;
+  period_ends_at: string;
+  period_days?: number;
+}
