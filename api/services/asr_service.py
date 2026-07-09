@@ -28,7 +28,7 @@ class ASRService:
         from api.utils.db import get_db_connection
         try:
             with get_db_connection() as conn:
-                active = conn.execute("SELECT id FROM model_versions WHERE model_type = 'asr' AND is_active = 1").fetchone()
+                active = conn.execute("SELECT id FROM model_versions WHERE model_type = 'asr' AND is_active = TRUE").fetchone()
             if active:
                 logger.info(f"MLOPS: Hot-swapping ASR weights to {active['id']} via registry...")
                 registry.activate(active['id'])
@@ -43,7 +43,17 @@ class ASRService:
         provider = registry.get_active("asr")
         if not provider:
             logger.error("ASR Provider not loaded via Registry.")
-            return {"transcription": "Error: ASR Model not loaded.", "latency_ms": 0}
+            return {"transcription": "Error: ASR Model not loaded.", "latency_ms": 0,
+                    "error": "ASR model not loaded."}
+
+        # NST-117 D3: opt-in inference cache (default OFF → fully inert). Key is
+        # namespaced by the active model_id so a hot-swap invalidates for free.
+        from api.services import inference_cache as _cache
+        cache_key = _cache.asr_key(audio_bytes, getattr(provider, "model_id", None)) if _cache.enabled() else None
+        if cache_key:
+            cached = _cache.get_asr(cache_key)
+            if cached is not None:
+                return cached
 
         try:
             # Phase 9: Shadow Deployment logic
@@ -62,7 +72,7 @@ class ASRService:
                             # Log shadow metrics to DB
                             with get_db_connection() as conn:
                                 conn.execute(
-                                    "INSERT INTO model_metrics (model_id, metric_name, metric_value, dataset) VALUES (?, ?, ?, ?)",
+                                    "INSERT INTO model_metrics (model_id, metric_name, metric_value, dataset) VALUES (%s, %s, %s, %s)",
                                     (shadow_provider.model_id, 'latency_ms', shadow_latency, 'live_shadow')
                                 )
                                 conn.commit()
@@ -71,10 +81,36 @@ class ASRService:
                     threading.Thread(target=shadow_task, daemon=True).start()
 
             # Execute main inference
-            return provider.infer(audio_bytes)
+            result = provider.infer(audio_bytes) or {}
+
+            # Normalize the failure signal. The provider's legacy contract is a
+            # `transcription` prefixed "Error:"/"Internal Engine Error:" with no
+            # separate flag; surface an explicit `error` key so the worker can
+            # refund + skip history without string-sniffing (audit H3).
+            if result.get("error") is None:
+                text = result.get("transcription") or ""
+                result["error"] = text if (
+                    text.startswith("Error:") or text.startswith("Internal Engine Error:")
+                ) else None
+
+            # Only cache genuine successes — never a transient engine error.
+            if cache_key and not result.get("error"):
+                _cache.set_asr(cache_key, result)
+            return result
         except Exception as e:
-            logger.exception(f"ASR EXCEPTION: {str(e)}")
-            return {"transcription": f"Internal Engine Error: {str(e)}", "latency_ms": 0}
+            # Audit H23: do NOT echo the raw exception string back to the
+            # client (it lands in /asr/status JSON for unauthenticated
+            # guests). Log full detail server-side under an opaque trace id
+            # so we can correlate; return generic text to the caller.
+            import uuid as _uuid
+            trace_id = _uuid.uuid4().hex[:12]
+            logger.exception("ASR_EXCEPTION trace_id=%s", trace_id)
+            return {
+                "transcription": f"Internal engine error (trace_id={trace_id}). Contact support.",
+                "latency_ms": 0,
+                "trace_id": trace_id,
+                "error": "engine_error",
+            }
 
 # Global instance
 asr_service = ASRService()

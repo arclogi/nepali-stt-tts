@@ -1,4 +1,4 @@
-import sqlite3
+import psycopg2
 import os
 import sys
 
@@ -6,8 +6,8 @@ sys.path.append(os.getcwd())
 from api.utils.config import settings
 
 def migrate_v2():
-    print(f"Migrating MLOps Schema v2 at {settings.DATABASE_PATH}...")
-    conn = sqlite3.connect(settings.DATABASE_PATH)
+    print(f"Migrating MLOps Schema v2 at {settings.DATABASE_URL}...")
+    conn = psycopg2.connect(settings.DATABASE_URL)
     cursor = conn.cursor()
 
     # Safely add columns to model_versions
@@ -27,7 +27,9 @@ def migrate_v2():
         try:
             cursor.execute(f"ALTER TABLE model_versions ADD COLUMN {col_name} {col_type} DEFAULT {default_val}")
             print(f"Added column {col_name} to model_versions.")
-        except sqlite3.OperationalError as e:
+            conn.commit()
+        except Exception as e:
+            conn.rollback()
             # Column likely already exists
             if "duplicate column name" in str(e).lower():
                 print(f"Column {col_name} already exists.")
@@ -37,7 +39,7 @@ def migrate_v2():
     # Create model_metrics table
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS model_metrics (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id SERIAL PRIMARY KEY,
         model_id TEXT NOT NULL,
         metric_name TEXT NOT NULL,
         metric_value REAL NOT NULL,

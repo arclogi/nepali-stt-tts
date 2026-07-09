@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Gunj — Nepali Voice Intelligence">
+  <title>Gunj</title>
+  <defs>
+    <linearGradient id="capsule" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4589ff"/>
+      <stop offset="100%" stop-color="#0043ce"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer sound waves -->
+  <g stroke="#78a9ff" stroke-linecap="round" fill="none" stroke-width="2.5">
+    <path d="M9 20 A23 23 0 0 1 9 44" opacity="0.4"/>
+    <path d="M55 20 A23 23 0 0 0 55 44" opacity="0.4"/>
+  </g>
+
+  <!-- Inner sound waves -->
+  <g stroke="#78a9ff" stroke-linecap="round" fill="none" stroke-width="2.5">
+    <path d="M16 25 A16 16 0 0 1 16 39" opacity="0.85"/>
+    <path d="M48 25 A16 16 0 0 0 48 39" opacity="0.85"/>
+  </g>
+
+  <!-- Microphone capsule -->
+  <rect x="24" y="7" width="16" height="30" rx="8" fill="url(#capsule)"/>
+
+  <!-- Capsule highlight -->
+  <rect x="26" y="9" width="4" height="14" rx="2" fill="#ffffff" opacity="0.22"/>
+
+  <!-- Stem -->
+  <rect x="30" y="37" width="4" height="12" rx="1.5" fill="#0043ce"/>
+
+  <!-- Base -->
+  <rect x="22" y="49" width="20" height="4" rx="2" fill="#0043ce"/>
+
+  <!-- Accent pulse dot -->
+  <circle cx="32" cy="56.5" r="2.2" fill="#78a9ff" opacity="0.9"/>
+</svg>

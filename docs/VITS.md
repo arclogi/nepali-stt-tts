@@ -35,7 +35,7 @@ Unlike simple standalone scripts, our implementation is built for high availabil
 ## 🛠️ Technical Stack
 
 - **Model:** VITS (Variational Inference Text-to-Speech).  
-- **Inference:** Coqui TTS Synthesizer core.  
+- **Inference:** Coqui TTS — VITS multi-speaker, driven via `synthesis()` with a speaker id.  
 - **Audio Processing:** `librosa`, `scipy`, and `soundfile`.  
 - **Backend:** Python 3.10+, FastAPI, Celery, Redis, SQLite (for model metadata).  
 
@@ -50,7 +50,7 @@ curl -X POST "https://api.arclogi.lab/api/tts/synthesize" \
      -H "Content-Type: application/json" \
      -d '{
            "text": "नमस्ते, अर्कोलोजी ल्याबमा तपाईंलाई स्वागत छ।",
-           "voice": "Kriti-Neural-v1",
+           "voice": "Sita",
            "tempo": 1.0,
            "pitch": 0.0
          }'
@@ -75,22 +75,26 @@ Sanitizer	Strips unsupported characters to prevent model crashes.
 
 ⸻
 
-⚙️ Post-Processing Pipeline
+⚙️ Synthesis Pipeline
 
-To ensure the synthesized voice sounds human and professional, we apply a multi-stage audio chain:
-	1.	Normalization: Leveling the raw model output.
-	2.	High-Pass Filter: 5th-order Butterworth filter to remove sub-bass rumble.
-	3.	High-Frequency Exciter: 2nd-order high-pass + tanh saturation to add “air” to the voice.
-	4.	Soft Limiter: Final 10% gain boost with tanh clipping for a warm, analog feel.
+The multi-speaker model is driven directly through Coqui's `synthesis()` with the
+trained speaker id. Per request:
+	1.	Normalization: Acronyms → Nepali, digits → words, nukta cleanup, sanitize to the 83-token Devanagari set.
+	2.	Sentence stitching: Text is split on । ॥ ! ? and each sentence is synthesized separately, then joined with 0.35 s of silence. The model was trained on single-sentence clips, so per-sentence synthesis keeps prosody in-distribution and natural — a whole paragraph in one pass degrades naturalness.
+	3.	Inference Tuning: per-voice — `_VOICE_TUNING` in `vits.py` holds length_scale / noise_scale / noise_scale_dp for each speaker, so one voice can be retuned without affecting the others. RNG is pinned (seed 1337) so a given (text, voice) renders consistently.
+	4.	Peak Normalization: Output is peak-normalized to 0.95 to prevent clipping after concatenation. Optional pitch shift (librosa) and tempo (length_scale) honour UI controls.
 
 ⸻
 
-🎓 Model Versions
+🎓 Model: arclogi-vits-v1 (Multi-Speaker)
 
-The project currently utilizes a fine-tuned Nepali female voice:
-	•	Identifier: vits_nepali_female_chars
-	•	Trained On: High-quality studio recordings of Nepali female speech.
-	•	Location: tts/model/vits_nepali_female_chars-February-13-2026_11+31PM-0000000/
+The project uses a multi-speaker Nepali VITS model:
+	•	Identifier: arclogi-vits-v1
+	•	Architecture: VITS multi-speaker, character-level Devanagari, ~86M parameters, 22.05 kHz mono
+	•	Trained On: 6 Nepali speakers (~3.4 h read speech — OpenSLR SLR43, an MFD studio set, Mozilla SC Chitwan, and clustered Common Voice ne-NP)
+	•	Voices exposed: 4 production voices — Sita & Gita (female), Bibek & Prakash (male)
+	•	Location: tts/model/vits_nepali_multispeaker/ (model.pth, config.json, speakers.json, speaker_names.json, nepali_characters.json)
+	•	Speaker ids map to trained embedding rows in model.pth and must not be renamed or reordered.
 
 ⸻
 

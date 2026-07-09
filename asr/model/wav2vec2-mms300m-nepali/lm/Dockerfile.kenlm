@@ -1,0 +1,38 @@
+# Reproducible KenLM build environment.
+#
+# Use:
+#   docker build -t local/kenlm:latest -f Dockerfile.kenlm .
+#   docker run --rm -v "$(pwd):/work" local/kenlm:latest \
+#       build_binary /work/nepali_4gram_unpruned.arpa /work/nepali_4gram_unpruned.bin
+#
+# `build_binary` reformats the ARPA into KenLM's mmap-friendly binary
+# format. Decoding quality is identical; the only effect is faster cold
+# start (.arpa parse is ~3-5 s, .bin mmap is < 100 ms).
+
+FROM ubuntu:22.04
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential \
+        cmake \
+        libboost-all-dev \
+        libeigen3-dev \
+        zlib1g-dev \
+        liblzma-dev \
+        libbz2-dev \
+        ca-certificates \
+        wget \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt
+RUN wget -qO kenlm.tar.gz https://github.com/kpu/kenlm/archive/refs/heads/master.tar.gz \
+    && tar xf kenlm.tar.gz \
+    && rm kenlm.tar.gz \
+    && mv kenlm-master kenlm \
+    && cd kenlm \
+    && mkdir -p build \
+    && cd build \
+    && cmake .. -DCMAKE_BUILD_TYPE=Release \
+    && make -j"$(nproc)" build_binary lmplz query
+
+ENV PATH=/opt/kenlm/build/bin:$PATH
+WORKDIR /work

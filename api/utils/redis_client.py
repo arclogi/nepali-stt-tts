@@ -158,6 +158,14 @@ class RedisClientWithRetry:
         except Exception as e:
             logger.error(f"Redis PING failed: {e}")
             return False
+
+    def delete(self, *keys: str) -> int:
+        """Delete one or more keys with retry. Returns number of keys removed."""
+        try:
+            return self._execute_with_retry("DEL", self.client.delete, *keys) or 0
+        except Exception as e:
+            logger.error(f"Redis DEL failed for keys {keys}: {e}")
+            return 0
     
     def close(self):
         """Close Redis connections."""

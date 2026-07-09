@@ -25,16 +25,30 @@ export interface DecodedUser {
   auth_provider: string;
 }
 
+// JWT payloads are base64url (RFC 7515): they use `-`/`_` instead of `+`/`/`
+// and drop `=` padding. Plain atob() throws on `-`/`_` and mangles multi-byte
+// UTF-8 (e.g. Nepali names), which previously made the admin link + profile
+// chip silently vanish for legitimately-authorized users (audit H15).
+function base64UrlDecodeToString(input: string): string {
+  let b64 = input.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = b64.length % 4;
+  if (pad) b64 += '='.repeat(4 - pad);
+  const binary = atob(b64);
+  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
 export function decodeUserFromToken(token: string): DecodedUser | null {
   if (!token || !token.includes('.')) return null;
   try {
     const parts = token.split('.');
     if (parts.length < 2) return null;
-    const payload = JSON.parse(atob(parts[1]));
+    const payload = JSON.parse(base64UrlDecodeToString(parts[1]));
+    const email = payload.email || payload.sub || '';
     return {
-      name: payload.name || payload.email || 'User',
+      name: payload.name || payload.full_name || email || 'User',
       full_name: payload.full_name || '',
-      email: payload.email || '',
+      email,
       picture: payload.picture || '',
       profile_picture: payload.profile_picture || '',
       role: payload.role || 'user',

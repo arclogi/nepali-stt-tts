@@ -1,0 +1,59 @@
+# NST-116 — ASR/TTS quality gate (manual dispatch stub).
+#
+# This gate compares a candidate build against the committed baselines under
+# bench/baselines/ and fails the run on any threshold breach. It needs the
+# ~1.2 GB ASR weights + KenLM and the (gitignored) data/ audio referenced by
+# bench/refs.tsv — none of which exist on a hosted GitHub runner. So this is a
+# `workflow_dispatch` stub intended for a SELF-HOSTED runner that mounts those
+# artifacts, or as documentation of the local command:
+#
+#     python -m bench.quality_gate --name "$GITHUB_SHA"
+#
+# To enable on CI: register a self-hosted runner with the artifacts in place and
+# change `runs-on` to its label.
+
+name: quality-gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "Label for this gate run"
+        required: false
+        default: "ci"
+      update_baseline:
+        description: "Promote this run to the committed baseline"
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  quality-gate:
+    # Hosted runners lack the model weights + audio; switch to a self-hosted
+    # label (e.g. [self-hosted, gpu]) once artifacts are mounted there.
+    runs-on: ubuntu-latest
+    if: ${{ false }}   # disabled until a self-hosted runner with artifacts exists
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run quality gate
+        run: |
+          ARGS="--name '${{ github.event.inputs.name }}'"
+          if [ "${{ github.event.inputs.update_baseline }}" = "true" ]; then
+            ARGS="$ARGS --update-baseline"
+          fi
+          eval python -m bench.quality_gate $ARGS
+
+      - name: Upload gate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-gate-report
+          path: bench/reports/

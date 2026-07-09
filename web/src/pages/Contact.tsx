@@ -1,39 +1,25 @@
 
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Mail, Phone, MapPin, Clock, Github, Twitter, MessageSquare, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Github, Twitter, ExternalLink, ArrowRight, MessageCircle } from 'lucide-react';
 import { NeuralGrid, NoiseTexture, PageTransition } from '../components/VisualElements';
+import { MapPinIcon, MailIcon, PhoneIcon, ClockIcon, MessageIcon } from '../components/icons';
 
-const FaqItem = ({ question, answer }: { question: string, answer: string }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  return (
-    <div className="border border-[#e0e0e0] bg-white transition-colors hover:border-[#c6c6c6]">
-      <button 
-        onClick={() => setIsOpen(!isOpen)} 
-        className="flex w-full items-center justify-between p-5 text-left transition-colors hover:bg-[#f4f4f4] focus:outline-none md:p-6"
-      >
-        <span className="text-base font-semibold text-[#161616]">{question}</span>
-        {isOpen ? <ChevronUp className="ml-4 h-5 w-5 flex-shrink-0 text-arclogi-primary" /> : <ChevronDown className="ml-4 h-5 w-5 flex-shrink-0 text-[#6f6f6f]" />}
-      </button>
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-          >
-            <div className="border-t border-[#e0e0e0] px-5 pb-5 pt-4 text-sm leading-6 text-[#525252] md:px-6 md:pb-6">
-              {answer}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-};
+
+/* Nepal Standard Time is UTC+5:45. Compute support availability once at mount. */
+function getNepalStatus() {
+  const now = new Date();
+  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+  const npt = new Date(utcMs + (5 * 60 + 45) * 60000);
+  const day = npt.getDay();            // 0 Sun … 6 Sat
+  const hour = npt.getHours();
+  const open = day >= 1 && day <= 5 && hour >= 9 && hour < 17;
+  const clock = `${String(npt.getHours()).padStart(2, '0')}:${String(npt.getMinutes()).padStart(2, '0')}`;
+  return { open, clock };
+}
 
 const Contact = () => {
-  const [showMap, setShowMap] = useState(false);
+  const [{ open, clock }] = useState(getNepalStatus);
 
   const faqs = [
     {
@@ -60,29 +46,37 @@ const Contact = () => {
 
   const contactMethods = [
     {
-      icon: <MapPin className="h-6 w-6 text-arclogi-primary" />,
+      icon: <MapPinIcon className="h-5 w-5 text-arclogi-primary" />,
       title: "Office Address",
-      details: "Sanepa 2, Jhamsikhel Lalitpur, Bagmati Nepal 44600",
-      action: "View on Maps"
+      details: "Sanepa 2, Jhamsikhel, Lalitpur, Bagmati, Nepal 44600",
+      action: "View on Maps",
+      href: "https://maps.app.goo.gl/D2gTm8eNQvzDuMZh9",
+      external: true,
     },
     {
-      icon: <Mail className="h-6 w-6 text-arclogi-primary" />,
+      icon: <MailIcon className="h-5 w-5 text-arclogi-primary" />,
       title: "Email",
       details: "info@arclogi.com",
-      action: "Send Message"
+      action: "Send Message",
+      href: "mailto:info@arclogi.com",
+      external: false,
     },
     {
-      icon: <Phone className="h-6 w-6 text-arclogi-primary" />,
+      icon: <PhoneIcon className="h-5 w-5 text-arclogi-primary" />,
       title: "Phone",
       details: "+977-9818916544",
-      action: "Call Now (WhatsApp)"
+      action: "Contact Us Directly",
+      href: "https://wa.me/9779818916544",
+      external: true,
     },
     {
-      icon: <Clock className="h-6 w-6 text-arclogi-primary" />,
+      icon: <ClockIcon className="h-5 w-5 text-arclogi-primary" />,
       title: "Business Hours",
-      details: "Mon-Fri: 9:00 AM - 5:00 PM",
-      action: "7-hour work policy"
-    }
+      details: "Mon–Fri · 9:00 AM – 5:00 PM (NPT)",
+      action: "7-hour work policy",
+      href: null,
+      external: false,
+    },
   ];
 
   return (
@@ -91,31 +85,130 @@ const Contact = () => {
         <NeuralGrid />
         <NoiseTexture />
 
-        <section className="border-b border-[#e0e0e0] bg-white py-10 md:py-14">
-          <div className="carbon-container grid gap-8 lg:grid-cols-12 lg:items-end">
-            <div className="lg:col-span-7">
-              <div className="mb-4 inline-flex items-center gap-2 border border-[#c6c6c6] bg-[#f4f4f4] px-3 py-2">
-                <MessageSquare className="h-4 w-4 text-arclogi-primary" />
-                <span className="text-[10px] font-semibold uppercase tracking-[0.32px] text-arclogi-primary">Direct Support</span>
+        <section className="relative flex items-center border-b border-[#e0e0e0] bg-white py-16 md:py-20">
+          <div className="carbon-container grid w-full gap-8 lg:grid-cols-12 lg:items-stretch">
+            {/* Editorial column */}
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4 }}
+              className="flex flex-col justify-center lg:col-span-8"
+            >
+              <div>
+                <div className="carbon-label mb-6 inline-flex items-center gap-2 text-[#0043ce]">
+                  <MessageIcon className="h-3.5 w-3.5" />
+                  Direct Support
+                </div>
+                <h1 className="carbon-display text-5xl md:text-6xl xl:text-7xl">
+                  Contact ArcLogi about Gunj.
+                </h1>
+                <p className="carbon-body carbon-readable mt-8 text-lg leading-8">
+                  Questions about Nepali ASR, TTS, REST APIs, licensing, or enterprise deployment? Reach the team that builds and operates the platform — directly.
+                </p>
+                <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+                  <a href="mailto:info@arclogi.com" className="carbon-button">
+                    Email ArcLogi
+                    <ArrowRight className="h-4 w-4" />
+                  </a>
+                  <a
+                    href="https://wa.me/9779818916544"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="carbon-button-secondary carbon-button"
+                  >
+                    Contact Us Directly
+                    <MessageCircle className="h-4 w-4" />
+                  </a>
+                </div>
               </div>
-              <h1 className="carbon-heading max-w-4xl text-4xl md:text-5xl">
-                Contact ArcLogi about Gunj.
-              </h1>
-              <p className="carbon-body mt-5 max-w-2xl">
-                Have questions about Nepali ASR, TTS, APIs, licensing, or enterprise deployment? Reach the team directly.
-              </p>
-            </div>
-            <div className="border border-[#e0e0e0] bg-[#f4f4f4] p-6 lg:col-span-4 lg:col-start-9">
-              <div className="carbon-label mb-3">Response Window</div>
-              <p className="text-2xl font-semibold text-[#161616]">Monday-Friday</p>
-              <p className="mt-2 text-sm leading-6 text-[#525252]">9:00 AM - 5:00 PM, Nepal time. For urgent implementation support, email ArcLogi with your workspace context.</p>
-            </div>
+            </motion.div>
+
+            {/* Support-desk card — mirrors the platform panel on the home hero */}
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.1 }}
+              className="flex flex-col lg:col-span-4"
+            >
+              <div className="carbon-card flex h-full flex-col overflow-hidden">
+                {/* Card header — live availability */}
+                <div className="flex items-center justify-between border-b border-[#e0e0e0] px-5 py-2.5">
+                  <span className="carbon-label">Gunj · support desk</span>
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${open ? 'animate-pulse bg-[#24a148]' : 'bg-[#f1c21b]'}`}
+                    />
+                    <span className="font-mono text-[10px] text-[#525252]">{open ? 'online' : 'after hours'}</span>
+                  </span>
+                </div>
+
+                {/* Availability stats */}
+                <div className="flex flex-1 border-b border-[#e0e0e0]">
+                  <div className="flex flex-1 flex-col justify-center border-r border-[#e0e0e0] px-5 py-4">
+                    <div className="font-mono text-3xl font-normal leading-none text-[#000000]">Mon–Fri</div>
+                    <div className="carbon-label mt-2">Working days</div>
+                  </div>
+                  <div className="flex flex-col justify-center px-4 py-4">
+                    <div className="font-mono text-xl font-normal text-[#000000]">09–17</div>
+                    <div className="carbon-label mt-1">NPT hours</div>
+                    <div className="mt-3 border-t border-[#e0e0e0] pt-3">
+                      <div className="font-mono text-base font-semibold text-[#000000]">{clock}</div>
+                      <div className="carbon-label mt-0.5">Now · Nepal</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Channels */}
+                <div className="border-b border-[#e0e0e0] px-5 py-3">
+                  <div className="carbon-label mb-2">Reach us</div>
+                  <div className="space-y-1.5">
+                    {[
+                      ['Email', 'info@arclogi.com'],
+                      ['Phone', '+977-9818916544'],
+                      ['HQ', 'Sanepa, Lalitpur, NP'],
+                    ].map(([layer, detail]) => (
+                      <div key={layer} className="flex items-baseline gap-3">
+                        <span className="w-10 shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#8d8d8d]">{layer}</span>
+                        <span className="font-mono text-xs text-[#161616]">{detail}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Quick actions */}
+                <div className="grid grid-cols-3 divide-x divide-[#e0e0e0]">
+                  <a href="mailto:info@arclogi.com" className="px-4 py-3 transition-colors hover:bg-[#f4f4f4]">
+                    <div className="carbon-label">Email</div>
+                    <div className="mt-1 font-mono text-xs font-medium text-arclogi-primary">send</div>
+                  </a>
+                  <a href="tel:+9779818916544" className="px-4 py-3 transition-colors hover:bg-[#f4f4f4]">
+                    <div className="carbon-label">Call</div>
+                    <div className="mt-1 font-mono text-xs font-medium text-arclogi-primary">dial</div>
+                  </a>
+                  <a
+                    href="https://maps.app.goo.gl/D2gTm8eNQvzDuMZh9"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-3 transition-colors hover:bg-[#f4f4f4]"
+                  >
+                    <div className="carbon-label">Maps</div>
+                    <div className="mt-1 font-mono text-xs font-medium text-arclogi-primary">open</div>
+                  </a>
+                </div>
+              </div>
+            </motion.div>
           </div>
         </section>
 
         <section className="carbon-band py-10 md:py-12">
-          <div className="carbon-container">
-            <div className="mb-6 grid gap-4 md:grid-cols-12">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.4 }}
+            className="carbon-container"
+          >
+            <div className="mb-8 grid gap-4 md:grid-cols-12 md:items-end">
               <div className="md:col-span-7">
                 <div className="carbon-label mb-3">Contact Channels</div>
                 <h2 className="carbon-heading text-3xl md:text-4xl">Choose the route that fits your request.</h2>
@@ -125,76 +218,107 @@ const Contact = () => {
               </p>
             </div>
 
-            <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2 lg:grid-cols-4">
-            {contactMethods.map((method, i) => (
-              <motion.div 
-                key={i}
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="group flex min-h-72 flex-col bg-white p-6 transition-colors hover:bg-[#f4f4f4]"
-              >
-                <div className="mb-6 flex h-12 w-12 items-center justify-center bg-[#f4f4f4] transition-colors group-hover:bg-white">
-                  {method.icon}
-                </div>
-                <h3 className="mb-3 text-xl font-semibold text-[#161616]">{method.title}</h3>
-                <p className="mb-6 text-sm leading-6 text-[#525252]">{method.details}</p>
-                
-                {method.title === "Office Address" && (
-                  <AnimatePresence>
-                    {showMap && (
-                      <motion.div 
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        className="overflow-hidden"
-                      >
-                        <div className="mb-5 h-36 overflow-hidden border border-[#e0e0e0]">
-                          <iframe 
-                              src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d1326.4893345068394!2d85.34621171830668!3d27.691298817063!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2snp!4v1771220173472!5m2!1sen!2snp" 
-                              width="100%" 
-                              height="100%" 
-                              style={{ border: 0 }} 
-                              allowFullScreen={true} 
-                              loading="lazy" 
-                          ></iframe>
-                        </div>
-                        <a 
-                          href="https://maps.app.goo.gl/D2gTm8eNQvzDuMZh9" 
-                          target="_blank" 
-                          rel="noopener noreferrer" 
-                          className="mb-5 flex items-center gap-2 text-sm font-semibold text-arclogi-primary hover:text-arclogi-secondary"
-                        >
-                          <span>Open in Google Maps</span>
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                )}
+            <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] lg:grid-cols-12">
+              {/* Channel list — one scannable row per route */}
+              <div className="bg-white lg:col-span-7">
+                <div className="divide-y divide-[#e0e0e0]">
+                  {contactMethods.map((method, i) => {
+                    const num = String(i + 1).padStart(2, '0');
+                    const ctaIcon =
+                      method.title === 'Phone' ? (
+                        <MessageCircle className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                      ) : method.title === 'Office Address' ? (
+                        <ExternalLink className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                      ) : (
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                      );
 
-                <div className="mt-auto border-t border-[#e0e0e0] pt-4">
-                  {method.title === "Office Address" ? (
-                      <button 
-                        onClick={() => setShowMap(!showMap)}
-                        className="flex items-center gap-2 text-sm font-semibold text-arclogi-primary transition-colors hover:text-arclogi-secondary"
+                    const lead = (
+                      <>
+                        <span className="w-6 flex-shrink-0 pt-1 font-mono text-xs tabular-nums text-[#a8a8a8] transition-colors group-hover:text-arclogi-primary">
+                          {num}
+                        </span>
+                        <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center bg-[#f4f4f4] transition-colors group-hover:bg-white">
+                          {method.icon}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-base font-semibold text-[#161616]">{method.title}</span>
+                          <span className="mt-0.5 block text-sm leading-6 text-[#525252]">{method.details}</span>
+                        </span>
+                      </>
+                    );
+
+                    if (!method.href) {
+                      return (
+                        <div key={method.title} className="group flex items-start gap-4 p-5 md:p-6">
+                          {lead}
+                          <span className="ml-auto flex flex-shrink-0 flex-col items-end gap-1 self-center text-right">
+                            <span className="inline-flex items-center gap-1.5">
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${open ? 'animate-pulse bg-[#24a148]' : 'bg-[#f1c21b]'}`}
+                              />
+                              <span className="font-mono text-[10px] uppercase tracking-[0.32px] text-[#525252]">
+                                {open ? 'Online now' : 'After hours'}
+                              </span>
+                            </span>
+                            <span className="font-mono text-[10px] uppercase tracking-[0.32px] text-[#8d8d8d]">
+                              {method.action}
+                            </span>
+                          </span>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <a
+                        key={method.title}
+                        href={method.href}
+                        {...(method.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                        className="group flex items-start gap-4 p-5 transition-colors hover:bg-[#f4f4f4] md:p-6"
                       >
-                        <span>{showMap ? "Hide Map" : "View on Maps"}</span>
-                        {showMap ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                      </button>
-                  ) : method.title === "Email" ? (
-                      <a href="mailto:info@arclogi.com" className="text-sm font-semibold text-arclogi-primary transition-colors hover:text-arclogi-secondary">{method.action}</a>
-                  ) : method.title === "Phone" ? (
-                      <a href="tel:+9779818916544" className="text-sm font-semibold text-arclogi-primary transition-colors hover:text-arclogi-secondary">{method.action}</a>
-                  ) : (
-                      <span className="text-sm font-semibold text-[#525252]">{method.action}</span>
-                  )}
+                        {lead}
+                        <span className="ml-auto flex flex-shrink-0 items-center gap-2 self-center font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-arclogi-primary">
+                          <span className="hidden sm:inline">{method.action}</span>
+                          {ctaIcon}
+                        </span>
+                      </a>
+                    );
+                  })}
                 </div>
-              </motion.div>
-            ))}
+              </div>
+
+              {/* Map panel — always-on, replaces the old in-card toggle */}
+              <div className="flex flex-col bg-white lg:col-span-5">
+                <div className="flex items-center justify-between border-b border-[#e0e0e0] px-5 py-3">
+                  <span className="carbon-label inline-flex items-center gap-2">
+                    <MapPinIcon className="h-3.5 w-3.5 text-arclogi-primary" />
+                    Find us
+                  </span>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.32px] text-[#6f6f6f]">
+                    Lalitpur · NP
+                  </span>
+                </div>
+                <div className="relative min-h-[240px] flex-1 overflow-hidden bg-[#f4f4f4]">
+                  <iframe
+                    title="ArcLogi office location"
+                    src="https://www.openstreetmap.org/export/embed.html?bbox=85.3362%2C27.6813%2C85.3562%2C27.7013&layer=mapnik&marker=27.6913%2C85.3462"
+                    className="absolute inset-0 h-full w-full"
+                    style={{ border: 0 }}
+                    loading="lazy"
+                  />
+                </div>
+                <a
+                  href="https://maps.app.goo.gl/D2gTm8eNQvzDuMZh9"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center justify-between gap-2 border-t border-[#e0e0e0] px-5 py-4 transition-colors hover:bg-[#f4f4f4]"
+                >
+                  <span className="text-sm font-semibold text-[#161616]">Open in Google Maps</span>
+                  <ExternalLink className="h-4 w-4 flex-shrink-0 text-arclogi-primary transition-transform group-hover:translate-x-0.5" />
+                </a>
+              </div>
             </div>
-          </div>
+          </motion.div>
         </section>
 
         <section className="bg-white py-10 md:py-12">
@@ -235,22 +359,39 @@ const Contact = () => {
         </section>
 
         <section className="carbon-band py-10 md:py-12">
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="carbon-container grid gap-8 lg:grid-cols-12"
+            className="carbon-container"
           >
-             <div className="lg:col-span-4">
-               <div className="carbon-label mb-3">FAQ</div>
-               <h2 className="carbon-heading text-3xl md:text-4xl">Frequently asked questions.</h2>
-               <p className="carbon-body mt-4">Quick answers for teams evaluating Gunj and ArcLogi support.</p>
-             </div>
-             <div className="grid gap-3 lg:col-span-8">
-               {faqs.map((faq, i) => (
-                 <FaqItem key={i} question={faq.question} answer={faq.answer} />
-               ))}
-             </div>
+            <div className="mb-8 grid gap-4 md:grid-cols-12 md:items-end">
+              <div className="md:col-span-7">
+                <div className="carbon-label mb-3">FAQ</div>
+                <h2 className="carbon-heading text-3xl md:text-4xl">Frequently asked questions.</h2>
+              </div>
+              <p className="carbon-body md:col-span-5">
+                Quick answers for teams evaluating Gunj and ArcLogi support.
+              </p>
+            </div>
+
+            <div className="grid gap-px border border-[#e0e0e0] bg-[#e0e0e0] md:grid-cols-2">
+              {faqs.map((faq, i) => {
+                const isLast = i === faqs.length - 1;
+                const span = faqs.length % 2 === 1 && isLast ? 'md:col-span-2' : '';
+                return (
+                  <div key={i} className={`bg-white p-6 md:p-8 ${span}`}>
+                    <div className="mb-4 flex items-center justify-between border-b border-[#e0e0e0] pb-3">
+                      <span className="font-mono text-xs uppercase tracking-[0.32px] text-arclogi-primary">
+                        {String(i + 1).padStart(2, '0')}
+                      </span>
+                    </div>
+                    <h3 className="mb-3 text-base font-semibold text-[#161616]">{faq.question}</h3>
+                    <p className="text-sm leading-6 text-[#525252]">{faq.answer}</p>
+                  </div>
+                );
+              })}
+            </div>
           </motion.div>
         </section>
       </div>

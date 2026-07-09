@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { Database, UploadCloud, RefreshCw, Archive, CheckCircle2, AlertCircle, Trash2 } from 'lucide-react';
 import { API_BASE_URL } from '../utils/config';
+import { errorDetail } from '../utils/errors';
 import clsx from 'clsx';
 
 interface Dataset {
@@ -66,11 +67,9 @@ export const DatasetManagement = ({ datasets, onRefresh }: { datasets: Dataset[]
         } catch (err: unknown) {
             console.error("Upload error:", err);
             setUploadStatus('error');
-            if (axios.isAxiosError(err) && err.response) {
-                setStatusMessage(err.response.data.detail || "An error occurred during upload.");
-            } else {
-                setStatusMessage("An error occurred during upload.");
-            }
+            // Flatten FastAPI 422 arrays / structured details to a string so the
+            // status banner can render them safely (audit M).
+            setStatusMessage(errorDetail(err, "An error occurred during upload."));
         } finally {
             setUploading(false);
         }

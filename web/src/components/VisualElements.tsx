@@ -1,6 +1,7 @@
 
 import { motion, useMotionValue, useSpring } from 'framer-motion';
 import React, { useRef } from 'react';
+import clsx from 'clsx';
 
 const seededUnit = (seed: number) => {
   const value = Math.sin(seed * 12.9898) * 43758.5453;
@@ -231,4 +232,63 @@ export const PageTransition = ({ children }: { children: React.ReactNode }) => (
     <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
         {children}
     </motion.div>
+);
+
+// Refined on/off switch — a soft pill track with a circular knob, a gentle
+// active glow in brand blue, and a spring-driven knob. Replaces the old blocky
+// rectangular Carbon toggle. `variant` tunes the OFF-track for dark vs light
+// surfaces. Accessible: role=switch + aria-pressed + visible focus ring.
+export const ToggleSwitch = ({
+  on,
+  onClick,
+  variant = 'dark',
+  showLabel = true,
+  label,
+}: {
+  on: boolean;
+  onClick: () => void;
+  variant?: 'dark' | 'light';
+  showLabel?: boolean;
+  label?: string;
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    role="switch"
+    aria-pressed={on}
+    aria-label={label}
+    className="group inline-flex items-center gap-2.5 flex-shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-arclogi-primary/50 focus-visible:ring-offset-1"
+  >
+    {showLabel && (
+      <span
+        className={clsx(
+          'font-mono text-[10px] uppercase tracking-[0.18em] tabular-nums transition-colors',
+          on
+            ? 'text-arclogi-primary'
+            : variant === 'dark'
+              ? 'text-[#8d8d8d] group-hover:text-white'
+              : 'text-[#8d8d8d] group-hover:text-[#525252]'
+        )}
+      >
+        {on ? 'On' : 'Off'}
+      </span>
+    )}
+    <span
+      className={clsx(
+        'relative h-6 w-11 rounded-full border transition-all duration-300 ease-out',
+        on
+          ? 'bg-arclogi-primary border-arclogi-primary shadow-[0_0_10px_rgba(15,98,254,0.45)]'
+          : variant === 'dark'
+            ? 'bg-[#393939] border-[#525252] group-hover:border-[#8d8d8d]'
+            : 'bg-[#c6c6c6] border-[#a8a8a8] group-hover:border-[#525252]'
+      )}
+    >
+      <motion.span
+        initial={false}
+        animate={{ x: on ? 20 : 0 }}
+        transition={{ type: 'spring', stiffness: 500, damping: 32 }}
+        className="absolute left-[2px] top-[2px] h-[18px] w-[18px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.35)]"
+      />
+    </span>
+  </button>
 );

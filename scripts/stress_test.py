@@ -22,7 +22,7 @@ TTS_TEXTS = [
 async def stress_tts(client, pbar):
     try:
         text = random.choice(TTS_TEXTS)
-        resp = await client.post(TTS_URL, json={"text": text, "voice": "Kriti-Neural-v1"})
+        resp = await client.post(TTS_URL, json={"text": text, "voice": random.choice(["Sita", "Gita", "Bibek", "Prakash"])})
         if resp.status_code == 200:
             job_id = resp.json().get("job_id")
             # Poll for completion
@@ -42,6 +42,7 @@ async def stress_tts(client, pbar):
             print(f"TTS Request failed: {resp.status_code} {resp.text}")
             return False
     except Exception as e:
+        conn.rollback()
         print(f"TTS Stress Exception: {e}")
         return False
     finally:
@@ -85,6 +86,7 @@ async def stress_asr(client, pbar):
             print(f"ASR Request failed: {resp.status_code} {resp.text}")
             return False
     except Exception as e:
+        conn.rollback()
         print(f"ASR Stress Exception: {e}")
         return False
     finally:

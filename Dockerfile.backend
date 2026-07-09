@@ -16,7 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && export PATH="/root/.cargo/bin:$PATH" \
     && python -m venv /opt/venv \
     && /opt/venv/bin/pip install --upgrade pip setuptools wheel packaging typing-extensions \
-    && /opt/venv/bin/pip install torch>=2.1.0 torchaudio>=2.1.0 --index-url https://download.pytorch.org/whl/cpu \
+    && /opt/venv/bin/pip install "torch>=2.1.0" "torchaudio>=2.1.0" --index-url https://download.pytorch.org/whl/cpu \
     && grep -vE "pytest|pytest-asyncio|pytest-cov|httpx" requirements.txt > requirements.prod.txt \
     && /opt/venv/bin/pip install --use-deprecated=legacy-resolver -r requirements.prod.txt \
     && apt-get purge -y --auto-remove build-essential curl pkg-config git \

@@ -1,11 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import {
   Activity, Users, Mic, Volume2, BarChart3, Shield, Settings,
-  LogOut, Search, Plus, Trash2, Loader2,
-  Cpu, Zap, Server, ShieldAlert, Database,
-  RefreshCw, Terminal, BrainCircuit, Play, Archive, RotateCcw, Download,
-  Menu, X, Eye, Clock, UserCheck, UserX
+  LogOut, Search, Plus, Trash2, Loader2, CheckCircle2,
+  Cpu, Server, ShieldAlert, ShieldCheck, Database,
+  Terminal, BrainCircuit, Play, Archive, RotateCcw, Download,
+  Menu, X, Eye, Clock, Lock, Unlock, Wallet, CheckCheck, XCircle
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -14,7 +15,7 @@ import {
   Tooltip, ResponsiveContainer, BarChart, Bar,
   LineChart, Line
 } from 'recharts';
-import { NeuralGrid, PageTransition } from '../components/VisualElements';
+import { NeuralGrid, PageTransition, ToggleSwitch } from '../components/VisualElements';
 import { DatasetManagement } from '../components/DatasetManagement';
 import { API_BASE_URL, WS_TELEMETRY_URL } from '../utils/config';
 import type {
@@ -35,14 +36,20 @@ const SidebarItem = ({ icon: Icon, label, id, active, onClick }: SidebarItemProp
   <button
     onClick={() => onClick(id)}
     className={clsx(
-      "w-full flex items-center space-x-3 px-6 py-3 rounded-2xl transition-all duration-300 group",
+      "w-full flex items-center gap-3 pl-4 pr-3 py-2.5 border-l-2 transition-colors duration-150 text-left group",
       active
-        ? "bg-arclogi-primary text-white shadow-lg shadow-arclogi-primary/20"
-        : "text-[#525252] hover:bg-[#f4f4f4] hover:text-arclogi-primary"
+        ? "border-arclogi-primary bg-[#edf5ff] text-arclogi-primary"
+        : "border-transparent text-[#525252] hover:bg-[#f4f4f4] hover:text-[#161616]"
     )}
   >
-    <Icon className={clsx("h-5 w-5", active ? "text-white" : "group-hover:scale-110 transition-transform")} />
-    <span className="text-sm font-semibold tracking-wide uppercase">{label}</span>
+    <Icon
+      strokeWidth={1.75}
+      className={clsx(
+        "h-[18px] w-[18px] flex-shrink-0 transition-colors",
+        active ? "text-arclogi-primary" : "text-[#6f6f6f] group-hover:text-[#161616]"
+      )}
+    />
+    <span className="text-xs font-semibold uppercase tracking-widest">{label}</span>
   </button>
 );
 
@@ -56,22 +63,35 @@ interface Dataset {
   format: string;
 }
 
-const MLOpsTab = ({ id, label, icon: Icon, activeTab, setActiveTab }: { id:string, label: string, icon: LucideIcon, activeTab: string, setActiveTab: (id: string) => void }) => (
+const MLOpsTab = ({ id, label, hint, icon: Icon, activeTab, setActiveTab }: { id:string, label: string, hint: string, icon: LucideIcon, activeTab: string, setActiveTab: (id: string) => void }) => (
     <button
         onClick={() => setActiveTab(id)}
         className={clsx(
-            "flex items-center space-x-2 px-6 py-3 border-b-2 transition-all font-semibold text-[10px] uppercase tracking-widest",
-            activeTab === id ? "border-arclogi-primary text-arclogi-primary bg-arclogi-primary/5" : "border-transparent text-[#6f6f6f] hover:text-[#525252] hover:bg-[#f4f4f4]"
+            "relative flex items-center gap-3 px-5 py-3 transition-colors text-left flex-shrink-0",
+            activeTab === id
+                ? "bg-white text-[#161616]"
+                : "text-[#525252] hover:text-[#161616] hover:bg-[#fafafa]"
         )}
     >
-        <Icon className="h-4 w-4" />
-        <span>{label}</span>
+        <span className={clsx(
+            "flex h-8 w-8 items-center justify-center transition-colors flex-shrink-0",
+            activeTab === id ? "bg-[#161616] text-white" : "bg-[#e0e0e0] text-[#525252]"
+        )}>
+            <Icon strokeWidth={1.75} className="h-4 w-4" />
+        </span>
+        <span className="flex flex-col leading-tight">
+            <span className="text-xs font-semibold uppercase tracking-widest">{label}</span>
+            <span className="text-[10px] font-mono uppercase tracking-[0.32px] text-[#8d8d8d]">{hint}</span>
+        </span>
+        {activeTab === id && (
+            <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-arclogi-primary" />
+        )}
     </button>
 );
 
 const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets: Dataset[], jobs: TrainingJob[], onStart: (t: string, p: string, e: number, extra: Record<string, unknown>) => void, onStop: (id: string) => void, fetchData: () => void }) => {
 
-    const [activeTab, setActiveTab] = useState('workbench');
+    const [activeTab, setActiveTab] = useState('datasets');
     const [modelType, setModelType] = useState('asr');
     const [datasetPath, setDatasetPath] = useState('');
     const [epochs, setEpochs] = useState(50);
@@ -171,14 +191,62 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
         } catch { return []; }
     };
 
+    const trainingCount = jobs.filter(j => j.status === 'training').length;
+    const completedCount = jobs.filter(j => j.status === 'completed').length;
+    const failedCount = jobs.filter(j => j.status === 'failed' || j.status === 'stopped').length;
+
     return (
-        <div className="space-y-6">
-            <div className="flex bg-white border border-[#e0e0e0] rounded-2xl overflow-x-auto no-scrollbar whitespace-nowrap mb-6 shadow-sm">
-                <MLOpsTab id="datasets" label="Datasets" icon={Database} activeTab={activeTab} setActiveTab={setActiveTab} />
-                <MLOpsTab id="workbench" label="Workbench" icon={Play} activeTab={activeTab} setActiveTab={setActiveTab} />
-                <MLOpsTab id="monitoring" label="Monitoring" icon={Activity} activeTab={activeTab} setActiveTab={setActiveTab} />
-                <MLOpsTab id="registry" label="Registry" icon={Archive} activeTab={activeTab} setActiveTab={setActiveTab} />
+        <div className="space-y-px">
+            {/* Status header strip */}
+            <div className="border border-[#e0e0e0] bg-white">
+                <div className="flex flex-wrap items-stretch">
+                    <div className="flex items-center gap-3 px-5 py-4 border-r border-[#e0e0e0] bg-white text-[#161616] flex-1 min-w-[260px]">
+                        <span className="flex h-9 w-9 items-center justify-center bg-arclogi-primary">
+                            <BrainCircuit className="h-5 w-5 text-white" />
+                        </span>
+                        <div>
+                            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-arclogi-primary">
+                                Operations bay
+                            </div>
+                            <div className="text-base font-semibold tracking-normal text-[#161616]">
+                                MLOps Center
+                            </div>
+                        </div>
+                    </div>
+                    <div className="flex flex-1 divide-x divide-[#e0e0e0] min-w-0 overflow-x-auto no-scrollbar">
+                        <div className="px-5 py-4 min-w-[120px]">
+                            <div className="carbon-label">Datasets</div>
+                            <div className="font-mono text-xl tabular-nums text-[#161616] mt-0.5">{datasets.length}</div>
+                        </div>
+                        <div className="px-5 py-4 min-w-[120px]">
+                            <div className="carbon-label">Training</div>
+                            <div className={clsx(
+                                "font-mono text-xl tabular-nums mt-0.5",
+                                trainingCount > 0 ? "text-arclogi-primary" : "text-[#161616]"
+                            )}>
+                                {trainingCount}
+                            </div>
+                        </div>
+                        <div className="px-5 py-4 min-w-[120px]">
+                            <div className="carbon-label">Completed</div>
+                            <div className="font-mono text-xl tabular-nums text-[#0e6027] mt-0.5">{completedCount}</div>
+                        </div>
+                        <div className="px-5 py-4 min-w-[120px]">
+                            <div className="carbon-label">Stopped/failed</div>
+                            <div className="font-mono text-xl tabular-nums text-[#a26500] mt-0.5">{failedCount}</div>
+                        </div>
+                    </div>
+                </div>
+                {/* Tab strip */}
+                <div className="flex border-t border-[#e0e0e0] bg-[#fafafa] overflow-x-auto no-scrollbar">
+                    <MLOpsTab id="datasets" label="Datasets" hint="Sources" icon={Database} activeTab={activeTab} setActiveTab={setActiveTab} />
+                    <MLOpsTab id="workbench" label="Workbench" hint="Configure & launch" icon={Play} activeTab={activeTab} setActiveTab={setActiveTab} />
+                    <MLOpsTab id="monitoring" label="Monitoring" hint="Live telemetry" icon={Activity} activeTab={activeTab} setActiveTab={setActiveTab} />
+                    <MLOpsTab id="registry" label="Registry" hint="Model versions" icon={Archive} activeTab={activeTab} setActiveTab={setActiveTab} />
+                </div>
             </div>
+
+            <div className="pt-6 space-y-6">
 
             <AnimatePresence mode="wait">
                 <motion.div
@@ -191,153 +259,280 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                     {activeTab === 'datasets' && <DatasetManagement datasets={datasets} onRefresh={fetchData} />}
 
                     {activeTab === 'workbench' && (
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-left">
-                            <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-6 lg:p-8 shadow-sm text-left">
-                                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] mb-6 flex items-center">
-                                    <Play className="h-4 w-4 mr-2 text-arclogi-primary" /> Training Configuration
-                                </h3>
-                                <div className="space-y-4">
-                                    <div>
-                                        <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Target Architecture</label>
-                                        <div className="grid grid-cols-2 gap-2">
-                                            {['asr', 'tts'].map(t => (
-                                                <button
-                                                    key={t}
-                                                    onClick={() => setModelType(t)}
-                                                    className={clsx(
-                                                        "py-3 rounded-xl text-xs font-semibold uppercase transition-all",
-                                                        modelType === t ? "bg-[#161616] text-white" : "bg-[#f4f4f4] text-[#6f6f6f] hover:bg-[#e0e0e0]"
-                                                    )}
-                                                >
-                                                    {t.toUpperCase()}
-                                                </button>
-                                            ))}
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-px bg-[#e0e0e0] border border-[#e0e0e0] text-left">
+                            {/* Configuration column (wider) */}
+                            <div className="lg:col-span-2 bg-white text-left">
+                                <div className="px-6 lg:px-8 pt-6 lg:pt-8 pb-4 border-b border-[#e0e0e0]">
+                                    <div className="carbon-label text-arclogi-primary mb-1 inline-flex items-center gap-2">
+                                        <Play className="h-3 w-3" /> Workbench
+                                    </div>
+                                    <h3 className="carbon-heading text-xl">Training configuration</h3>
+                                    <p className="text-sm text-[#525252] mt-1">Compose a sequence and launch into the Monitoring queue.</p>
+                                </div>
+
+                                {/* Section: Architecture & Data */}
+                                <div className="px-6 lg:px-8 py-6 border-b border-[#e0e0e0]">
+                                    <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-[#525252] mb-4">
+                                        01 · Architecture &amp; Data
+                                    </div>
+                                    <div className="space-y-5">
+                                        <div>
+                                            <label className="carbon-label mb-2 block">Target architecture</label>
+                                            <div className="grid grid-cols-2 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                                                {['asr', 'tts'].map(t => (
+                                                    <button
+                                                        key={t}
+                                                        onClick={() => setModelType(t)}
+                                                        className={clsx(
+                                                            "flex items-center justify-center gap-2 py-3 text-xs font-semibold uppercase tracking-widest transition-colors",
+                                                            modelType === t ? "bg-[#161616] text-white" : "bg-white text-[#6f6f6f] hover:bg-[#f4f4f4] hover:text-[#161616]"
+                                                        )}
+                                                    >
+                                                        {t === 'asr' ? <Mic className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                                                        {t.toUpperCase()}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label htmlFor="mlops-dataset" className="carbon-label mb-2 block">Dataset source</label>
+                                            <select
+                                                id="mlops-dataset"
+                                                value={datasetPath}
+                                                onChange={(e) => setDatasetPath(e.target.value)}
+                                                className="carbon-input text-xs font-semibold"
+                                            >
+                                                {datasets.map((d, i) => (
+                                                    <option key={i} value={d.path}>{d.name}</option>
+                                                ))}
+                                                {datasets.length === 0 && <option value="">No datasets available</option>}
+                                            </select>
                                         </div>
                                     </div>
-                                    <div>
-                                        <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Dataset Source</label>
-                                        <select
-                                            value={datasetPath}
-                                            onChange={(e) => setDatasetPath(e.target.value)}
-                                            className="w-full px-4 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-xs font-semibold focus:outline-none focus:border-arclogi-primary"
-                                        >
-                                            {datasets.map((d, i) => (
-                                                <option key={i} value={d.path}>{d.name}</option>
-                                            ))}
-                                            {datasets.length === 0 && <option value="">No datasets available</option>}
-                                        </select>
+                                </div>
+
+                                {/* Section: Hyperparameters */}
+                                <div className="px-6 lg:px-8 py-6 border-b border-[#e0e0e0]">
+                                    <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-[#525252] mb-4">
+                                        02 · Hyperparameters
                                     </div>
-                                    <div className="grid grid-cols-2 gap-4">
+                                    <div className="grid grid-cols-2 gap-4 mb-5">
                                         <div>
-                                            <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Batch Size</label>
-                                            <select value={batchSize} onChange={e => setBatchSize(parseInt(e.target.value))} className="w-full px-4 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-xs font-semibold focus:outline-none">
+                                            <label className="carbon-label mb-2 block">Batch size</label>
+                                            <select value={batchSize} onChange={e => setBatchSize(parseInt(e.target.value))} className="carbon-input text-xs font-semibold">
                                                 {[1, 2, 4, 8, 16, 32].map(v => <option key={v} value={v}>{v}</option>)}
                                             </select>
                                         </div>
                                         <div>
-                                            <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Hardware</label>
-                                            <select value={device} onChange={e => setDevice(e.target.value)} className="w-full px-4 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-xs font-semibold focus:outline-none">
-                                                <option value="auto">Auto Detect</option>
-                                                <option value="mps">MPS (Metal)</option>
-                                                <option value="cuda">CUDA (NVIDIA)</option>
-                                                <option value="cpu">CPU Only</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div>
-                                            <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Learning Rate</label>
-                                            <select value={learningRate} onChange={e => setLearningRate(parseFloat(e.target.value))} className="w-full px-4 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-xs font-semibold focus:outline-none">
-                                                {[0.001, 0.0005, 0.0002, 0.0001, 0.00005].map(v => <option key={v} value={v}>{v}</option>)}
-                                            </select>
-                                        </div>
-                                        <div>
-                                            <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Optimizer</label>
-                                            <select value={optimizer} onChange={e => setOptimizer(e.target.value)} className="w-full px-4 py-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl text-xs font-semibold focus:outline-none">
+                                            <label className="carbon-label mb-2 block">Optimizer</label>
+                                            <select value={optimizer} onChange={e => setOptimizer(e.target.value)} className="carbon-input text-xs font-semibold">
                                                 <option value="adamw">AdamW</option>
                                                 <option value="adam">Adam</option>
                                                 <option value="sgd">SGD</option>
                                             </select>
                                         </div>
+                                        <div>
+                                            <label className="carbon-label mb-2 block">Learning rate</label>
+                                            <select value={learningRate} onChange={e => setLearningRate(parseFloat(e.target.value))} className="carbon-input text-xs font-semibold">
+                                                {[0.001, 0.0005, 0.0002, 0.0001, 0.00005].map(v => <option key={v} value={v}>{v}</option>)}
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="carbon-label mb-2 block">Hardware</label>
+                                            <select value={device} onChange={e => setDevice(e.target.value)} className="carbon-input text-xs font-semibold">
+                                                <option value="auto">Auto detect</option>
+                                                <option value="mps">MPS (Metal)</option>
+                                                <option value="cuda">CUDA (NVIDIA)</option>
+                                                <option value="cpu">CPU only</option>
+                                            </select>
+                                        </div>
                                     </div>
                                     <div>
-                                        <label className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest block mb-2">Training Epochs: {epochs}</label>
+                                        <div className="flex items-center justify-between mb-2">
+                                            <label className="carbon-label">Training epochs</label>
+                                            <span className="font-mono text-base font-semibold text-[#161616] tabular-nums">{epochs}</span>
+                                        </div>
                                         <input
                                             type="range" min="10" max="200" step="10"
                                             value={epochs}
                                             onChange={(e) => setEpochs(parseInt(e.target.value))}
-                                            className="w-full h-2 bg-[#e0e0e0] rounded-lg appearance-none cursor-pointer accent-arclogi-primary"
+                                            className="w-full h-1 bg-[#e0e0e0] appearance-none cursor-pointer accent-arclogi-primary"
                                         />
+                                        <div className="flex justify-between font-mono text-[10px] uppercase tracking-widest text-[#8d8d8d] mt-1">
+                                            <span>10</span>
+                                            <span>50</span>
+                                            <span>100</span>
+                                            <span>200</span>
+                                        </div>
                                     </div>
-                                    <button
-                                        onClick={() => { onStart(modelType, datasetPath, epochs, { batch_size: batchSize, learning_rate: learningRate, optimizer, device }); setActiveTab('monitoring'); }}
-                                        disabled={!datasetPath}
-                                        className="w-full py-4 bg-arclogi-primary text-white rounded-xl font-semibold uppercase tracking-widest text-xs hover:bg-[#0353e9] transition-all shadow-lg shadow-arclogi-primary/30 mt-4 disabled:bg-[#c6c6c6]"
-                                    >
-                                        Launch Neural Sequence
-                                    </button>
+                                </div>
+
+                                {/* Section: Launch */}
+                                <div className="px-6 lg:px-8 py-6 bg-[#fafafa]">
+                                    <div className="flex items-center justify-between flex-wrap gap-3">
+                                        <div className="font-mono text-[11px] uppercase tracking-[0.32px] text-[#525252]">
+                                            03 · Stages job to <span className="text-[#161616] font-semibold">Monitoring</span>
+                                        </div>
+                                        <button
+                                            onClick={() => { onStart(modelType, datasetPath, epochs, { batch_size: batchSize, learning_rate: learningRate, optimizer, device }); setActiveTab('monitoring'); }}
+                                            disabled={!datasetPath}
+                                            className="carbon-button min-w-[260px] justify-between disabled:bg-[#c6c6c6] disabled:cursor-not-allowed"
+                                        >
+                                            <span className="flex items-center gap-2">
+                                                <Play className="h-4 w-4" />
+                                                Launch neural sequence
+                                            </span>
+                                            <span className="font-mono text-[10px] uppercase tracking-widest opacity-80">{modelType}</span>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
-                            <div className="bg-[#161616] rounded-[2.5rem] p-6 lg:p-8 text-white shadow-xl flex flex-col justify-center text-left">
-                                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#525252] mb-4">Laboratory Directives</h3>
-                                <ul className="space-y-4 text-[#6f6f6f] text-xs font-semibold uppercase tracking-widest list-disc pl-4">
-                                    <li>Ensure dataset integrity before launch.</li>
-                                    <li>MPS acceleration is preferred for 16GB deployments.</li>
-                                    <li>Batch size &gt; 16 may cause VRAM overflow.</li>
-                                    <li>Weights are staged in Registry upon completion.</li>
-                                </ul>
+
+                            {/* Sidebar: Sequence summary + Directives */}
+                            <div className="bg-[#161616] text-left flex flex-col">
+                                <div className="p-6 lg:p-8 border-b border-[#393939]">
+                                    <div className="carbon-label text-[#78a9ff] mb-1 inline-flex items-center gap-2">
+                                        <Terminal className="h-3 w-3" /> Sequence preview
+                                    </div>
+                                    <h3 className="text-base font-semibold text-white tracking-normal mb-4">Job manifest</h3>
+                                    <dl className="space-y-2.5 font-mono text-[11px]">
+                                        <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-[#262626] pb-2">
+                                            <dt className="text-[#8d8d8d] uppercase tracking-widest">Model</dt>
+                                            <dd className="text-white font-semibold uppercase">{modelType}</dd>
+                                        </div>
+                                        <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-[#262626] pb-2">
+                                            <dt className="text-[#8d8d8d] uppercase tracking-widest">Dataset</dt>
+                                            <dd className="text-white truncate max-w-[160px]" title={datasetPath || '—'}>
+                                                {datasetPath ? datasetPath.split('/').pop() : '—'}
+                                            </dd>
+                                        </div>
+                                        <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-[#262626] pb-2">
+                                            <dt className="text-[#8d8d8d] uppercase tracking-widest">Batch</dt>
+                                            <dd className="text-white tabular-nums">{batchSize}</dd>
+                                        </div>
+                                        <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-[#262626] pb-2">
+                                            <dt className="text-[#8d8d8d] uppercase tracking-widest">LR</dt>
+                                            <dd className="text-white tabular-nums">{learningRate}</dd>
+                                        </div>
+                                        <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-[#262626] pb-2">
+                                            <dt className="text-[#8d8d8d] uppercase tracking-widest">Optimizer</dt>
+                                            <dd className="text-white uppercase">{optimizer}</dd>
+                                        </div>
+                                        <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-[#262626] pb-2">
+                                            <dt className="text-[#8d8d8d] uppercase tracking-widest">Device</dt>
+                                            <dd className="text-white uppercase">{device}</dd>
+                                        </div>
+                                        <div className="flex items-baseline justify-between gap-3">
+                                            <dt className="text-[#8d8d8d] uppercase tracking-widest">Epochs</dt>
+                                            <dd className="text-arclogi-primary tabular-nums">{epochs}</dd>
+                                        </div>
+                                    </dl>
+                                </div>
+
+                                <div className="p-6 lg:p-8 flex-1 flex flex-col">
+                                    <div className="carbon-label text-[#78a9ff] mb-1 inline-flex items-center gap-2">
+                                        <ShieldCheck className="h-3 w-3" /> Directives
+                                    </div>
+                                    <h3 className="text-base font-semibold text-white tracking-normal mb-4">Pre-launch checklist</h3>
+                                    <ul className="space-y-3 text-sm text-[#c6c6c6] leading-relaxed flex-1">
+                                        <li className="flex gap-3">
+                                            <span className="text-arclogi-primary font-mono text-xs mt-1">01</span>
+                                            <span>Ensure dataset integrity before launch.</span>
+                                        </li>
+                                        <li className="flex gap-3">
+                                            <span className="text-arclogi-primary font-mono text-xs mt-1">02</span>
+                                            <span>MPS acceleration preferred for 16 GB deployments.</span>
+                                        </li>
+                                        <li className="flex gap-3">
+                                            <span className="text-arclogi-primary font-mono text-xs mt-1">03</span>
+                                            <span>Batch size &gt; 16 may cause VRAM overflow.</span>
+                                        </li>
+                                        <li className="flex gap-3">
+                                            <span className="text-arclogi-primary font-mono text-xs mt-1">04</span>
+                                            <span>Weights are staged in Registry on completion.</span>
+                                        </li>
+                                    </ul>
+                                </div>
                             </div>
                         </div>
                     )}
 
                     {activeTab === 'monitoring' && (
-                        <div className="space-y-6">
-                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                                <div className="lg:col-span-2 bg-[#161616] rounded-[2.5rem] p-8 text-white shadow-xl text-left h-[400px] flex flex-col">
-                                    <h3 className="text-sm font-semibold uppercase tracking-widest text-[#525252] mb-6 flex items-center">
-                                        <Terminal className="h-4 w-4 mr-2" /> Training telemetry
-                                    </h3>
-                                    <div className="flex-grow bg-black/30 rounded-xl p-4 overflow-y-auto font-mono text-[10px] custom-scrollbar space-y-1">
+                        <div className="space-y-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-px bg-[#e0e0e0]">
+                                <div className="lg:col-span-2 bg-[#161616] p-6 lg:p-8 text-white text-left h-[400px] flex flex-col">
+                                    <div className="mb-5">
+                                        <div className="carbon-label text-[#78a9ff] mb-1 inline-flex items-center gap-2">
+                                            <Terminal className="h-3 w-3" /> Training telemetry
+                                        </div>
+                                        <h3 className="text-xl font-normal text-white tracking-normal">Live log stream</h3>
+                                    </div>
+                                    <div className="flex-grow bg-[#0c0c0c] border border-[#262626] p-4 overflow-y-auto font-mono text-[11px] custom-scrollbar space-y-1">
                                         {selectedJob ? (
-                                            logs.length > 0 ? logs.map((l, i) => <div key={i} className="text-[#42be65]">{l}</div>) : <span className="text-[#6f6f6f]">Waiting for log stream...</span>
+                                            logs.length > 0
+                                                ? logs.map((l, i) => <div key={i} className="text-[#42be65]">{l}</div>)
+                                                : <span className="text-[#6f6f6f]">Waiting for log stream…</span>
                                         ) : (
                                             <span className="text-[#6f6f6f]">Select an active job below to view telemetry.</span>
                                         )}
                                     </div>
                                 </div>
-                                <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-8 shadow-sm flex flex-col items-center justify-center text-center">
-                                    <div className="w-16 h-16 bg-arclogi-primary/10 rounded-full flex items-center justify-center mb-4">
-                                        <Activity className="h-8 w-8 text-arclogi-primary animate-pulse" />
+                                <div className="bg-white p-6 lg:p-8 flex flex-col items-center justify-center text-center">
+                                    <div className="w-14 h-14 bg-[#edf5ff] flex items-center justify-center mb-4">
+                                        <Activity className="h-7 w-7 text-arclogi-primary animate-pulse" />
                                     </div>
-                                    <h4 className="font-semibold uppercase text-sm text-[#161616]">Live Observation</h4>
-                                    <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mt-2 max-w-[200px]">
-                                        Monitoring neural convergence in real-time via Redis streams.
+                                    <div className="carbon-label text-arclogi-primary mb-1">Live observation</div>
+                                    <h4 className="carbon-heading text-base mb-2">Real-time stream</h4>
+                                    <p className="text-sm text-[#525252] max-w-[220px] leading-relaxed">
+                                        Monitoring neural convergence via Redis streams.
                                     </p>
                                 </div>
                             </div>
 
-                            <div className="bg-[#161616] rounded-[2.5rem] p-8 text-white shadow-xl text-left">
-                                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#525252] mb-6">Process Queue</h3>
-                                <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                            <div className="bg-[#161616] p-6 lg:p-8 text-white text-left">
+                                <div className="mb-6 flex items-center justify-between flex-wrap gap-3">
+                                    <div>
+                                        <div className="carbon-label text-[#78a9ff] mb-1">Process queue</div>
+                                        <h3 className="text-xl font-normal text-white tracking-normal">Active sequences</h3>
+                                    </div>
+                                    <span className="font-mono text-[11px] uppercase tracking-[0.32px] text-[#8d8d8d]">
+                                        {jobs.length} process{jobs.length === 1 ? '' : 'es'}
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-1 xl:grid-cols-2 gap-px bg-[#262626] border border-[#262626]">
                                     {jobs.map((job, i) => (
-                                        <div key={i} onClick={() => setSelectedJob(job.id)} className={clsx("bg-white/5 border border-white/5 p-6 rounded-[2rem] relative overflow-hidden group cursor-pointer transition-all flex flex-col", selectedJob === job.id ? "border-arclogi-primary/50 bg-white/[0.08]" : "hover:bg-white/10")}>
-                                            <div className="flex justify-between items-start mb-6">
+                                        <div
+                                            key={i}
+                                            onClick={() => setSelectedJob(job.id)}
+                                            className={clsx(
+                                                "border-l-2 p-5 cursor-pointer transition-colors flex flex-col",
+                                                selectedJob === job.id
+                                                    ? "border-arclogi-primary bg-[#1f1f1f]"
+                                                    : "border-transparent bg-[#161616] hover:bg-[#1f1f1f]"
+                                            )}
+                                        >
+                                            <div className="flex justify-between items-start mb-5">
                                                 <div>
-                                                    <div className="flex items-center space-x-3 mb-1">
-                                                        <span className={clsx("w-2 h-2 rounded-full", job.status === 'training' ? 'bg-[#78a9ff] animate-pulse' : job.status === 'completed' ? 'bg-green-400' : job.status === 'stopped' ? 'bg-orange-400' : 'bg-red-400')} />
-                                                        <h4 className="font-semibold text-sm uppercase">{job.model_type} Sequence</h4>
+                                                    <div className="flex items-center gap-2 mb-1">
+                                                        <span className={clsx(
+                                                            "w-1.5 h-1.5",
+                                                            job.status === 'training' ? 'bg-[#78a9ff] animate-pulse' : job.status === 'completed' ? 'bg-[#42be65]' : job.status === 'stopped' ? 'bg-[#f1c21b]' : 'bg-[#fa4d56]'
+                                                        )} />
+                                                        <span className="font-mono text-[10px] uppercase tracking-widest text-[#8d8d8d]">{job.status}</span>
                                                     </div>
-                                                    <p className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest">{job.id.split('-')[0]}</p>
+                                                    <h4 className="text-sm font-semibold uppercase tracking-wide text-white">{job.model_type} sequence</h4>
+                                                    <p className="font-mono text-[10px] uppercase tracking-widest text-[#6f6f6f] mt-1">{job.id.split('-')[0]}</p>
                                                 </div>
-                                                <div className="flex items-center space-x-4">
+                                                <div className="flex items-center gap-3">
                                                     <div className="text-right">
-                                                        <p className="text-xl font-semibold text-white">{job.current_epoch}/{job.total_epochs}</p>
-                                                        <p className="text-[8px] font-semibold text-[#525252] uppercase tracking-widest">Epochs</p>
+                                                        <p className="font-mono text-xl font-normal text-white tabular-nums">{job.current_epoch}<span className="text-[#525252]">/{job.total_epochs}</span></p>
+                                                        <p className="carbon-label text-[#525252]">Epochs</p>
                                                     </div>
                                                     {job.status === 'training' && (
                                                         <button
                                                             onClick={(e) => { e.stopPropagation(); onStop(job.id); }}
-                                                            className="p-2 bg-red-500/20 text-red-400 rounded-xl hover:bg-red-500 hover:text-white transition-all"
+                                                            className="p-2 border border-[#393939] text-[#fa4d56] hover:bg-[#fa4d56] hover:text-white hover:border-[#fa4d56] transition-colors"
+                                                            title="Stop training"
                                                         >
                                                             <Trash2 className="h-4 w-4" />
                                                         </button>
@@ -346,10 +541,10 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                                             </div>
 
                                             {job.status === 'training' && (
-                                                <div className="h-32 mb-6 bg-black/20 rounded-2xl p-2">
+                                                <div className="h-28 mb-5 bg-[#0c0c0c] border border-[#262626] p-2">
                                                     <ResponsiveContainer width="100%" height="100%">
                                                         <LineChart data={getLossData(job)}>
-                                                            <Line type="monotone" dataKey="loss" stroke="#0891B2" strokeWidth={2} dot={false} isAnimationActive={false} />
+                                                            <Line type="monotone" dataKey="loss" stroke="#0f62fe" strokeWidth={2} dot={false} isAnimationActive={false} />
                                                             <YAxis hide domain={['auto', 'auto']} />
                                                         </LineChart>
                                                     </ResponsiveContainer>
@@ -357,88 +552,118 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                                             )}
 
                                             <div className="mt-auto">
-                                                <div className="flex justify-between text-[9px] font-semibold uppercase tracking-widest mb-1 text-[#6f6f6f]">
+                                                <div className="flex justify-between font-mono text-[10px] uppercase tracking-widest mb-1.5 text-[#8d8d8d] tabular-nums">
                                                     <span>Loss: {job.current_loss || 'N/A'}</span>
                                                     <span>{Math.round((job.current_epoch / job.total_epochs) * 100)}%</span>
                                                 </div>
-                                                <div className="w-full h-1.5 bg-[#262626] rounded-full overflow-hidden">
+                                                <div className="w-full h-1 bg-[#262626] overflow-hidden">
                                                     <motion.div
                                                         initial={{ width: 0 }}
                                                         animate={{ width: `${(job.current_epoch / job.total_epochs) * 100}%` }}
-                                                        className={clsx("h-full", job.status === 'failed' ? 'bg-red-500' : job.status === 'stopped' ? 'bg-orange-500' : 'bg-arclogi-primary')}
+                                                        className={clsx("h-full", job.status === 'failed' ? 'bg-[#fa4d56]' : job.status === 'stopped' ? 'bg-[#f1c21b]' : 'bg-arclogi-primary')}
                                                     />
                                                 </div>
                                             </div>
                                         </div>
                                     ))}
-                                    {jobs.length === 0 && <div className="col-span-full py-12 text-center text-[#525252] font-semibold uppercase tracking-widest text-xs">No neural processes documented.</div>}
+                                    {jobs.length === 0 && (
+                                        <div className="col-span-full py-12 text-center font-mono text-[11px] uppercase tracking-widest text-[#525252] bg-[#161616]">
+                                            No neural processes documented.
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
                     )}
 
                     {activeTab === 'registry' && (
-                        <div className="space-y-6">
-                            <div className="flex justify-between items-center bg-white p-4 rounded-2xl border border-[#e0e0e0] shadow-sm">
-                                <div className="flex items-center space-x-4">
-                                    <label className="text-[10px] font-semibold uppercase text-[#6f6f6f]">Architecture Filter</label>
-                                    <div className="flex bg-[#f4f4f4] rounded-xl p-1">
+                        <div className="space-y-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                            <div className="flex flex-wrap gap-3 justify-between items-center bg-white p-4">
+                                <div className="flex items-center gap-4">
+                                    <label className="carbon-label">Architecture filter</label>
+                                    <div className="flex border border-[#e0e0e0]">
                                         {['asr', 'tts'].map(t => (
                                             <button
                                                 key={t}
                                                 onClick={() => setModelType(t)}
-                                                className={clsx("px-4 py-1.5 rounded-lg text-[10px] font-semibold uppercase transition-all", modelType === t ? "bg-white text-[#161616] shadow-sm" : "text-[#6f6f6f] hover:text-[#525252]")}
+                                                className={clsx(
+                                                    "px-4 py-2 text-[11px] font-semibold uppercase tracking-widest transition-colors border-r border-[#e0e0e0] last:border-r-0",
+                                                    modelType === t ? "bg-[#161616] text-white" : "bg-white text-[#6f6f6f] hover:bg-[#f4f4f4] hover:text-[#161616]"
+                                                )}
                                             >
-                                                {t}
+                                                {t.toUpperCase()}
                                             </button>
                                         ))}
                                     </div>
                                 </div>
                                 <button
                                     onClick={handleRollback}
-                                    className="flex items-center space-x-2 px-4 py-2 bg-orange-50 text-orange-600 rounded-xl text-[10px] font-semibold uppercase hover:bg-orange-100 transition-colors"
+                                    className="inline-flex items-center gap-2 border border-[#a26500] bg-white px-4 py-2 text-[11px] font-semibold text-[#a26500] uppercase tracking-widest hover:bg-[#fff8e1] transition-colors"
                                 >
                                     <RotateCcw className="h-4 w-4" />
-                                    <span>System Rollback</span>
+                                    <span>System rollback</span>
                                 </button>
                             </div>
 
-                            <div className="grid grid-cols-1 gap-4">
-                                {versions.map((v, i) => (
-                                    <div key={i} className="bg-white border border-[#e0e0e0] rounded-[2rem] p-6 shadow-sm flex items-center justify-between group hover:border-arclogi-primary/30 transition-all">
-                                        <div className="flex items-center space-x-6">
-                                            <div className={clsx("p-4 rounded-2xl", v.is_active ? "bg-green-50 text-green-600" : "bg-[#f4f4f4] text-[#6f6f6f]")}>
-                                                <BrainCircuit className="h-6 w-6" />
+                            <div className="space-y-px bg-[#e0e0e0]">
+                                {versions.map((v, i) => {
+                                    const stripeColor = v.is_active
+                                        ? 'border-[#24a148]'
+                                        : (v.shadow_percentage ?? 0) > 0
+                                            ? 'border-arclogi-primary'
+                                            : v.status === 'discarded'
+                                                ? 'border-[#a2191f]'
+                                                : 'border-[#c6c6c6]';
+                                    return (
+                                    <div key={i} className={clsx(
+                                        "bg-white p-5 lg:p-6 flex items-center justify-between gap-4 flex-wrap hover:bg-[#f4f4f4] transition-colors border-l-2",
+                                        stripeColor
+                                    )}>
+                                        <div className="flex items-center gap-5 flex-1 min-w-0">
+                                            <div className={clsx(
+                                                "flex h-12 w-12 items-center justify-center flex-shrink-0",
+                                                v.is_active ? "bg-[#defbe6] text-[#0e6027]" : "bg-[#f4f4f4] text-[#525252]"
+                                            )}>
+                                                <BrainCircuit className="h-5 w-5" />
                                             </div>
-                                            <div>
-                                                <div className="flex items-center space-x-3">
-                                                    <h4 className="font-semibold text-sm uppercase text-[#161616]">{v.version_tag}</h4>
-                                                    {v.is_active && <span className="px-2 py-0.5 bg-green-500 text-white rounded-md text-[8px] font-semibold uppercase shadow-sm">Production</span>}
-                                                    {(v.shadow_percentage ?? 0) > 0 && <span className="px-2 py-0.5 bg-arclogi-primary text-white rounded-md text-[8px] font-semibold uppercase shadow-sm">Shadow Traffic ({v.shadow_percentage}%)</span>}
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                    <h4 className="font-mono text-sm font-semibold text-[#161616] truncate">{v.version_tag}</h4>
+                                                    {v.is_active && (
+                                                        <span className="border border-[#24a148] bg-[#defbe6] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[#0e6027]">
+                                                            Production
+                                                        </span>
+                                                    )}
+                                                    {(v.shadow_percentage ?? 0) > 0 && (
+                                                        <span className="border border-arclogi-primary bg-[#edf5ff] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-arclogi-primary">
+                                                            Shadow {v.shadow_percentage}%
+                                                        </span>
+                                                    )}
                                                 </div>
-                                                <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mt-1">
-                                                    WER: {v.metrics?.wer || 'N/A'} • Loss: {v.metrics?.loss || 'N/A'} • {new Date(v.created_at).toLocaleDateString()}
+                                                <p className="font-mono text-[11px] uppercase tracking-[0.32px] text-[#6f6f6f] mt-1">
+                                                    WER: {v.metrics?.wer || 'N/A'} · Loss: {v.metrics?.loss || 'N/A'} · {new Date(v.created_at).toLocaleDateString()}
                                                 </p>
                                             </div>
                                         </div>
 
-                                        <div className="flex items-center space-x-3">
+                                        <div className="flex items-center gap-2 flex-wrap">
                                             <button
                                                 onClick={() => handleDownloadArtifact(String(v.id), v.version_tag || 'model')}
-                                                className="p-3 bg-[#f4f4f4] text-[#525252] rounded-xl hover:bg-[#e0e0e0] transition-colors border border-[#e0e0e0]"
-                                                title="Download Weights"
+                                                className="inline-flex items-center justify-center w-9 h-9 border border-[#c6c6c6] bg-white text-[#525252] hover:border-arclogi-primary hover:text-arclogi-primary transition-colors"
+                                                title="Download weights"
+                                                aria-label="Download weights"
                                             >
                                                 <Download className="h-4 w-4" />
                                             </button>
 
                                             {!v.is_active && v.status !== 'discarded' && (
                                                 <>
-                                                    <div className="flex items-center bg-[#edf5ff] rounded-xl overflow-hidden border border-[#e0e0e0] p-1">
+                                                    <div className="flex items-center border border-[#c6c6c6] bg-white">
                                                         <input
                                                             type="number"
                                                             min="0" max="100"
                                                             placeholder="%"
-                                                            className="w-10 bg-transparent text-[10px] font-semibold text-center focus:outline-none"
+                                                            className="w-12 px-2 py-2 bg-transparent font-mono text-[11px] font-semibold text-center text-[#161616] focus:outline-none focus:bg-[#edf5ff]"
                                                             onKeyDown={(e) => {
                                                                 if (e.key === 'Enter') {
                                                                     handleAction(String(v.id), 'shadow', { shadow_percentage: parseInt((e.target as HTMLInputElement).value) });
@@ -450,78 +675,201 @@ const MLOpsCenter = ({ datasets, jobs, onStart, onStop, fetchData }: { datasets:
                                                                 const input = (e.currentTarget.previousSibling as HTMLInputElement);
                                                                 handleAction(String(v.id), 'shadow', { shadow_percentage: parseInt(input.value || "10") });
                                                             }}
-                                                            className="px-3 py-1.5 bg-arclogi-primary text-white text-[9px] font-semibold uppercase rounded-lg hover:bg-[#0353e9] shadow-sm"
+                                                            className="px-3 py-2 bg-arclogi-primary text-white font-mono text-[10px] font-semibold uppercase tracking-widest hover:bg-[#0353e9] transition-colors"
                                                         >
                                                             Shadow
                                                         </button>
                                                     </div>
                                                     <button
                                                         onClick={() => handleAction(String(v.id), 'promote')}
-                                                        className="px-5 py-2.5 bg-arclogi-primary text-white rounded-xl text-[10px] font-semibold uppercase hover:bg-[#0353e9] shadow-lg shadow-arclogi-primary/20"
+                                                        className="inline-flex items-center bg-arclogi-primary px-4 py-2 text-[11px] font-semibold uppercase tracking-widest text-white hover:bg-[#0353e9] transition-colors"
                                                     >
-                                                        Promote to Production
+                                                        Promote to production
                                                     </button>
                                                     <button
                                                         onClick={() => handleAction(String(v.id), 'discard')}
-                                                        className="p-2.5 text-[#8d8d8d] hover:text-red-500 transition-colors"
+                                                        className="inline-flex items-center justify-center w-9 h-9 border border-transparent text-[#8d8d8d] hover:border-[#da1e28] hover:text-[#da1e28] transition-colors"
+                                                        title="Discard"
+                                                        aria-label="Discard"
                                                     >
-                                                        <Trash2 className="h-5 w-5" />
+                                                        <Trash2 className="h-4 w-4" />
                                                     </button>
                                                 </>
                                             )}
-                                            {v.status === 'discarded' && <span className="text-[10px] font-semibold text-[#8d8d8d] uppercase">Discarded from pipeline</span>}
+                                            {v.status === 'discarded' && (
+                                                <span className="font-mono text-[11px] uppercase tracking-widest text-[#8d8d8d]">
+                                                    Discarded from pipeline
+                                                </span>
+                                            )}
                                         </div>
                                     </div>
-                                ))}
-                                {versions.length === 0 && <div className="py-20 text-center text-[#6f6f6f] font-semibold uppercase tracking-widest text-xs border-2 border-dashed border-[#e0e0e0] rounded-[3rem]">Registry is currently empty. Launch a training sequence to generate candidates.</div>}
+                                    );
+                                })}
+                                {versions.length === 0 && (
+                                    <div className="py-16 text-center bg-white">
+                                        <p className="font-mono text-[11px] uppercase tracking-widest text-[#6f6f6f]">
+                                            Registry is empty — launch a training sequence to generate candidates.
+                                        </p>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     )}
                 </motion.div>
             </AnimatePresence>
+            </div>
         </div>
     );
 };
 
-const DashboardStats = ({ telemetry, stats }: { telemetry: TelemetryStats[], stats: TelemetryStats | null }) => (
-  <div className="grid grid-cols-1 gap-6 text-left">
-    <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-6 lg:p-8 shadow-sm h-72 lg:h-80 flex flex-col">
-      <div className="flex justify-between items-center mb-6 text-left shrink-0">
-        <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] text-left">Neural Flux History</h3>
-        <RefreshCw className="h-4 w-4 text-[#8d8d8d]" />
-      </div>
-      <div className="flex-grow w-full min-h-0 text-left">
-        <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={telemetry || []}>
-            <defs>
-                <linearGradient id="flux" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#0891B2" stopOpacity={0.1}/>
-                <stop offset="95%" stopColor="#0891B2" stopOpacity={0}/>
+const TELEMETRY_TOOLTIP_STYLE = {
+  background: '#161616',
+  border: '1px solid #393939',
+  borderRadius: 0,
+  color: '#f4f4f4',
+  fontSize: 11,
+  padding: '8px 12px',
+};
+
+const formatTelemetryTime = (ts: number) => {
+  if (!ts) return '';
+  const d = new Date(ts * 1000);
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+};
+
+const DashboardStats = ({ telemetry, stats }: { telemetry: TelemetryStats[], stats: TelemetryStats | null }) => {
+  const cpu = stats?.cpu_usage ?? 0;
+  const mem = stats?.memory_usage ?? 0;
+  const vram = stats?.vram_usage ?? null;
+  const queue = stats?.queue_depth ?? 0;
+  const reqRate = stats?.request_rate ?? 0;
+  const latency = stats?.avg_latency ?? 0;
+
+  const tiles: { label: string; value: string; sub: string; tone: 'primary' | 'dark' | 'plain' }[] = [
+    { label: 'CPU', value: `${cpu.toFixed(0)}%`, sub: 'Process load', tone: cpu > 80 ? 'primary' : 'plain' },
+    { label: 'Memory', value: `${mem.toFixed(0)}%`, sub: 'System RAM', tone: 'plain' },
+    { label: 'VRAM', value: vram == null ? '—' : `${(vram / 1024).toFixed(1)} GB`, sub: 'GPU memory', tone: 'plain' },
+    { label: 'Queue', value: `${queue}`, sub: 'Pending tasks', tone: queue > 0 ? 'primary' : 'plain' },
+    { label: 'Req/s', value: `${reqRate.toFixed(1)}`, sub: 'Live throughput', tone: 'dark' },
+    { label: 'Latency', value: `${latency.toFixed(0)} ms`, sub: 'Mean response', tone: 'plain' },
+  ];
+
+  return (
+    <div className="grid gap-3 lg:grid-cols-12 lg:items-stretch">
+      {/* Chart — large, smooth, multi-metric */}
+      <div className="lg:col-span-8 carbon-card flex flex-col p-5 md:p-6 min-h-[360px]">
+        <div className="flex items-start justify-between gap-4 mb-4 flex-wrap">
+          <div>
+            <div className="carbon-label text-arclogi-primary mb-1">Live telemetry</div>
+            <h3 className="carbon-heading text-lg">Neural flux · last 30 ticks</h3>
+          </div>
+          <div className="flex items-center gap-3 text-xs">
+            <span className="inline-flex items-center gap-1.5 text-[#0353e9] font-semibold">
+              <span className="h-2 w-2 bg-[#0353e9]" /> CPU
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[#525252] font-semibold">
+              <span className="h-2 w-2 bg-[#525252]" /> Memory
+            </span>
+          </div>
+        </div>
+        <div className="flex-grow min-h-[260px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={telemetry || []} margin={{ top: 6, right: 12, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id="cpuFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#0353e9" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="#0353e9" stopOpacity={0} />
                 </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-            <Area type="monotone" dataKey="cpu_usage" stroke="#0891B2" strokeWidth={3} fill="url(#flux)" isAnimationActive={false} />
+                <linearGradient id="memFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#525252" stopOpacity={0.18} />
+                  <stop offset="100%" stopColor="#525252" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="#e0e0e0" />
+              <XAxis
+                dataKey="timestamp"
+                tickFormatter={formatTelemetryTime}
+                stroke="#8d8d8d"
+                tick={{ fontSize: 10, fill: '#6f6f6f' }}
+                axisLine={false}
+                tickLine={false}
+                minTickGap={24}
+              />
+              <YAxis
+                domain={[0, 100]}
+                ticks={[0, 25, 50, 75, 100]}
+                stroke="#8d8d8d"
+                tick={{ fontSize: 10, fill: '#6f6f6f' }}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={(v) => `${v}%`}
+                width={32}
+              />
+              <Tooltip
+                contentStyle={TELEMETRY_TOOLTIP_STYLE}
+                cursor={{ stroke: '#0f62fe', strokeWidth: 1, strokeDasharray: '3 3' }}
+                labelFormatter={(label) => formatTelemetryTime(Number(label))}
+                formatter={(value, name) => [`${Number(value ?? 0).toFixed(1)}%`, name === 'cpu_usage' ? 'CPU' : 'Memory']}
+              />
+              <Area
+                type="natural"
+                dataKey="memory_usage"
+                stroke="#525252"
+                strokeWidth={1.5}
+                fill="url(#memFill)"
+                isAnimationActive={false}
+              />
+              <Area
+                type="natural"
+                dataKey="cpu_usage"
+                stroke="#0353e9"
+                strokeWidth={2}
+                fill="url(#cpuFill)"
+                isAnimationActive={false}
+              />
             </AreaChart>
-        </ResponsiveContainer>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Stat tiles — compact 2x3 grid that fits the same row height */}
+      <div className="lg:col-span-4 grid grid-cols-2 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+        {tiles.map((t) => (
+          <div
+            key={t.label}
+            className={clsx(
+              'p-4 flex flex-col justify-between min-h-[110px]',
+              t.tone === 'dark'
+                ? 'bg-[#161616] text-white'
+                : t.tone === 'primary'
+                  ? 'bg-[#edf5ff]'
+                  : 'bg-white'
+            )}
+          >
+            <div className={clsx(
+              'carbon-label',
+              t.tone === 'dark' ? 'text-[#78a9ff]' : t.tone === 'primary' ? 'text-arclogi-primary' : 'text-[#525252]'
+            )}>
+              {t.label}
+            </div>
+            <div className={clsx(
+              'font-mono text-2xl tabular-nums leading-none',
+              t.tone === 'dark' ? 'text-white' : 'text-[#161616]'
+            )}>
+              {t.value}
+            </div>
+            <div className={clsx(
+              'text-[10px]',
+              t.tone === 'dark' ? 'text-[#c6c6c6]' : 'text-[#6f6f6f]'
+            )}>
+              {t.sub}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 lg:gap-6 text-left">
-        <div className="bg-[#161616] rounded-3xl p-6 text-white relative overflow-hidden group text-left">
-            <Zap className="absolute -right-4 -bottom-4 h-24 w-24 opacity-5" />
-            <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mb-1 text-left">Requests / Sec</p>
-            <p className="text-3xl font-semibold tabular-nums text-left">{stats?.request_rate || 0}</p>
-        </div>
-        <div className="bg-white border border-[#e0e0e0] rounded-3xl p-6 shadow-sm text-left">
-            <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mb-1 text-left">Avg Latency</p>
-            <p className="text-3xl font-semibold tabular-nums text-[#161616] text-left">{stats?.avg_latency || 0}ms</p>
-        </div>
-        <div className="bg-white border border-[#e0e0e0] rounded-3xl p-6 shadow-sm text-left">
-            <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mb-1 text-left">Inference Queue</p>
-            <p className="text-3xl font-semibold tabular-nums text-arclogi-primary text-left">{stats?.queue_depth || 0}</p>
-        </div>
-    </div>
-  </div>
-);
+  );
+};
 
 interface UserManagementProps {
   users: User[];
@@ -531,324 +879,482 @@ interface UserManagementProps {
   onCreateClick: () => void;
 }
 
-const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick }: UserManagementProps) => (
-    <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] overflow-hidden shadow-sm text-left">
-        <div className="p-4 lg:p-6 border-b border-[#e0e0e0] flex flex-col sm:flex-row justify-between items-stretch sm:items-center bg-[#f4f4f4]/50 gap-4">
-            <div className="relative text-left flex-grow">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6f6f6f]" />
-                <input type="text" placeholder="Search Identity..." className="pl-12 pr-6 py-2 bg-white border border-[#e0e0e0] rounded-xl text-sm focus:outline-none w-full sm:w-80" />
+const ROLE_OPTIONS = [
+    { value: 'super_admin', label: 'Super admin' },
+    { value: 'model_trainer', label: 'Model trainer' },
+    { value: 'researcher', label: 'Researcher' },
+    { value: 'staff', label: 'Staff' },
+    { value: 'user', label: 'User' },
+];
+
+const PROTECTED_ADMIN_EMAIL = 'admin@arclogi.com';
+const isProtectedAdmin = (email: string | undefined) =>
+    !!email && email.toLowerCase() === PROTECTED_ADMIN_EMAIL;
+
+const UserManagement = ({ users, onToggle, onRoleChange, onDelete, onCreateClick }: UserManagementProps) => {
+    const [search, setSearch] = useState('');
+    const [assignTargetId, setAssignTargetId] = useState<number | ''>('');
+    const [assignRole, setAssignRole] = useState<string>('staff');
+    const list = (users || []).filter(u => !search || u.email.toLowerCase().includes(search.toLowerCase()));
+    const active = list.filter(u => u.is_active).length;
+    const stats = [
+        { l: 'Total identities', v: `${list.length}` },
+        { l: 'Active', v: `${active}` },
+        { l: 'Inactive', v: `${list.length - active}` },
+        { l: 'Super admins', v: `${list.filter(u => u.role === 'super_admin').length}` },
+    ];
+    const assignableUsers = (users || []).filter(u => !isProtectedAdmin(u.email));
+    const handleAssign = () => {
+        if (!assignTargetId) return;
+        onRoleChange(Number(assignTargetId), assignRole);
+        setAssignTargetId('');
+    };
+
+    return (
+        <div className="grid gap-3 lg:grid-cols-12">
+            {/* Stat strip */}
+            <div className="lg:col-span-12 grid grid-cols-2 md:grid-cols-4 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                {stats.map(s => (
+                    <div key={s.l} className="bg-white p-4">
+                        <div className="carbon-label">{s.l}</div>
+                        <div className="font-mono text-2xl tabular-nums text-[#161616] mt-1">{s.v}</div>
+                    </div>
+                ))}
             </div>
-            <button
-                onClick={onCreateClick}
-                className="px-5 py-3 sm:py-2 bg-arclogi-primary text-white rounded-xl text-xs font-semibold uppercase tracking-widest flex items-center justify-center space-x-2 shrink-0 shadow-lg shadow-arclogi-primary/20"
-            >
-                <Plus className="h-4 w-4" />
-                <span>Establish Account</span>
-            </button>
+
+            {/* Assign role panel */}
+            <div className="lg:col-span-12 border border-[#e0e0e0] bg-white p-5 lg:p-6">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                    <div>
+                        <div className="carbon-label text-arclogi-primary mb-1 inline-flex items-center gap-2">
+                            <Shield className="h-3 w-3" /> Role assignment
+                        </div>
+                        <h3 className="carbon-heading text-xl">Assign role to identity</h3>
+                        <p className="text-sm text-[#525252] mt-1">
+                            Default super admin <span className="font-mono text-[#161616]">{PROTECTED_ADMIN_EMAIL}</span> is locked. Other identities — including additional super admins — can be promoted or demoted from here.
+                        </p>
+                        <p className="text-xs text-[#6f6f6f] mt-2 inline-flex items-center gap-1.5">
+                            <Lock className="h-3 w-3 text-[#a26500]" />
+                            Use <span className="font-semibold text-[#a26500]">Disable</span> in the row actions to revoke access without deleting; <span className="font-semibold text-[#0e6027]">Enable</span> restores it.
+                        </p>
+                    </div>
+                </div>
+                <div className="mt-5 grid grid-cols-1 md:grid-cols-12 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                    <div className="md:col-span-6 bg-white p-4">
+                        <label htmlFor="assign-user" className="carbon-label mb-2 block">Identity</label>
+                        <select
+                            id="assign-user"
+                            value={assignTargetId}
+                            onChange={(e) => setAssignTargetId(e.target.value ? Number(e.target.value) : '')}
+                            className="carbon-input text-sm"
+                        >
+                            <option value="">Select an identity…</option>
+                            {assignableUsers.map(u => (
+                                <option key={u.id} value={u.id}>{u.email} ({u.role})</option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="md:col-span-4 bg-white p-4">
+                        <label htmlFor="assign-role" className="carbon-label mb-2 block">New role</label>
+                        <select
+                            id="assign-role"
+                            value={assignRole}
+                            onChange={(e) => setAssignRole(e.target.value)}
+                            className="carbon-input text-sm"
+                        >
+                            {ROLE_OPTIONS.map(r => (
+                                <option key={r.value} value={r.value}>{r.label}</option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="md:col-span-2 bg-white p-4 flex items-end">
+                        <button
+                            onClick={handleAssign}
+                            disabled={!assignTargetId}
+                            className="carbon-button w-full justify-center disabled:bg-[#c6c6c6] disabled:cursor-not-allowed"
+                        >
+                            <span className="flex items-center gap-2">
+                                <CheckCircle2 className="h-4 w-4" />
+                                Assign
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {/* Identities table */}
+            <div className="lg:col-span-12 carbon-card flex flex-col h-[calc(100vh-460px)] min-h-[360px] max-h-[640px]">
+                <div className="px-4 py-3 border-b border-[#e0e0e0] flex flex-col sm:flex-row sm:items-center gap-3">
+                    <div className="relative flex-grow">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6f6f6f]" />
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search by email..."
+                            className="carbon-input pl-10"
+                        />
+                    </div>
+                    <button
+                        onClick={onCreateClick}
+                        className="carbon-button shrink-0 min-w-[200px] justify-between"
+                    >
+                        <span className="flex items-center gap-2"><Plus className="h-4 w-4" />Establish account</span>
+                    </button>
+                </div>
+                <div className="flex-1 overflow-y-auto custom-scrollbar">
+                    <table className="w-full text-left min-w-[640px]">
+                        <thead className="sticky top-0 bg-white z-[1] border-b border-[#e0e0e0]">
+                            <tr className="text-left">
+                                <th className="px-4 py-3 carbon-label">Email</th>
+                                <th className="px-4 py-3 carbon-label">Role</th>
+                                <th className="px-4 py-3 carbon-label">Status</th>
+                                <th className="px-4 py-3 carbon-label">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {list.length === 0 ? (
+                                <tr><td colSpan={4} className="py-12 text-center carbon-label">No identities matched the search.</td></tr>
+                            ) : list.map((u, i) => {
+                                const isLocked = isProtectedAdmin(u.email);
+                                return (
+                                    <tr key={i} className="border-t border-[#e0e0e0] hover:bg-[#f4f4f4] transition-colors">
+                                        <td className="px-4 py-3 font-medium text-[#161616]">
+                                            <div className="flex items-center gap-2">
+                                                <span>{u.email}</span>
+                                                {isLocked && (
+                                                    <span className="inline-flex items-center gap-1 border border-[#24a148] bg-[#defbe6] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-widest text-[#0e6027]">
+                                                        <ShieldCheck className="h-2.5 w-2.5" />
+                                                        Default
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            {isLocked ? (
+                                                <span
+                                                    className="inline-flex items-center gap-1.5 border border-[#24a148] bg-[#defbe6] px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-[#0e6027]"
+                                                    title="Default super admin role is locked"
+                                                >
+                                                    <ShieldCheck className="h-3 w-3" />
+                                                    Super admin · Locked
+                                                </span>
+                                            ) : (
+                                                <select
+                                                    value={u.role}
+                                                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => onRoleChange(u.id, e.target.value)}
+                                                    className="bg-[#f4f4f4] border border-[#e0e0e0] text-xs font-semibold text-[#525252] py-1 px-2 focus:outline-none focus:border-arclogi-primary"
+                                                >
+                                                    {ROLE_OPTIONS.map(r => (
+                                                        <option key={r.value} value={r.value}>{r.value}</option>
+                                                    ))}
+                                                </select>
+                                            )}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <span className={clsx(
+                                                "inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-widest",
+                                                u.is_active
+                                                    ? "border-[#24a148] bg-[#defbe6] text-[#0e6027]"
+                                                    : "border-[#a26500] bg-[#fff8e1] text-[#a26500]"
+                                            )}>
+                                                <span className={clsx("h-1.5 w-1.5", u.is_active ? "bg-[#24a148]" : "bg-[#a26500]")} />
+                                                {u.is_active ? 'Active' : 'Disabled'}
+                                            </span>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <div className="flex items-center gap-2">
+                                                {!isLocked && (
+                                                    u.is_active ? (
+                                                        <button
+                                                            onClick={() => onToggle(u.id)}
+                                                            className="inline-flex items-center gap-1.5 border border-[#a26500] bg-white px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[#a26500] hover:bg-[#fff8e1] transition-colors"
+                                                            title="Temporarily disable this identity"
+                                                        >
+                                                            <Lock className="h-3 w-3" />
+                                                            Disable
+                                                        </button>
+                                                    ) : (
+                                                        <button
+                                                            onClick={() => onToggle(u.id)}
+                                                            className="inline-flex items-center gap-1.5 border border-[#24a148] bg-white px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[#0e6027] hover:bg-[#defbe6] transition-colors"
+                                                            title="Re-enable this identity"
+                                                        >
+                                                            <Unlock className="h-3 w-3" />
+                                                            Enable
+                                                        </button>
+                                                    )
+                                                )}
+                                                {isLocked && (
+                                                    <span className="font-mono text-[10px] uppercase tracking-widest text-[#8d8d8d]">
+                                                        Locked
+                                                    </span>
+                                                )}
+                                                <button
+                                                    onClick={() => onDelete(u.id)}
+                                                    disabled={isLocked}
+                                                    className={clsx(
+                                                        "p-1.5 transition-colors",
+                                                        isLocked
+                                                            ? "text-[#c6c6c6] cursor-not-allowed"
+                                                            : "text-[#6f6f6f] hover:text-[#a2191f] hover:bg-[#fff1f1]"
+                                                    )}
+                                                    title={isLocked ? 'Default super admin cannot be deleted' : 'Delete identity'}
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
-        <div className="p-0 overflow-x-auto text-left custom-scrollbar no-scrollbar-mobile">
-            <table className="w-full text-left min-w-[600px]">
-                <thead>
-                    <tr className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest border-b border-[#e0e0e0]">
-                        <th className="pb-4 px-4 text-left">User Identity</th>
-                        <th className="pb-4 px-4 text-left">Clearance Level</th>
-                        <th className="pb-4 px-4 text-left">Status</th>
-                        <th className="pb-4 px-4 text-left">Actions</th>
-                    </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-50">
-                    {(users || []).map((u, i) => (
-                        <tr key={i} className="group hover:bg-[#f4f4f4]/50 transition-colors">
-                            <td className="py-4 px-4 font-semibold text-[#161616] text-left">{u.email}</td>
-                            <td className="py-4 px-4 text-left">
-                                <select
-                                    value={u.role}
-                                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => onRoleChange(u.id, e.target.value)}
-                                    className="bg-[#f4f4f4] border-none rounded-lg text-[10px] font-semibold uppercase text-[#525252] py-1 px-2 focus:ring-1 focus:ring-arclogi-primary"
-                                >
-                                    <option value="super_admin">Super Admin</option>
-                                    <option value="model_trainer">Model Trainer</option>
-                                    <option value="researcher">Researcher</option>
-                                    <option value="staff">Staff</option>
-                                    <option value="user">User</option>
-                                </select>
-                            </td>
-                            <td className="py-4 px-4 text-left">
-                                <button
-                                    onClick={() => onToggle(u.id)}
-                                    className="flex items-center space-x-2 group/btn"
-                                >
-                                    <div className={clsx("w-1.5 h-1.5 rounded-full", u.is_active ? 'bg-green-500' : 'bg-[#c6c6c6]')} />
-                                    <span className="text-[10px] font-semibold uppercase text-[#6f6f6f] group-hover/btn:text-arclogi-primary">{u.is_active ? 'Active' : 'Inactive'}</span>
-                                </button>
-                            </td>
-                            <td className="py-4 px-4 text-left">
-                                <button
-                                    onClick={() => onDelete(u.id)}
-                                    className="p-2 text-[#6f6f6f] hover:text-red-500 transition-colors"
-                                    title="Purge Identity"
-                                >
-                                    <Trash2 className="h-4 w-4" />
-                                </button>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
-    </div>
-);
+    );
+};
 
 const ModelManagement = ({ type, models, settings }: { type: 'asr' | 'tts', models: AsrModel[] | TtsModel[], settings: SystemSettings | null }) => {
     const isEnabled = type === 'asr' ? settings?.asr_enabled !== false : settings?.tts_enabled !== false;
     const activeModel = (models as (AsrModel | TtsModel)[]).find(m => m.is_active);
+    const list = (models || []) as (AsrModel | TtsModel)[];
+
+    // ASR active-model metric helpers (v1.4.0 MMS-300M + KenLM 4-gram unpruned).
+    // wer_score / cer_score in `asr_models` are stored as percentages.
+    const asrActive = type === 'asr' ? (activeModel as AsrModel | undefined) : undefined;
+    const asrWer = typeof asrActive?.wer_score === 'number' ? asrActive.wer_score : null;
+    const asrCer = typeof asrActive?.cer_score === 'number' ? asrActive.cer_score : null;
+    const asrAccuracy = asrWer !== null ? Math.max(0, 100 - asrWer) : null;
+    const asrWerLabel = asrWer !== null ? `${asrWer.toFixed(2)}%` : '—';
+    const asrCerLabel = asrCer !== null ? `${asrCer.toFixed(2)}%` : '—';
+    const asrArchitecture = 'Wav2Vec2 MMS-300M';
+    const asrDecoder = 'CTC + KenLM 4-gram';
+    const asrDataset = asrActive?.dataset_source || 'OpenSLR-43 + Common Voice';
+
+    const stats: { l: string; v: string }[] = type === 'asr'
+        ? [
+            { l: 'Engine', v: isEnabled ? 'Online' : 'Offline' },
+            { l: 'Parameters', v: asrActive?.parameters || '300M' },
+            { l: 'WER (test set)', v: asrWerLabel },
+            { l: 'CER (test set)', v: asrCerLabel },
+        ]
+        : [
+            { l: 'Engine', v: isEnabled ? 'Online' : 'Offline' },
+            { l: 'Parameters', v: '86M' },
+            { l: 'Output', v: '22.05 kHz' },
+            { l: 'Voices', v: '4 speakers' },
+        ];
 
     return (
-    <div className="space-y-6 text-left">
-        {/* Engine Status Banner */}
-        <div className={clsx("p-5 rounded-2xl flex items-center space-x-4 border", isEnabled ? "bg-green-50 border-green-100" : "bg-orange-50 border-orange-100")}>
-            <div className={clsx("w-3 h-3 rounded-full", isEnabled ? "bg-green-500 animate-pulse" : "bg-orange-500")} />
-            <div>
-                <p className={clsx("text-sm font-semibold uppercase", isEnabled ? "text-green-700" : "text-orange-700")}>
-                    {type.toUpperCase()} Engine — {isEnabled ? "Online & Serving" : "Offline / Maintenance"}
-                </p>
-                <p className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest mt-0.5">
-                    {isEnabled ? "Accepting inference requests" : "Engine has been suspended by administrator"}
-                </p>
+        <div className="grid gap-3 lg:grid-cols-12">
+            {/* Stat strip */}
+            <div className="lg:col-span-12 grid grid-cols-2 md:grid-cols-4 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                {stats.map(s => (
+                    <div key={s.l} className="bg-white p-4">
+                        <div className="carbon-label">{s.l}</div>
+                        <div className="font-mono text-xl tabular-nums text-[#161616] mt-1">{s.v}</div>
+                    </div>
+                ))}
             </div>
-        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-left">
-            {/* Active Model Card */}
-            <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-8 shadow-sm text-left">
-                <div className="flex justify-between items-center mb-6 text-left">
-                    <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] text-left">Active {type.toUpperCase()} Model</h3>
-                    <RefreshCw className="h-4 w-4 text-[#8d8d8d]" />
+            {/* Active model card (8) + dark spec panel (4) */}
+            <div className="lg:col-span-8 carbon-card p-5 md:p-6 min-h-[300px] flex flex-col">
+                <div className="flex items-center justify-between mb-4">
+                    <div>
+                        <div className="carbon-label text-arclogi-primary mb-1">Active {type.toUpperCase()} model</div>
+                        <h3 className="carbon-heading text-base">
+                            {activeModel
+                                ? (type === 'asr' ? 'MMS-300M Nepali' : 'arclogi-vits-v1 Multi-Speaker')
+                                : 'No active model'}
+                        </h3>
+                    </div>
+                    <span className={clsx(
+                        "carbon-tag",
+                        isEnabled ? "" : "bg-[#fff8e1] text-[#a26500]"
+                    )}>
+                        {isEnabled ? 'Serving' : 'Suspended'}
+                    </span>
                 </div>
+
                 {activeModel ? (
-                    <div className="space-y-5 text-left">
-                        <div className="flex items-start space-x-6 text-left">
-                            <div className="p-5 bg-arclogi-primary/5 rounded-[2rem]">
-                                {type === 'asr' ? <Mic className="h-8 w-8 text-arclogi-primary" /> : <Volume2 className="h-8 w-8 text-arclogi-primary" />}
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                        {([
+                            ['Architecture', type === 'asr' ? asrArchitecture : 'VITS Multi-Speaker'],
+                            ['Version', activeModel.version || '1.0.0'],
+                            ['Sample rate', type === 'asr' ? '16 kHz' : '22.05 kHz'],
+                            ['Dataset', type === 'asr' ? asrDataset : 'Multi-speaker Nepali corpus'],
+                            type === 'asr' ? ['WER (test)', asrWerLabel] : ['Voices', '4 speakers'],
+                            type === 'asr' ? ['CER (test)', asrCerLabel] : ['Output', 'WAV / MP3'],
+                            type === 'asr' ? ['Decoder', asrDecoder] : null,
+                            type === 'asr' ? ['Base', 'facebook/mms-300m'] : null,
+                            type === 'asr' ? ['Beam · α · β', '100 · 0.5 · 0.5'] : null,
+                        ].filter(Boolean) as Array<[string, string]>).map(([k, v]) => (
+                            <div key={k} className="bg-white p-3">
+                                <div className="carbon-label">{k}</div>
+                                <div className="text-sm font-semibold text-[#161616] mt-1">{v}</div>
                             </div>
-                            <div className="text-left">
-                                <h4 className="text-xl font-semibold text-[#161616] text-left">{type === 'asr' ? 'XLSR-53 Nepali' : (activeModel.name.includes('Kriti') ? 'Hemkala VITS' : (activeModel.name.includes('Deep') ? 'Sagar VITS' : activeModel.name))}</h4>
-                                <p className="text-xs font-semibold text-[#6f6f6f] uppercase tracking-widest mt-1 text-left">Version {activeModel.version || '1.0.0'}</p>
-                            </div>
-                        </div>
-
-                        {/* Detailed Specs Grid */}
-                        <div className="grid grid-cols-2 gap-3">
-                            <div className="p-3 bg-[#f4f4f4] rounded-xl">
-                                <p className="text-[8px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Architecture</p>
-                                <p className="text-xs font-semibold text-[#161616] mt-0.5">{type === 'asr' ? 'Wav2Vec2 XLSR' : 'VITS Neural TTS'}</p>
-                            </div>
-                            <div className="p-3 bg-[#f4f4f4] rounded-xl">
-                                <p className="text-[8px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Parameters</p>
-                                <p className="text-xs font-semibold text-[#161616] mt-0.5">{type === 'asr' ? '300M+' : '150M+'}</p>
-                            </div>
-                            <div className="p-3 bg-[#f4f4f4] rounded-xl">
-                                <p className="text-[8px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Sample Rate</p>
-                                <p className="text-xs font-semibold text-[#161616] mt-0.5">16kHz</p>
-                            </div>
-                            <div className="p-3 bg-[#f4f4f4] rounded-xl">
-                                <p className="text-[8px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Dataset</p>
-                                <p className="text-xs font-semibold text-[#161616] mt-0.5">{type === 'asr' ? 'CV + OpenSLR' : 'Studio Corpus'}</p>
-                            </div>
-                            {type === 'asr' && (
-                                <div className="p-3 bg-[#f4f4f4] rounded-xl">
-                                    <p className="text-[8px] font-semibold text-[#6f6f6f] uppercase tracking-widest">WER Score</p>
-                                    <p className="text-xs font-semibold text-arclogi-primary mt-0.5">{(activeModel as AsrModel).wer_score || '12.4'}%</p>
-                                </div>
-                            )}
-                            {type === 'asr' && (
-                                <div className="p-3 bg-[#f4f4f4] rounded-xl">
-                                    <p className="text-[8px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Decoding</p>
-                                    <p className="text-xs font-semibold text-[#161616] mt-0.5">CTC + LM Beam</p>
-                                </div>
-                            )}
-                            {type === 'tts' && (
-                                <div className="p-3 bg-[#f4f4f4] rounded-xl">
-                                    <p className="text-[8px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Voices</p>
-                                    <p className="text-xs font-semibold text-[#161616] mt-0.5">2 Premium</p>
-                                </div>
-                            )}
-                            {type === 'tts' && (
-                                <div className="p-3 bg-[#f4f4f4] rounded-xl">
-                                    <p className="text-[8px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Output</p>
-                                    <p className="text-xs font-semibold text-[#161616] mt-0.5">WAV / MP3</p>
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="flex items-center space-x-3 mt-2">
-                            <div className="px-3 py-1.5 bg-green-50 rounded-xl text-[9px] font-semibold text-green-600 uppercase">Deployed</div>
-                            <div className="px-3 py-1.5 bg-arclogi-primary/5 rounded-xl text-[9px] font-semibold text-arclogi-primary uppercase">
-                                {isEnabled ? 'Serving Traffic' : 'Suspended'}
-                            </div>
-                        </div>
+                        ))}
                     </div>
                 ) : (
-                    <div className="py-10 text-center">
-                        <p className="text-[10px] font-semibold text-[#8d8d8d] uppercase tracking-[0.2em] animate-pulse">Establishing Neural Link...</p>
+                    <div className="flex-1 flex items-center justify-center">
+                        <span className="carbon-label">Establishing neural link...</span>
                     </div>
                 )}
             </div>
 
-            {/* Stats Panel */}
-            <div className="bg-[#161616] border border-[#393939] rounded-[2.5rem] p-8 shadow-xl flex flex-col justify-between text-white text-left">
-                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#525252] mb-6 text-left">Engine Specifications</h3>
-                <div className="space-y-4 text-left">
-                    <div className="space-y-2">
-                        <div className="flex justify-between text-[10px] font-semibold uppercase tracking-widest">
-                            <span className="text-[#6f6f6f]">Neural Parameters</span>
-                            <span className="text-white">{type === 'asr' ? '300M+' : '150M+'}</span>
+            <div className="lg:col-span-4 carbon-dark-panel p-5 md:p-6 min-h-[300px] flex flex-col">
+                <div className="carbon-label text-[#78a9ff] mb-1">Engine specs</div>
+                <h3 className="carbon-heading text-base text-white mb-5">Capabilities</h3>
+
+                <div className="space-y-5">
+                    <div>
+                        <div className="flex items-baseline justify-between mb-2">
+                            <span className="text-xs font-semibold text-[#c6c6c6]">Parameters</span>
+                            <span className="font-mono text-lg tabular-nums text-white">{type === 'asr' ? '300M+' : '86M'}</span>
                         </div>
-                        <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
-                            <motion.div initial={{ width: 0 }} animate={{ width: "100%" }} className="h-full bg-arclogi-primary" />
-                        </div>
-                    </div>
-                    <div className="space-y-2">
-                        <div className="flex justify-between text-[10px] font-semibold uppercase tracking-widest">
-                            <span className="text-[#6f6f6f]">{type === 'asr' ? 'Accuracy (1 - WER)' : 'Syllabic Clarity'}</span>
-                            <span className="text-[#78a9ff]">{type === 'asr' ? '87.6%' : '94.2%'}</span>
-                        </div>
-                        <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
-                            <motion.div initial={{ width: 0 }} animate={{ width: type === 'asr' ? '87.6%' : '94.2%' }} className="h-full bg-[#78a9ff]" />
+                        <div className="h-1.5 w-full bg-[#393939] overflow-hidden">
+                            <motion.div initial={{ width: 0 }} animate={{ width: '100%' }} className="h-full bg-arclogi-primary" />
                         </div>
                     </div>
-                    <div className="pt-4 border-t border-[#393939] space-y-3">
-                        <div className="flex justify-between text-[10px] font-semibold uppercase tracking-widest">
-                            <span className="text-[#525252]">Inference Backend</span>
-                            <span className="text-[#8d8d8d]">Auto (CPU/CUDA/MPS)</span>
+                    <div>
+                        <div className="flex items-baseline justify-between mb-2">
+                            <span className="text-xs font-semibold text-[#c6c6c6]">{type === 'asr' ? 'Accuracy (1 − WER)' : 'Syllabic clarity'}</span>
+                            <span className="font-mono text-lg tabular-nums text-[#78a9ff]">
+                                {type === 'asr'
+                                    ? (asrAccuracy !== null ? `${asrAccuracy.toFixed(2)}%` : '—')
+                                    : '—'}
+                            </span>
                         </div>
-                        <div className="flex justify-between text-[10px] font-semibold uppercase tracking-widest">
-                            <span className="text-[#525252]">Processing Mode</span>
-                            <span className="text-[#8d8d8d]">{type === 'asr' ? 'Async via Celery' : 'Async via Celery'}</span>
+                        <div className="h-1.5 w-full bg-[#393939] overflow-hidden">
+                            <motion.div
+                                initial={{ width: 0 }}
+                                animate={{ width: type === 'asr' ? `${asrAccuracy ?? 0}%` : '0%' }}
+                                className="h-full bg-[#78a9ff]"
+                            />
                         </div>
-                        <div className="flex justify-between text-[10px] font-semibold uppercase tracking-widest">
-                            <span className="text-[#525252]">Audio Pipeline</span>
-                            <span className="text-[#8d8d8d]">{type === 'asr' ? '16kHz Resampling + VAD' : 'Phoneme → Mel → Vocoder'}</span>
-                        </div>
+                    </div>
+                </div>
+
+                <div className="mt-auto pt-5 border-t border-[#393939] space-y-2 text-[11px]">
+                    <div className="flex justify-between text-[#c6c6c6]"><span>Backend</span><span className="text-white">Auto · CPU / CUDA / MPS</span></div>
+                    <div className="flex justify-between text-[#c6c6c6]"><span>Mode</span><span className="text-white">Async · Celery</span></div>
+                    <div className="flex justify-between text-[#c6c6c6]"><span>Pipeline</span><span className="text-white truncate ml-2">{type === 'asr' ? '16 kHz · energy VAD · fp16' : 'Text → Mel → Vocoder'}</span></div>
+                </div>
+            </div>
+
+            {/* Repository — height-bounded grid that scrolls inside */}
+            <div className="lg:col-span-12 carbon-card p-5 md:p-6 flex flex-col h-[calc(100vh-540px)] min-h-[200px] max-h-[320px]">
+                <div className="flex items-center justify-between mb-3">
+                    <div>
+                        <div className="carbon-label text-arclogi-primary mb-1">Repository</div>
+                        <h3 className="carbon-heading text-base">All registered {type.toUpperCase()} models</h3>
+                    </div>
+                    <span className="carbon-tag">{list.length}</span>
+                </div>
+                <div className="flex-1 overflow-y-auto custom-scrollbar -mx-1 px-1">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                        {list.length === 0 ? (
+                            <div className="bg-white p-6 col-span-full text-center carbon-label">No models registered.</div>
+                        ) : list.map((model, i) => (
+                            <div key={i} className="bg-white p-4 hover:bg-[#f4f4f4] transition-colors">
+                                <div className="flex items-start justify-between mb-2">
+                                    <Database className="h-4 w-4 text-[#8d8d8d]" />
+                                    <span className={clsx("carbon-tag text-[9px]", model.is_active ? "" : "bg-[#e0e0e0] text-[#6f6f6f]")}>
+                                        {model.is_active ? 'Active' : `v${model.version || '1.0.0'}`}
+                                    </span>
+                                </div>
+                                <p className="text-sm font-semibold text-[#161616] truncate">
+                                    {type === 'asr' ? (model.name || 'MMS-300M Nepali') : (model.name || 'arclogi-vits-v1')}
+                                </p>
+                                <p className="carbon-label mt-1 truncate">{type === 'asr' ? ((model as AsrModel).dataset_source || 'OpenSLR-43 + Common Voice') : 'Multi-speaker Nepali corpus'}</p>
+                            </div>
+                        ))}
                     </div>
                 </div>
             </div>
         </div>
+    );
+};
 
-        {/* Model Repository */}
-        <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-8 shadow-sm text-left">
-            <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] mb-6 text-left">Model Repository</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-left">
-                {(models || []).map((model, i) => (
-                    <div key={i} className="p-6 rounded-3xl border border-[#e0e0e0] bg-[#f4f4f4]/30 group hover:border-arclogi-primary/20 hover:bg-white transition-all text-left">
-                        <div className="flex justify-between items-start mb-4 text-left">
-                            <Database className="h-5 w-5 text-[#8d8d8d]" />
-                            <div className="text-right">
-                                <span className="px-2 py-1 bg-[#e0e0e0] rounded-lg text-[8px] font-semibold uppercase text-[#6f6f6f] mr-2">{model.version || '1.0.0'}</span>
-                                <span className="px-2 py-1 bg-[#edf5ff] rounded-lg text-[8px] font-semibold uppercase text-arclogi-primary">{type === 'asr' ? '300M' : '150M'}</span>
-                            </div>
-                        </div>
-                        <h5 className="font-semibold text-[#161616] mb-1 text-left text-sm">{type === 'asr' ? 'XLSR-53 Nepali' : (model.name.includes('Kriti') ? 'Hemkala VITS' : (model.name.includes('Deep') ? 'Sagar VITS' : model.name))}</h5>
-                        <p className="text-[9px] text-[#6f6f6f] font-semibold uppercase tracking-wide mb-4 text-left">{type === 'asr' ? 'Common Voice + OpenSLR' : 'High-fidelity Studio Corpus'}</p>
-                        <button className={clsx("w-full py-2 rounded-xl text-[9px] font-semibold uppercase transition-all", model.is_active ? "bg-green-500 text-white" : "bg-white border border-[#e0e0e0] text-[#6f6f6f] hover:bg-arclogi-primary hover:text-white")}>
-                            {model.is_active ? "Active" : "Activate"}
-                        </button>
+
+const AnalyticsView = ({ analytics }: { analytics: Analytics | null }) => {
+    const traffic = (analytics?.traffic_data || []).map((val: number, i: number) => ({ name: i, value: val }));
+    const peakHour = traffic.reduce((acc, d, i) => d.value > traffic[acc].value ? i : acc, 0);
+    return (
+        <div className="grid gap-3 lg:grid-cols-12">
+            {/* Top stats — single row */}
+            <div className="lg:col-span-12 grid grid-cols-2 md:grid-cols-4 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                {[
+                    { l: 'Requests today', v: `${analytics?.requests_today || 0}` },
+                    { l: 'Active model WER', v: analytics?.avg_wer != null ? `${(analytics.avg_wer * 100).toFixed(2)}%` : '—' },
+                    { l: 'Active personnel', v: `${analytics?.active_users || 0}` },
+                    { l: 'Success rate', v: analytics != null ? `${analytics.success_rate}%` : '—' },
+                ].map((s) => (
+                    <div key={s.l} className="bg-white p-4">
+                        <div className="carbon-label">{s.l}</div>
+                        <div className="font-mono text-2xl tabular-nums text-[#161616] mt-1">{s.v}</div>
                     </div>
                 ))}
             </div>
-        </div>
-    </div>
-);
-};
 
-interface MetricCardProps {
-  label: string;
-  value: string | number;
-  icon: React.ReactNode;
-}
-
-const MetricCard = ({ label, value, icon }: MetricCardProps) => (
-  <div className="bg-white border border-[#e0e0e0] p-4 lg:p-6 rounded-3xl shadow-sm text-left">
-    <div className="flex justify-between items-start mb-4">
-      <div className="p-2 lg:p-3 bg-[#f4f4f4] rounded-2xl text-[#6f6f6f]">{icon}</div>
-    </div>
-    <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mb-1">{label}</p>
-    <p className="text-2xl font-semibold text-[#161616] tabular-nums">{value}</p>
-  </div>
-);
-
-const AnalyticsView = ({ analytics }: { analytics: Analytics | null }) => (
-    <div className="space-y-8">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-            <MetricCard label="Lab Requests" value={analytics?.requests_today || 0} icon={<Activity className="h-4 w-4" />} />
-            <MetricCard label="Average WER" value={`${((analytics?.avg_wer || 0.11) * 100).toFixed(1)}%`} icon={<Zap className="h-4 w-4" />} />
-            <MetricCard label="Active Personnel" value={analytics?.active_users || 0} icon={<Users className="h-4 w-4" />} />
-            <MetricCard label="System Success" value={`${analytics?.success_rate || 99.8}%`} icon={<Shield className="h-4 w-4" />} />
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 bg-white border border-[#e0e0e0] rounded-[2.5rem] p-6 lg:p-8 shadow-sm">
-                <div className="flex justify-between items-center mb-8 text-left">
-                    <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] text-left">Neural Traffic Flow</h3>
-                    <div className="flex space-x-2 text-left">
-                        <div className="w-2 h-2 rounded-full bg-arclogi-primary animate-pulse" />
-                        <span className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Active Link</span>
+            {/* Traffic chart (8) + model perf (4) */}
+            <div className="lg:col-span-8 carbon-card p-5 flex flex-col min-h-[260px]">
+                <div className="flex items-start justify-between mb-3">
+                    <div>
+                        <div className="carbon-label text-arclogi-primary mb-1">Traffic flow</div>
+                        <h3 className="carbon-heading text-base">Hourly requests · last 24 h</h3>
                     </div>
+                    <span className="carbon-tag">Peak {peakHour.toString().padStart(2, '0')}:00</span>
                 </div>
-                <div className="h-64 text-left">
+                <div className="flex-grow min-h-[180px]">
                     <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={(analytics?.traffic_data || []).map((val: number, i: number) => ({ name: i, value: val }))}>
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-                            <XAxis dataKey="name" hide />
-                            <YAxis hide />
-                            <Tooltip />
-                            <Bar dataKey="value" fill="#0891B2" radius={[4, 4, 0, 0]} />
+                        <BarChart data={traffic} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+                            <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="#e0e0e0" />
+                            <XAxis dataKey="name" stroke="#8d8d8d" tick={{ fontSize: 10, fill: '#6f6f6f' }} axisLine={false} tickLine={false} tickFormatter={(h) => `${h}`} />
+                            <YAxis stroke="#8d8d8d" tick={{ fontSize: 10, fill: '#6f6f6f' }} axisLine={false} tickLine={false} width={28} />
+                            <Tooltip contentStyle={TELEMETRY_TOOLTIP_STYLE} cursor={{ fill: '#edf5ff' }} formatter={(v) => [`${Number(v ?? 0)} req`, 'Volume']} labelFormatter={(h) => `${h}:00`} />
+                            <Bar dataKey="value" fill="#0f62fe" />
                         </BarChart>
                     </ResponsiveContainer>
                 </div>
             </div>
 
-            <div className="bg-[#161616] rounded-[2.5rem] p-6 lg:p-8 text-white shadow-xl flex flex-col justify-between text-left">
-                <div>
-                    <h3 className="text-sm font-semibold uppercase tracking-widest text-[#525252] mb-8 text-left">Model Performance</h3>
-                    <div className="space-y-6 text-left">
-                        <div className="space-y-2 text-left">
-                            <div className="flex justify-between text-[10px] font-semibold uppercase tracking-widest text-left">
-                                <span className="text-[#6f6f6f]">ASR Confidence</span>
-                                <span className="text-arclogi-primary">{((analytics?.avg_confidence || 0.89) * 100).toFixed(1)}%</span>
-                            </div>
-                            <div className="h-1.5 w-full bg-[#262626] rounded-full overflow-hidden text-left">
-                                <motion.div
-                                    initial={{ width: 0 }}
-                                    animate={{ width: `${(analytics?.avg_confidence || 0.89) * 100}%` }}
-                                    className="h-full bg-arclogi-primary shadow-[0_0_10px_rgba(0,240,255,0.5)]"
-                                />
-                            </div>
+            <div className="lg:col-span-4 carbon-dark-panel p-5 flex flex-col min-h-[260px]">
+                <div className="carbon-label text-[#78a9ff] mb-1">Model performance</div>
+                <h3 className="carbon-heading text-base text-white mb-5">Quality metrics</h3>
+
+                <div className="space-y-5">
+                    <div>
+                        <div className="flex items-baseline justify-between mb-2">
+                            <span className="text-xs font-semibold text-[#c6c6c6]">ASR confidence</span>
+                            <span className="font-mono text-xl tabular-nums text-[#78a9ff]">{analytics?.avg_confidence != null ? `${(analytics.avg_confidence * 100).toFixed(1)}%` : '—'}</span>
                         </div>
-                        <div className="space-y-2 text-left">
-                            <div className="flex justify-between text-[10px] font-semibold uppercase tracking-widest text-left">
-                                <span className="text-[#6f6f6f]">TTS Syllabic Clarity</span>
-                                <span className="text-[#78a9ff]">94.2%</span>
-                            </div>
-                            <div className="h-1.5 w-full bg-[#262626] rounded-full overflow-hidden text-left">
-                                <motion.div
-                                    initial={{ width: 0 }}
-                                    animate={{ width: '94.2%' }}
-                                    className="h-full bg-[#78a9ff]"
-                                />
-                            </div>
+                        <div className="h-1.5 w-full bg-[#393939] overflow-hidden">
+                            <motion.div initial={{ width: 0 }} animate={{ width: analytics?.avg_confidence != null ? `${(analytics.avg_confidence * 100).toFixed(1)}%` : '0%' }} className="h-full bg-arclogi-primary" />
+                        </div>
+                    </div>
+                    <div>
+                        <div className="flex items-baseline justify-between mb-2">
+                            <span className="text-xs font-semibold text-[#c6c6c6]">TTS syllabic clarity</span>
+                            <span className="font-mono text-xl tabular-nums text-[#78a9ff]">—</span>
+                        </div>
+                        <div className="h-1.5 w-full bg-[#393939] overflow-hidden">
+                            <motion.div initial={{ width: 0 }} animate={{ width: '0%' }} className="h-full bg-[#78a9ff]" />
                         </div>
                     </div>
                 </div>
-                <div className="mt-8 pt-8 border-t border-[#393939] text-left">
-                    <p className="text-[10px] text-[#525252] font-semibold uppercase leading-relaxed text-left">
-                        Neural engines are operating at <span className="text-white">Optimal Efficiency</span>. Latency remains within established laboratory parameters.
+
+                <div className="mt-auto pt-5 border-t border-[#393939]">
+                    <p className="text-[11px] text-[#8d8d8d] leading-relaxed">
+                        Engines operating at <span className="text-white font-semibold">optimal efficiency</span>. Latency within laboratory parameters.
                     </p>
                 </div>
             </div>
         </div>
-    </div>
-);
+    );
+};
 
 interface BlockedIP {
     ip: string;
@@ -899,332 +1405,639 @@ const SecurityControls = ({ settings, onToggle, logs }: { settings: SystemSettin
         } catch (e) { console.error("Unblock failed", e); }
     };
 
+    const protocols = [
+        { label: 'Rate limiting', key: 'rate_limiting_enabled', desc: 'Per-IP throttle on auth + signup' },
+        { label: 'IP blocking', key: 'ip_blocking_enabled', desc: 'Hard-block listed addresses' },
+        { label: 'File validation', key: 'file_validation_enabled', desc: 'Magic-byte audio check' },
+    ];
+
     return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 text-left">
-        <div className="lg:col-span-8 space-y-6 text-left">
-            <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-8 shadow-sm text-left">
-                <div className="flex justify-between items-center mb-6">
-                    <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] flex items-center">
-                        <ShieldAlert className="h-4 w-4 mr-2" /> Identity Restrictions
-                    </h3>
-                    <div className="flex space-x-2">
+        <div className="grid gap-3 lg:grid-cols-12">
+            {/* Top stat strip */}
+            <div className="lg:col-span-12 grid grid-cols-2 md:grid-cols-4 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                <div className="bg-white p-4">
+                    <div className="carbon-label">Blocked IPs</div>
+                    <div className="font-mono text-2xl tabular-nums text-[#161616] mt-1">{blockedIps.length}</div>
+                </div>
+                <div className="bg-white p-4">
+                    <div className="carbon-label">Audit events</div>
+                    <div className="font-mono text-2xl tabular-nums text-[#161616] mt-1">{(logs || []).length}</div>
+                </div>
+                <div className="bg-white p-4">
+                    <div className="carbon-label">Active protocols</div>
+                    <div className="font-mono text-2xl tabular-nums text-[#161616] mt-1">{protocols.filter(p => settings?.[p.key]).length}/{protocols.length}</div>
+                </div>
+                <div className="bg-white p-4">
+                    <div className="carbon-label">Status</div>
+                    <div className="font-mono text-xl tabular-nums text-[#24a148] mt-1">Hardened</div>
+                </div>
+            </div>
+
+            {/* Protocols (4) + Blocked IPs (8) */}
+            <div className="lg:col-span-4 carbon-dark-panel p-5 md:p-6 min-h-[280px]">
+                <div className="carbon-label text-[#78a9ff] mb-1">Security protocols</div>
+                <h3 className="carbon-heading text-base text-white mb-5">Governance toggles</h3>
+                <div className="space-y-px bg-[#393939] border border-[#393939]">
+                    {protocols.map((p) => {
+                        const on = !!settings?.[p.key];
+                        return (
+                            <div key={p.key} className="bg-[#262626] flex items-center justify-between gap-3 p-3">
+                                <div className="min-w-0">
+                                    <div className="text-sm font-semibold text-white">{p.label}</div>
+                                    <div className="text-[11px] text-[#8d8d8d] truncate">{p.desc}</div>
+                                </div>
+                                <ToggleSwitch on={on} onClick={() => onToggle(p.key)} variant="dark" label={p.label} />
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+
+            <div className="lg:col-span-8 carbon-card flex flex-col h-[calc(100vh-460px)] min-h-[280px] max-h-[440px]">
+                <div className="px-4 py-3 border-b border-[#e0e0e0] flex items-center justify-between">
+                    <div className="inline-flex items-center gap-2">
+                        <ShieldAlert className="h-4 w-4 text-[#a2191f]" />
+                        <span className="carbon-label">Blocked identities</span>
+                    </div>
+                    <div className="flex items-center gap-2">
                         <input
                             type="text"
                             value={newIp}
                             onChange={(e) => setNewIp(e.target.value)}
-                            placeholder="Restrict IP..."
-                            className="text-[10px] font-semibold px-4 py-1.5 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl focus:outline-none focus:border-red-200"
+                            placeholder="IP to block"
+                            className="carbon-input w-44 min-h-[36px]"
                         />
-                        <button onClick={handleBlock} className="p-1.5 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors">
+                        <button onClick={handleBlock} className="inline-flex items-center justify-center min-h-[36px] px-3 bg-[#a2191f] text-white text-xs font-semibold hover:bg-[#750e13] transition-colors">
                             <Plus className="h-3.5 w-3.5" />
                         </button>
                     </div>
                 </div>
-                <div className="space-y-2 max-h-64 overflow-y-auto custom-scrollbar pr-2">
-                    {blockedIps.length > 0 ? blockedIps.map((ip, i) => (
-                        <div key={i} className="flex items-center justify-between p-4 bg-[#f4f4f4] rounded-2xl border border-[#e0e0e0]">
-                            <div>
-                                <p className="text-xs font-semibold text-[#161616]">{ip.ip}</p>
-                                <p className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest mt-0.5">{ip.reason || 'Manual restriction'} • {ip.blocked_at}</p>
-                            </div>
-                            <button onClick={() => handleUnblock(ip.ip)} className="p-2 text-[#8d8d8d] hover:text-red-500 transition-colors">
-                                <Trash2 className="h-4 w-4" />
-                            </button>
+                <div className="flex-1 overflow-y-auto custom-scrollbar">
+                    {blockedIps.length === 0 ? (
+                        <div className="h-full flex items-center justify-center">
+                            <p className="carbon-label">No restricted identities.</p>
                         </div>
-                    )) : (
-                        <div className="py-10 text-center border-2 border-dashed border-[#e0e0e0] rounded-[2rem]">
-                            <p className="text-[10px] font-semibold text-[#8d8d8d] uppercase tracking-widest">No restricted identities in registry.</p>
-                        </div>
+                    ) : (
+                        <ul className="divide-y divide-[#e0e0e0]">
+                            {blockedIps.map((ip, i) => (
+                                <li key={i} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[#f4f4f4]">
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-mono font-semibold text-[#161616] truncate">{ip.ip}</p>
+                                        <p className="text-[11px] text-[#6f6f6f] truncate">{ip.reason || 'Manual restriction'} · {ip.blocked_at}</p>
+                                    </div>
+                                    <button onClick={() => handleUnblock(ip.ip)} className="p-1.5 text-[#6f6f6f] hover:text-[#a2191f] hover:bg-[#fff1f1] transition-colors">
+                                        <Trash2 className="h-4 w-4" />
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
                     )}
                 </div>
             </div>
 
-            <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-8 shadow-sm text-left">
-                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] mb-6 flex items-center text-left">
-                    <Activity className="h-4 w-4 mr-2" /> Security Event Stream
-                </h3>
-                <div className="space-y-3 text-left">
-                    {(logs || []).map((l, i) => (
-                        <div key={i} className="flex items-center justify-between p-3.5 bg-[#f4f4f4] rounded-2xl border border-[#e0e0e0] text-left">
-                            <div className="flex items-center space-x-4 text-left">
-                                <div className={clsx("w-2 h-2 rounded-full", l.action.includes('BLOCK') ? 'bg-red-500' : 'bg-arclogi-primary')} />
-                                <div className="text-left">
-                                    <p className="text-[10px] font-semibold uppercase text-[#161616] text-left">{l.action}</p>
-                                    <p className="text-[8px] font-semibold text-[#6f6f6f] uppercase tracking-widest text-left">{l.ip_address} • {l.timestamp}</p>
-                                </div>
-                            </div>
-                            <span className="text-[9px] font-semibold uppercase text-[#8d8d8d] text-left">{l.admin_id}</span>
+            {/* Audit log feed */}
+            <div className="lg:col-span-12 carbon-card flex flex-col h-[calc(100vh-460px)] min-h-[200px] max-h-[300px]">
+                <div className="px-4 py-3 border-b border-[#e0e0e0] flex items-center gap-2">
+                    <Activity className="h-4 w-4 text-arclogi-primary" />
+                    <span className="carbon-label">Recent audit events</span>
+                </div>
+                <div className="flex-1 overflow-y-auto custom-scrollbar">
+                    {(logs || []).length === 0 ? (
+                        <div className="h-full flex items-center justify-center">
+                            <p className="carbon-label">No recent events.</p>
                         </div>
-                    ))}
+                    ) : (
+                        <ul className="divide-y divide-[#e0e0e0]">
+                            {(logs || []).map((l, i) => (
+                                <li key={i} className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-[#f4f4f4]">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <span className={clsx("h-2 w-2 flex-shrink-0", l.action.includes('BLOCK') ? 'bg-[#a2191f]' : 'bg-arclogi-primary')} />
+                                        <div className="min-w-0">
+                                            <p className="text-xs font-semibold text-[#161616] uppercase tracking-[0.2em] truncate">{l.action}</p>
+                                            <p className="text-[11px] text-[#6f6f6f] truncate">{l.ip_address} · {l.timestamp}</p>
+                                        </div>
+                                    </div>
+                                    <span className="text-[11px] font-mono text-[#525252] truncate ml-2">{l.admin_id}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </div>
             </div>
         </div>
-        <div className="lg:col-span-4 space-y-6 text-left">
-            <div className="bg-[#161616] rounded-[2.5rem] p-8 text-white shadow-xl text-left">
-                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#525252] mb-6 text-left">Security Protocols</h3>
-                <div className="space-y-3 text-left">
-                    {[
-                        { label: 'Rate Limiting', key: 'rate_limiting_enabled' },
-                        { label: 'IP Blocking', key: 'ip_blocking_enabled' },
-                        { label: 'File Validation', key: 'file_validation_enabled' },
-                    ].map((p, i) => (
-                        <div key={i} className="flex items-center justify-between p-3.5 bg-white/5 rounded-2xl text-left">
-                            <span className="text-[10px] font-semibold uppercase tracking-widest text-left">{p.label}</span>
-                            <button
-                                onClick={() => onToggle(p.key)}
-                                className={clsx(
-                                    "w-8 h-4 rounded-full relative transition-colors",
-                                    settings?.[p.key] ? "bg-arclogi-primary" : "bg-[#393939]"
-                                )}
-                            >
-                                <motion.div
-                                    animate={{ x: settings?.[p.key] ? 18 : 4 }}
-                                    className="absolute top-0.5 w-2.5 h-2.5 bg-white rounded-full shadow-sm"
-                                />
-                            </button>
-                        </div>
-                    ))}
-                </div>
-            </div>
-        </div>
-    </div>
-);
+    );
 };
 
-const SystemSettingsView = ({ settings, onToggle }: { settings: SystemSettings | null, onToggle: (k: string) => void }) => (
-    <div className="max-w-4xl space-y-6 text-left">
-        <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-8 shadow-sm text-left">
-            <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] mb-6 text-left">Laboratory Global Settings</h3>
-            <div className="space-y-4 text-left">
-                {settings ? Object.entries(settings).map(([key, val], i) => (
-                    <div key={i} className="flex items-center justify-between p-5 bg-[#f4f4f4] rounded-[2rem] border border-[#e0e0e0] text-left">
-                        <div className="text-left">
-                            <p className="font-semibold text-[#161616] uppercase tracking-normal text-sm text-left">{key.replace(/_/g, ' ')}</p>
-                            <p className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest text-left">Toggle state for module governance</p>
-                        </div>
-                        <div className="flex items-center space-x-4">
-                            <span className={clsx("text-[10px] font-bold uppercase tracking-widest", val ? "text-arclogi-primary" : "text-[#8d8d8d]")}>
-                                {val ? "ENABLED" : "DISABLED"}
-                            </span>
-                            <button
-                                onClick={() => onToggle(key)}
-                                className={clsx("w-12 h-6 rounded-full relative transition-colors flex items-center px-1", val ? "bg-arclogi-primary" : "bg-[#d0d0d0]")}
-                            >
-                                <motion.div
-                                    animate={{ x: val ? 24 : 0 }}
-                                    className="w-4 h-4 bg-white rounded-full shadow-md"
-                                />
-                            </button>
-                        </div>
-                    </div>
-                )) : <p className="text-[#6f6f6f] font-semibold uppercase tracking-widest text-xs animate-pulse text-left">Synchronizing neural configurations...</p>}
-            </div>
-        </div>
-    </div>
-);
+const SETTING_DESCRIPTIONS: Record<string, string> = {
+    asr_enabled: 'Speech-to-text engine accepts inference requests',
+    tts_enabled: 'Text-to-speech engine accepts synthesis requests',
+    maintenance_mode: 'Block all ASR/TTS traffic with a 503 banner',
+    rate_limiting_enabled: 'Per-IP throttle on auth, signup, and inference',
+    ip_blocking_enabled: 'Hard-block requests from listed IP addresses',
+    file_validation_enabled: 'Magic-byte audio validation on upload',
+    asr_max_file_size_mb: 'Hard cap on audio file size for ASR uploads',
+    asr_max_duration_seconds: 'Hard cap on audio duration for ASR (WAV)',
+    tts_max_chars: 'Maximum input characters for TTS synthesis',
+    tts_max_words: 'Maximum input words for TTS synthesis',
+};
 
-const SystemLogsView = ({ logs }: { logs: SystemLog[] }) => (
-    <div className="bg-[#161616] border border-[#393939] rounded-[2.5rem] overflow-hidden shadow-2xl text-left h-[700px] flex flex-col">
-        <div className="p-6 border-b border-white/5 flex justify-between items-center bg-white/5">
-            <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] flex items-center">
-                <Terminal className="h-4 w-4 mr-2" /> Laboratory Event Stream
-            </h3>
-            <div className="flex items-center space-x-2 bg-black/40 px-3 py-1.5 rounded-full border border-white/5">
-                <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.6)]" />
-                <span className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Live Monitoring</span>
+const SystemSettingsView = ({ settings, onToggle }: { settings: SystemSettings | null, onToggle: (k: string) => void }) => {
+    if (!settings) {
+        return <p className="carbon-label animate-pulse">Synchronizing neural configurations...</p>;
+    }
+    const entries = Object.entries(settings);
+    const toggles = entries.filter(([, v]) => typeof v === 'boolean');
+    const numerics = entries.filter(([, v]) => typeof v === 'number');
+    const enabled = toggles.filter(([, v]) => v === true).length;
+
+    return (
+        <div className="grid gap-3 lg:grid-cols-12">
+            <div className="lg:col-span-12 grid grid-cols-3 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                <div className="bg-white p-4"><div className="carbon-label">Toggles enabled</div><div className="font-mono text-2xl tabular-nums text-[#161616] mt-1">{enabled}/{toggles.length}</div></div>
+                <div className="bg-white p-4"><div className="carbon-label">Numeric caps</div><div className="font-mono text-2xl tabular-nums text-[#161616] mt-1">{numerics.length}</div></div>
+                <div className="bg-white p-4"><div className="carbon-label">Maintenance</div><div className={clsx("font-mono text-xl tabular-nums mt-1", settings.maintenance_mode ? "text-[#a26500]" : "text-[#24a148]")}>{settings.maintenance_mode ? 'Active' : 'Off'}</div></div>
+            </div>
+
+            <div className="lg:col-span-7 carbon-card flex flex-col">
+                <div className="px-4 py-3 border-b border-[#e0e0e0]">
+                    <div className="carbon-label text-arclogi-primary mb-1">Governance toggles</div>
+                    <h3 className="carbon-heading text-base">Module switches</h3>
+                </div>
+                <ul className="divide-y divide-[#e0e0e0]">
+                    {toggles.map(([k, v]) => (
+                        <li key={k} className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-[#f4f4f4]">
+                            <div className="min-w-0">
+                                <p className="text-sm font-semibold text-[#161616] capitalize">{k.replace(/_/g, ' ')}</p>
+                                <p className="text-[11px] text-[#6f6f6f]">{SETTING_DESCRIPTIONS[k] || 'Toggle state for module governance'}</p>
+                            </div>
+                            <ToggleSwitch on={!!v} onClick={() => onToggle(k)} variant="light" label={k.replace(/_/g, ' ')} />
+                        </li>
+                    ))}
+                </ul>
+            </div>
+
+            <div className="lg:col-span-5 carbon-card flex flex-col">
+                <div className="px-4 py-3 border-b border-[#e0e0e0]">
+                    <div className="carbon-label text-arclogi-primary mb-1">Resource caps</div>
+                    <h3 className="carbon-heading text-base">Multi-tenant limits</h3>
+                </div>
+                <ul className="divide-y divide-[#e0e0e0]">
+                    {numerics.map(([k, v]) => (
+                        <li key={k} className="px-4 py-3">
+                            <div className="flex items-center justify-between">
+                                <p className="text-sm font-semibold text-[#161616] capitalize">{k.replace(/_/g, ' ')}</p>
+                                <span className="font-mono text-base tabular-nums text-arclogi-primary">{v}</span>
+                            </div>
+                            <p className="text-[11px] text-[#6f6f6f]">{SETTING_DESCRIPTIONS[k] || 'Resource cap'}</p>
+                        </li>
+                    ))}
+                </ul>
             </div>
         </div>
-        <div className="p-6 overflow-y-auto flex-grow font-mono text-[11px] custom-scrollbar space-y-4">
-            {(logs || []).length > 0 ? (logs || []).map((l, i) => (
-                <div key={i} className="flex flex-col sm:flex-row sm:space-x-4 border-l-2 pl-4 py-1" style={{ borderColor: l.level === 'ERROR' ? '#ef4444' : l.level === 'WARNING' ? '#f97316' : '#06b6d4' }}>
-                    <div className="flex flex-col w-32 shrink-0 mb-1 sm:mb-0">
-                        <span className="text-[#525252] font-medium">[{l.timestamp.split(' ')[1]}]</span>
-                        <span className={clsx(
-                            "font-semibold uppercase text-[10px] mt-1",
-                            l.level === 'ERROR' ? 'text-red-500' : l.level === 'WARNING' ? 'text-orange-500' : 'text-arclogi-primary'
-                        )}>{l.level}</span>
+    );
+};
+
+const SystemLogsView = ({ logs }: { logs: SystemLog[] }) => {
+    const errorCount = (logs || []).filter(l => l.level === 'ERROR').length;
+    const warnCount = (logs || []).filter(l => l.level === 'WARNING').length;
+    const infoCount = (logs || []).filter(l => l.level === 'INFO').length;
+
+    return (
+        <div className="grid gap-3 lg:grid-cols-12">
+            {/* Stat strip */}
+            <div className="lg:col-span-12 grid grid-cols-3 gap-px bg-[#e0e0e0] border border-[#e0e0e0]">
+                <div className="bg-white p-3"><div className="carbon-label">Errors</div><div className="font-mono text-xl tabular-nums text-[#a2191f] mt-1">{errorCount}</div></div>
+                <div className="bg-white p-3"><div className="carbon-label">Warnings</div><div className="font-mono text-xl tabular-nums text-[#a26500] mt-1">{warnCount}</div></div>
+                <div className="bg-white p-3"><div className="carbon-label">Info</div><div className="font-mono text-xl tabular-nums text-[#0353e9] mt-1">{infoCount}</div></div>
+            </div>
+
+            {/* Log stream — fixed height with internal scroll */}
+            <div className="lg:col-span-12 carbon-dark-panel flex flex-col h-[calc(100vh-360px)] min-h-[300px] max-h-[600px]">
+                <div className="flex items-center justify-between border-b border-[#393939] px-4 py-3">
+                    <div className="inline-flex items-center gap-2 text-[#c6c6c6]">
+                        <Terminal className="h-4 w-4" />
+                        <span className="carbon-label text-[#78a9ff]">Event stream</span>
                     </div>
-                    <div className="flex flex-col">
-                        <div className="flex items-center space-x-2 mb-1">
-                            <span className="text-[9px] px-2 py-0.5 rounded bg-white/10 text-[#8d8d8d] uppercase font-semibold tracking-widest">
-                                {l.module}
-                            </span>
+                    <div className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.32px] text-[#c6c6c6]">
+                        <span className="h-2 w-2 bg-[#24a148] animate-pulse" />
+                        Live
+                    </div>
+                </div>
+                <div className="flex-1 overflow-y-auto custom-scrollbar font-mono text-[11px]">
+                    {(logs || []).length > 0 ? (logs || []).map((l, i) => (
+                        <div
+                            key={i}
+                            className="flex flex-col sm:flex-row sm:items-baseline sm:gap-4 border-l-2 px-4 py-2 hover:bg-white/[0.03] transition-colors"
+                            style={{ borderColor: l.level === 'ERROR' ? '#da1e28' : l.level === 'WARNING' ? '#f1c21b' : '#0f62fe' }}
+                        >
+                            <span className="text-[#6f6f6f] tabular-nums w-20 shrink-0">{l.timestamp.split(' ')[1]}</span>
+                            <span className={clsx(
+                                "font-semibold uppercase w-16 shrink-0 text-[10px]",
+                                l.level === 'ERROR' ? 'text-[#fa4d56]' : l.level === 'WARNING' ? 'text-[#f1c21b]' : 'text-[#78a9ff]'
+                            )}>{l.level}</span>
+                            <span className="text-[#8d8d8d] w-28 shrink-0 truncate uppercase tracking-[0.2em] text-[10px]">{l.module}</span>
+                            <span className="text-[#e0e0e0] leading-relaxed flex-1 break-all">{l.message}</span>
                         </div>
-                        <span className="text-[#e0e0e0] leading-relaxed font-medium">{l.message}</span>
-                    </div>
+                    )) : (
+                        <div className="h-full flex flex-col items-center justify-center text-[#6f6f6f] py-10">
+                            <Database className="h-10 w-10 mb-3 opacity-20" />
+                            <span className="carbon-label">No events yet</span>
+                        </div>
+                    )}
                 </div>
-            )) : (
-                <div className="h-full flex flex-col items-center justify-center text-[#6f6f6f]">
-                    <Database className="h-12 w-12 mb-4 opacity-20" />
-                    <span className="uppercase font-semibold tracking-widest text-xs">
-                        Waiting for laboratory events...
-                    </span>
-                </div>
-            )}
+            </div>
         </div>
-    </div>
-);
+    );
+};
 
 const getReadableActivity = (service: string, _method: string, path: string) => {
     const p = path.toLowerCase();
     if (service === 'asr') {
-        if (p.includes('transcribe')) return 'Uploaded Audio for Transcription';
-        if (p.includes('status')) return 'Checked Transcription Status';
-        if (p.includes('export-srt')) return 'Exported Subtitle Data';
-        return `Requested ASR Service`;
+        if (p.includes('transcribe')) return 'Transcribed an audio clip';
+        if (p.includes('export-srt')) return 'Downloaded subtitle file';
+        if (p.includes('history')) return 'Opened transcription history';
+        if (p.includes('status')) return 'Waiting for transcription to finish';
+        return 'Used the transcription service';
     } else if (service === 'tts') {
-        if (p.includes('synthesize')) return 'Synthesized Text into Audio';
-        if (p.includes('status')) return 'Checked Synthesis Status';
-        return `Requested TTS Service`;
+        if (p.includes('synthesize')) return 'Generated speech from text';
+        if (p.includes('voices')) return 'Browsed available voices';
+        if (p.includes('history')) return 'Opened synthesis history';
+        if (p.includes('status')) return 'Waiting for speech to be ready';
+        return 'Used the speech service';
     }
-    return `Requested ${service.toUpperCase()}`;
+    return `Used the ${service.toUpperCase()} service`;
 };
 
-const UserTrackingView = ({ data }: { data: UserTrackingData | null }) => (
-    <div className="space-y-6 text-left">
-        {/* Window label */}
-        <div className="flex items-center space-x-2 text-[#6f6f6f] text-[10px] font-semibold uppercase tracking-widest">
-            <Clock className="h-3.5 w-3.5" />
-            <span>Active window: Last {data?.window_hours ?? 1} hour</span>
-        </div>
-
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {/* Total Active */}
-            <div className="bg-[#161616] rounded-3xl p-6 text-white relative overflow-hidden">
-                <Zap className="absolute -right-4 -bottom-4 h-24 w-24 opacity-5" />
-                <div className="flex items-center space-x-3 mb-4">
-                    <div className="p-2.5 bg-white/10 rounded-xl">
-                        <Users className="h-5 w-5 text-white" />
-                    </div>
-                    <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Total Active Users</p>
-                </div>
-                <p className="text-4xl font-semibold tabular-nums">{data?.total_active || 0}</p>
-                <p className="text-[9px] font-semibold text-[#525252] uppercase tracking-widest mt-2">Last {data?.window_hours ?? 1} hour</p>
-            </div>
-
-            {/* ASR Users */}
-            <div className="bg-white border border-[#e0e0e0] rounded-3xl p-6 shadow-sm">
-                <div className="flex items-center space-x-3 mb-4">
-                    <div className="p-2.5 bg-arclogi-primary/5 rounded-xl">
-                        <Mic className="h-5 w-5 text-arclogi-primary" />
-                    </div>
-                    <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest">ASR Users</p>
-                </div>
-                <p className="text-3xl font-semibold text-[#161616] tabular-nums mb-3">{(data?.asr_anonymous || 0) + (data?.asr_registered || 0)}</p>
-                <div className="flex items-center space-x-3">
-                    <div className="flex items-center space-x-1.5">
-                        <UserCheck className="h-3 w-3 text-green-500" />
-                        <span className="text-[9px] font-semibold text-[#525252]">{data?.asr_registered || 0} Registered</span>
-                    </div>
-                    <div className="flex items-center space-x-1.5">
-                        <UserX className="h-3 w-3 text-[#6f6f6f]" />
-                        <span className="text-[9px] font-semibold text-[#525252]">{data?.asr_anonymous || 0} Anonymous</span>
-                    </div>
-                </div>
-            </div>
-
-            {/* TTS Users */}
-            <div className="bg-white border border-[#e0e0e0] rounded-3xl p-6 shadow-sm">
-                <div className="flex items-center space-x-3 mb-4">
-                    <div className="p-2.5 bg-arclogi-secondary/5 rounded-xl">
-                        <Volume2 className="h-5 w-5 text-arclogi-secondary" />
-                    </div>
-                    <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest">TTS Users</p>
-                </div>
-                <p className="text-3xl font-semibold text-[#161616] tabular-nums mb-3">{(data?.tts_anonymous || 0) + (data?.tts_registered || 0)}</p>
-                <div className="flex items-center space-x-3">
-                    <div className="flex items-center space-x-1.5">
-                        <UserCheck className="h-3 w-3 text-green-500" />
-                        <span className="text-[9px] font-semibold text-[#525252]">{data?.tts_registered || 0} Registered</span>
-                    </div>
-                    <div className="flex items-center space-x-1.5">
-                        <UserX className="h-3 w-3 text-[#6f6f6f]" />
-                        <span className="text-[9px] font-semibold text-[#525252]">{data?.tts_anonymous || 0} Anonymous</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {/* All-Time Totals */}
-        {data?.total_stats && (
-            <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-6 lg:p-8 shadow-sm">
-                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] mb-6 flex items-center">
-                    <Database className="h-4 w-4 mr-2" /> All-Time Request Totals
-                </h3>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    {[
-                        { label: 'ASR · Registered', value: data.total_stats.asr_registered_total, icon: <UserCheck className="h-4 w-4 text-green-500" /> },
-                        { label: 'ASR · Anonymous', value: data.total_stats.asr_anonymous_total, icon: <UserX className="h-4 w-4 text-[#6f6f6f]" /> },
-                        { label: 'TTS · Registered', value: data.total_stats.tts_registered_total, icon: <UserCheck className="h-4 w-4 text-green-500" /> },
-                        { label: 'TTS · Anonymous', value: data.total_stats.tts_anonymous_total, icon: <UserX className="h-4 w-4 text-[#6f6f6f]" /> },
-                    ].map((stat, i) => (
-                        <div key={i} className="p-4 bg-[#f4f4f4] rounded-2xl border border-[#e0e0e0]">
-                            <div className="flex items-center space-x-2 mb-2">{stat.icon}<p className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest">{stat.label}</p></div>
-                            <p className="text-2xl font-semibold text-[#161616] tabular-nums">{stat.value}</p>
+const ServiceSplitCard = ({ icon: Icon, label, registered, anonymous, accent }: {
+    icon: LucideIcon;
+    label: string;
+    registered: number;
+    anonymous: number;
+    accent: 'asr' | 'tts';
+}) => {
+    const total = registered + anonymous;
+    const regPct = total > 0 ? (registered / total) * 100 : 0;
+    const anonPct = total > 0 ? (anonymous / total) * 100 : 0;
+    const isAsr = accent === 'asr';
+    return (
+        <div className="bg-white p-5 lg:p-6 flex flex-col">
+            <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-3">
+                    <span className={clsx(
+                        "flex h-9 w-9 items-center justify-center",
+                        isAsr ? "bg-[#edf5ff] text-arclogi-primary" : "bg-[#161616] text-white"
+                    )}>
+                        <Icon className="h-4 w-4" />
+                    </span>
+                    <div>
+                        <div className={clsx(
+                            "carbon-label",
+                            isAsr ? "text-arclogi-primary" : "text-[#161616]"
+                        )}>
+                            {label}
                         </div>
-                    ))}
-                </div>
-            </div>
-        )}
-
-        {/* Activity Timeline */}
-
-        <div className="bg-white border border-[#e0e0e0] rounded-[2.5rem] p-8 shadow-sm">
-            <div className="flex justify-between items-center mb-6">
-                <h3 className="text-sm font-semibold uppercase tracking-widest text-[#6f6f6f] flex items-center">
-                    <Clock className="h-4 w-4 mr-2" /> Recent Activity
-                </h3>
-                <div className="flex items-center space-x-2">
-                    <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                    <span className="text-[9px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Live Feed</span>
-                </div>
-            </div>
-            <div className="space-y-2 max-h-[500px] overflow-y-auto custom-scrollbar pr-2">
-                {(data?.recent_activity || []).length > 0 ? (data?.recent_activity || []).map((activity, i) => (
-                    <div key={i} className="flex items-center justify-between p-4 bg-[#f4f4f4] rounded-2xl border border-[#e0e0e0] group hover:bg-white hover:border-[#c6c6c6] transition-all">
-                        <div className="flex items-center space-x-4">
-                            <div className={clsx(
-                                "p-2 rounded-xl",
-                                activity.service === 'asr' ? "bg-arclogi-primary/10" : "bg-[#edf5ff]"
-                            )}>
-                                {activity.service === 'asr'
-                                    ? <Mic className="h-4 w-4 text-arclogi-primary" />
-                                    : <Volume2 className="h-4 w-4 text-arclogi-primary" />
-                                }
-                            </div>
-                            <div>
-                                <div className="flex items-center space-x-2">
-                                    <p className="text-xs font-semibold text-[#161616]">{activity.user_email}</p>
-                                    <span className={clsx(
-                                        "px-2 py-0.5 rounded-md text-[8px] font-semibold uppercase",
-                                        activity.is_anonymous ? "bg-[#e0e0e0] text-[#6f6f6f]" : "bg-green-50 text-green-600"
-                                    )}>
-                                        {activity.is_anonymous ? "Anonymous" : "Registered"}
-                                    </span>
-                                </div>
-                                <p className="text-[10px] font-semibold text-[#525252] tracking-wide mt-1">
-                                    {getReadableActivity(activity.service, activity.method, activity.path)}
-                                </p>
-                            </div>
-                        </div>
-                        <span className="text-[9px] font-semibold text-[#8d8d8d] uppercase tracking-widest shrink-0 ml-4">
-                            {activity.timestamp}
-                        </span>
+                        <div className="text-[11px] text-[#6f6f6f] mt-0.5">Live in window</div>
                     </div>
-                )) : (
-                    <div className="py-16 text-center border-2 border-dashed border-[#e0e0e0] rounded-[2rem]">
-                        <Eye className="h-10 w-10 text-[#e0e0e0] mx-auto mb-4" />
-                        <p className="text-[10px] font-semibold text-[#8d8d8d] uppercase tracking-widest">No recent activity recorded.</p>
-                        <p className="text-[9px] text-[#8d8d8d] mt-1">Activity will appear here when users interact with ASR/TTS engines.</p>
-                    </div>
+                </div>
+                <div className="font-mono text-3xl tabular-nums text-[#161616]">{total}</div>
+            </div>
+
+            {/* Stacked usage bar */}
+            <div className="flex h-2 w-full bg-[#f4f4f4] overflow-hidden">
+                {total > 0 ? (
+                    <>
+                        <div
+                            className={clsx("h-full transition-all", isAsr ? "bg-arclogi-primary" : "bg-[#161616]")}
+                            style={{ width: `${regPct}%` }}
+                        />
+                        <div className="h-full bg-[#c6c6c6] transition-all" style={{ width: `${anonPct}%` }} />
+                    </>
+                ) : (
+                    <div className="h-full w-full" />
                 )}
             </div>
+
+            <div className="grid grid-cols-2 gap-px bg-[#e0e0e0] border border-[#e0e0e0] mt-4">
+                <div className="bg-white p-3">
+                    <div className="flex items-center gap-1.5 mb-1">
+                        <span className={clsx("h-2 w-2", isAsr ? "bg-arclogi-primary" : "bg-[#161616]")} />
+                        <span className="carbon-label">Registered</span>
+                    </div>
+                    <div className="font-mono text-xl tabular-nums text-[#161616]">{registered}</div>
+                    <div className="text-[10px] text-[#6f6f6f] mt-0.5 tabular-nums">{regPct.toFixed(0)}% of session</div>
+                </div>
+                <div className="bg-white p-3">
+                    <div className="flex items-center gap-1.5 mb-1">
+                        <span className="h-2 w-2 bg-[#c6c6c6]" />
+                        <span className="carbon-label">Anonymous</span>
+                    </div>
+                    <div className="font-mono text-xl tabular-nums text-[#161616]">{anonymous}</div>
+                    <div className="text-[10px] text-[#6f6f6f] mt-0.5 tabular-nums">{anonPct.toFixed(0)}% of session</div>
+                </div>
+            </div>
         </div>
+    );
+};
+
+const UserTrackingView = ({ data }: { data: UserTrackingData | null }) => {
+    const totalActive = data?.total_active || 0;
+    const asrReg = data?.asr_registered || 0;
+    const asrAnon = data?.asr_anonymous || 0;
+    const ttsReg = data?.tts_registered || 0;
+    const ttsAnon = data?.tts_anonymous || 0;
+    const asrTotal = asrReg + asrAnon;
+    const ttsTotal = ttsReg + ttsAnon;
+    const windowH = data?.window_hours ?? 1;
+
+    return (
+        <div className="space-y-px">
+            {/* Hero + KPI strip */}
+            <div className="border border-[#e0e0e0] bg-white">
+                <div className="flex flex-wrap items-stretch">
+                    <div className="flex items-center gap-3 px-5 py-4 border-r border-[#e0e0e0] bg-white text-[#161616] flex-1 min-w-[280px]">
+                        <span className="flex h-9 w-9 items-center justify-center bg-arclogi-primary">
+                            <Eye className="h-5 w-5 text-white" />
+                        </span>
+                        <div>
+                            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-arclogi-primary">
+                                Live observability
+                            </div>
+                            <div className="text-base font-semibold tracking-normal text-[#161616]">
+                                User tracking · last {windowH} h
+                            </div>
+                        </div>
+                        <div className="ml-auto flex items-center gap-2">
+                            <span className="h-2 w-2 bg-[#24a148] animate-pulse" />
+                            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-[#525252]">
+                                Streaming
+                            </span>
+                        </div>
+                    </div>
+                    <div className="flex flex-1 divide-x divide-[#e0e0e0] min-w-0 overflow-x-auto no-scrollbar">
+                        <div className="px-5 py-4 min-w-[140px]">
+                            <div className="carbon-label">Total active</div>
+                            <div className="font-mono text-2xl tabular-nums text-[#161616] mt-0.5">{totalActive}</div>
+                        </div>
+                        <div className="px-5 py-4 min-w-[140px]">
+                            <div className="carbon-label text-arclogi-primary">ASR users</div>
+                            <div className="font-mono text-2xl tabular-nums text-[#161616] mt-0.5">{asrTotal}</div>
+                        </div>
+                        <div className="px-5 py-4 min-w-[140px]">
+                            <div className="carbon-label">TTS users</div>
+                            <div className="font-mono text-2xl tabular-nums text-[#161616] mt-0.5">{ttsTotal}</div>
+                        </div>
+                        <div className="px-5 py-4 min-w-[140px]">
+                            <div className="carbon-label">Window</div>
+                            <div className="font-mono text-xl tabular-nums text-[#161616] mt-0.5 inline-flex items-center gap-2">
+                                <Clock className="h-4 w-4" />{windowH} h
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Service split + All-time + Recent activity */}
+            <div className="pt-6 grid gap-3 lg:grid-cols-12">
+                {/* Service split panels (full width) */}
+                <div className="lg:col-span-12 grid gap-px bg-[#e0e0e0] border border-[#e0e0e0] md:grid-cols-2">
+                    <ServiceSplitCard icon={Mic} label="ASR · Speech-to-text" registered={asrReg} anonymous={asrAnon} accent="asr" />
+                    <ServiceSplitCard icon={Volume2} label="TTS · Text-to-speech" registered={ttsReg} anonymous={ttsAnon} accent="tts" />
+                </div>
+
+                {/* All-time totals */}
+                {data?.total_stats && (
+                    <div className="lg:col-span-4 border border-[#e0e0e0] bg-white flex flex-col">
+                        <div className="px-4 py-3 border-b border-[#e0e0e0] flex items-center justify-between">
+                            <div className="inline-flex items-center gap-2">
+                                <Database className="h-4 w-4 text-arclogi-primary" />
+                                <span className="carbon-label">All-time totals</span>
+                            </div>
+                            <span className="font-mono text-[10px] uppercase tracking-widest text-[#8d8d8d]">Cumulative</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-px bg-[#e0e0e0] border-t border-[#e0e0e0]">
+                            {[
+                                { l: 'ASR · reg', v: data.total_stats.asr_registered_total, dot: 'bg-arclogi-primary' },
+                                { l: 'ASR · anon', v: data.total_stats.asr_anonymous_total, dot: 'bg-[#c6c6c6]' },
+                                { l: 'TTS · reg', v: data.total_stats.tts_registered_total, dot: 'bg-[#161616]' },
+                                { l: 'TTS · anon', v: data.total_stats.tts_anonymous_total, dot: 'bg-[#c6c6c6]' },
+                            ].map(s => (
+                                <div key={s.l} className="bg-white p-3">
+                                    <div className="flex items-center gap-1.5 mb-1">
+                                        <span className={clsx("h-2 w-2", s.dot)} />
+                                        <span className="carbon-label">{s.l}</span>
+                                    </div>
+                                    <div className="font-mono text-lg tabular-nums text-[#161616]">{s.v}</div>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="border-t border-[#e0e0e0] px-4 py-3 mt-auto bg-[#fafafa]">
+                            <span className="font-mono text-[10px] uppercase tracking-widest text-[#8d8d8d]">
+                                Counters since pipeline boot
+                            </span>
+                        </div>
+                    </div>
+                )}
+
+                {/* Recent activity */}
+                <div className={clsx(
+                    "border border-[#e0e0e0] bg-white flex flex-col h-[calc(100vh-460px)] min-h-[320px] max-h-[560px]",
+                    data?.total_stats ? "lg:col-span-8" : "lg:col-span-12"
+                )}>
+                    <div className="px-4 py-3 border-b border-[#e0e0e0] flex items-center justify-between">
+                        <div className="inline-flex items-center gap-2">
+                            <Clock className="h-4 w-4 text-arclogi-primary" />
+                            <span className="carbon-label">Recent activity</span>
+                            <span className="font-mono text-[10px] text-[#8d8d8d] tabular-nums">
+                                · {(data?.recent_activity || []).length}
+                            </span>
+                        </div>
+                        <div className="inline-flex items-center gap-2 carbon-label">
+                            <span className="h-2 w-2 bg-[#24a148] animate-pulse" />Live
+                        </div>
+                    </div>
+                    <div className="flex-1 overflow-y-auto custom-scrollbar">
+                        {(data?.recent_activity || []).length === 0 ? (
+                            <div className="h-full flex flex-col items-center justify-center py-12 text-[#8d8d8d]">
+                                <Eye className="h-8 w-8 mb-3 opacity-30" />
+                                <span className="carbon-label">No recent activity</span>
+                            </div>
+                        ) : (
+                            <ul>
+                                {(data?.recent_activity || []).map((activity, i) => (
+                                    <li
+                                        key={i}
+                                        className={clsx(
+                                            "relative flex items-center justify-between gap-3 px-4 py-3 hover:bg-[#f4f4f4] transition-colors border-l-2",
+                                            activity.service === 'asr' ? "border-arclogi-primary/40" : "border-[#161616]/40",
+                                            i !== 0 && "border-t border-t-[#e0e0e0]"
+                                        )}
+                                    >
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <div className={clsx(
+                                                "flex h-7 w-7 items-center justify-center flex-shrink-0",
+                                                activity.service === 'asr' ? "bg-[#edf5ff] text-arclogi-primary" : "bg-[#161616] text-white"
+                                            )}>
+                                                {activity.service === 'asr' ? <Mic className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                                            </div>
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-2 min-w-0">
+                                                    <p className="text-sm font-semibold text-[#161616] truncate">{activity.user_email}</p>
+                                                    <span className={clsx(
+                                                        "px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.2em] flex-shrink-0 border",
+                                                        activity.is_anonymous
+                                                            ? "border-[#c6c6c6] bg-[#f4f4f4] text-[#525252]"
+                                                            : "border-[#24a148] bg-[#defbe6] text-[#0e6027]"
+                                                    )}>
+                                                        {activity.is_anonymous ? "Anon" : "Reg"}
+                                                    </span>
+                                                </div>
+                                                <p className="text-[11px] text-[#525252] truncate">
+                                                    {getReadableActivity(activity.service, activity.method, activity.path)}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <span className="font-mono text-[10px] uppercase tracking-widest text-[#8d8d8d] tabular-nums flex-shrink-0">
+                                            {activity.timestamp}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+// ── Upgrade Requests ──────────────────────────────────────────────────────────
+interface UpgradeRequest {
+  id: number; user_email: string; tier: string; billing_cycle: string;
+  amount_npr: number; payment_method: string; wallet_number?: string;
+  transaction_id?: string; depositor_name?: string; voucher_number?: string;
+  reference_id?: string; note?: string; receipt_path?: string;
+  status: string; created_at: string;
+}
+
+const UpgradeRequestsView = ({ token }: { token: string | null }) => {
+  const [requests, setRequests] = useState<UpgradeRequest[]>([]);
+  const [loading, setLoading]   = useState(true);
+  const [filter, setFilter]     = useState<'pending' | 'approved' | 'rejected'>('pending');
+  const [acting, setActing]     = useState<number | null>(null);
+
+  const fetchRequests = useCallback(async (status = filter) => {
+    if (!token) return;
+    setLoading(true);
+    try {
+      const { data } = await axios.get(`${API_BASE_URL}/billing/upgrade-requests?status=${status}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setRequests(data.requests || []);
+    } catch { setRequests([]); }
+    finally { setLoading(false); }
+  }, [token, filter]);
+
+  useEffect(() => { fetchRequests(filter); }, [filter, fetchRequests]);
+
+  const act = async (id: number, action: 'approve' | 'reject') => {
+    if (!token) return;
+    setActing(id);
+    try {
+      await axios.post(`${API_BASE_URL}/billing/upgrade-requests/${id}/${action}`, {}, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      fetchRequests(filter);
+    } catch { alert('Action failed'); }
+    finally { setActing(null); }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <div className="carbon-label text-arclogi-primary mb-1">Billing</div>
+          <h2 className="carbon-heading text-2xl">Upgrade Requests</h2>
+        </div>
+        <div className="flex gap-px border border-[#e0e0e0] bg-[#e0e0e0]">
+          {(['pending', 'approved', 'rejected'] as const).map(s => (
+            <button key={s} onClick={() => setFilter(s)}
+              className={`px-4 py-2 text-xs font-semibold uppercase tracking-widest transition-colors ${
+                filter === s ? 'bg-arclogi-primary text-white' : 'bg-white text-[#525252] hover:bg-[#f4f4f4]'
+              }`}>
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-6 w-6 animate-spin text-arclogi-primary" />
+        </div>
+      ) : requests.length === 0 ? (
+        <div className="border border-[#e0e0e0] bg-white py-12 text-center">
+          <Wallet className="mx-auto h-8 w-8 text-[#c6c6c6] mb-3" />
+          <p className="carbon-label">No {filter} requests</p>
+        </div>
+      ) : (
+        <div className="space-y-px bg-[#e0e0e0] border border-[#e0e0e0]">
+          {requests.map(req => (
+            <div key={req.id} className="bg-white p-5">
+              <div className="flex items-start justify-between gap-4 flex-wrap">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap mb-2">
+                    <span className="font-mono text-sm font-semibold text-[#161616]">{req.user_email}</span>
+                    <span className={`px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-widest border ${
+                      req.status === 'pending'  ? 'border-[#f1c21b] text-[#8a6a00] bg-[#fdf8e1]' :
+                      req.status === 'approved' ? 'border-[#24a148] text-[#0e6027] bg-[#defbe6]' :
+                                                  'border-[#da1e28] text-[#a2191f] bg-[#fff1f1]'
+                    }`}>{req.status}</span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-1 text-xs text-[#525252]">
+                    <div><span className="carbon-label">Tier</span> <span className="font-semibold text-[#161616] capitalize">{req.tier}</span></div>
+                    <div><span className="carbon-label">Cycle</span> {req.billing_cycle}</div>
+                    <div><span className="carbon-label">Method</span> {req.payment_method}</div>
+                    <div><span className="carbon-label">Amount</span> NPR {req.amount_npr.toLocaleString('en-IN')}</div>
+                    {req.wallet_number  && <div><span className="carbon-label">Wallet</span> {req.wallet_number}</div>}
+                    {req.transaction_id && <div><span className="carbon-label">Txn ID</span> {req.transaction_id}</div>}
+                    {req.depositor_name && <div><span className="carbon-label">Depositor</span> {req.depositor_name}</div>}
+                    {req.voucher_number && <div><span className="carbon-label">Voucher</span> {req.voucher_number}</div>}
+                    {req.reference_id   && <div><span className="carbon-label">Ref</span> {req.reference_id}</div>}
+                    <div className="col-span-2 sm:col-span-4"><span className="carbon-label">Submitted</span> {new Date(req.created_at).toLocaleString()}</div>
+                    {req.note && <div className="col-span-2 sm:col-span-4"><span className="carbon-label">Note</span> {req.note}</div>}
+                  </div>
+                </div>
+                {req.status === 'pending' && (
+                  <div className="flex gap-2 shrink-0">
+                    <button
+                      onClick={() => act(req.id, 'approve')}
+                      disabled={acting === req.id}
+                      className="inline-flex items-center gap-1.5 bg-[#24a148] px-4 py-2 text-xs font-semibold text-white hover:bg-[#198038] transition-colors disabled:opacity-50"
+                    >
+                      {acting === req.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCheck className="h-3.5 w-3.5" />}
+                      Approve
+                    </button>
+                    <button
+                      onClick={() => act(req.id, 'reject')}
+                      disabled={acting === req.id}
+                      className="inline-flex items-center gap-1.5 border border-[#da1e28] bg-white px-4 py-2 text-xs font-semibold text-[#a2191f] hover:bg-[#fff1f1] transition-colors disabled:opacity-50"
+                    >
+                      <XCircle className="h-3.5 w-3.5" />
+                      Reject
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
-);
+  );
+};
 
 const Admin = () => {
+  const navigate = useNavigate();
   const [activeView, setActiveView] = useState('dashboard');
   const [loading, setLoading] = useState(true);
   const [telemetry, setTelemetry] = useState<TelemetryStats[]>([]);
@@ -1249,6 +2062,12 @@ const Admin = () => {
   const [createdUserSecret, setCreatedUserSecret] = useState<string | null>(null);
   const ws = useRef<WebSocket | null>(null);
   const retryCount = useRef(0);
+  // Audit H14: track the pending reconnect timer and a "tearing down" flag so
+  // the socket's onclose handler can't resurrect a connection after the effect
+  // unmounts/re-runs (which otherwise spawned an ever-multiplying reconnect
+  // loop calling setState on an unmounted component).
+  const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wsClosing = useRef(false);
 
   const token = localStorage.getItem('arclogi_token');
   const [userRole, setUserRole] = useState(localStorage.getItem('arclogi_role') || 'user');
@@ -1264,13 +2083,14 @@ const Admin = () => {
     { id: 'logs', label: 'System Logs', roles: ['super_admin', 'researcher', 'staff'] },
     { id: 'security', label: 'Security', roles: ['super_admin', 'researcher', 'staff'] },
     { id: 'settings', label: 'System', roles: ['super_admin', 'researcher', 'staff'] },
+    { id: 'billing', label: 'Upgrade Requests', roles: ['super_admin'] },
   ];
 
   const sidebarWithIcons = sidebarConfig.map(item => {
     const icons: Record<string, LucideIcon> = {
       dashboard: Activity, users: Users, tracking: Eye, mlops: BrainCircuit,
       asr: Mic, tts: Volume2, analytics: BarChart3,
-      logs: Terminal, security: Shield, settings: Settings
+      logs: Terminal, security: Shield, settings: Settings, billing: Wallet
     };
     return { ...item, icon: icons[item.id] };
   });
@@ -1293,25 +2113,38 @@ const Admin = () => {
             const res = await axios.get(url, config);
             return res.data;
         } catch (e) {
-            if (axios.isAxiosError(e) && e.response?.status === 401) handleLogout();
             console.error(`API Error [${url}]:`, e);
             return null;
         }
     };
 
     try {
-      const [u, asr, tts, train, an, s, l, sl, ds, ut] = await Promise.all([
-        safeFetch(`${API_BASE_URL}/admin/users`, ['super_admin', 'researcher']),
-        safeFetch(`${API_BASE_URL}/admin/models/asr`, ['super_admin', 'model_trainer', 'researcher']),
-        safeFetch(`${API_BASE_URL}/admin/models/tts`, ['super_admin', 'model_trainer', 'researcher']),
-        safeFetch(`${API_BASE_URL}/training/jobs`, ['super_admin', 'model_trainer', 'researcher']),
-        safeFetch(`${API_BASE_URL}/admin/analytics`, ['super_admin', 'model_trainer', 'researcher', 'staff']),
-        safeFetch(`${API_BASE_URL}/admin/settings`, ['super_admin', 'researcher', 'staff']),
-        safeFetch(`${API_BASE_URL}/admin/audit-logs`, ['super_admin', 'researcher', 'staff']),
-        safeFetch(`${API_BASE_URL}/admin/system-logs`, ['super_admin', 'researcher', 'staff']),
-        safeFetch(`${API_BASE_URL}/mlops/datasets`, ['super_admin', 'model_trainer', 'researcher']),
-        safeFetch(`${API_BASE_URL}/admin/user-tracking`, ['super_admin', 'researcher', 'staff']),
-      ]);
+      // Throttle the initial dashboard load. Firing all ~10 authenticated
+      // calls as one HTTP/2 burst made Cloudflare return 520 for the whole
+      // batch (the requests never reached the origin). Running ≤3 at a time
+      // avoids that while keeping result order for the destructure below.
+      const tasks: Array<() => Promise<any>> = [
+        () => safeFetch(`${API_BASE_URL}/admin/users`, ['super_admin', 'researcher']),
+        () => safeFetch(`${API_BASE_URL}/admin/models/asr`, ['super_admin', 'model_trainer', 'researcher']),
+        () => safeFetch(`${API_BASE_URL}/admin/models/tts`, ['super_admin', 'model_trainer', 'researcher']),
+        () => safeFetch(`${API_BASE_URL}/training/jobs`, ['super_admin', 'model_trainer', 'researcher']),
+        () => safeFetch(`${API_BASE_URL}/admin/analytics`, ['super_admin', 'model_trainer', 'researcher', 'staff']),
+        () => safeFetch(`${API_BASE_URL}/admin/settings`, ['super_admin', 'researcher', 'staff']),
+        () => safeFetch(`${API_BASE_URL}/admin/audit-logs`, ['super_admin', 'researcher', 'staff']),
+        () => safeFetch(`${API_BASE_URL}/admin/system-logs`, ['super_admin', 'researcher', 'staff']),
+        () => safeFetch(`${API_BASE_URL}/mlops/datasets`, ['super_admin', 'model_trainer', 'researcher']),
+        () => safeFetch(`${API_BASE_URL}/admin/user-tracking`, ['super_admin', 'researcher', 'staff']),
+      ];
+      const results: any[] = new Array(tasks.length);
+      let cursor = 0;
+      const runNext = async (): Promise<void> => {
+        const i = cursor++;
+        if (i >= tasks.length) return;
+        results[i] = await tasks[i]();
+        await runNext();
+      };
+      await Promise.all([runNext(), runNext(), runNext()]); // 3 concurrent
+      const [u, asr, tts, train, an, s, l, sl, ds, ut] = results;
 
       if (u) setUsers(Array.isArray(u) ? u : []);
       if (asr) setAsrModels(Array.isArray(asr) ? asr : []);
@@ -1326,7 +2159,7 @@ const Admin = () => {
     } catch (err) {
       console.error("Critical batch fetch failure", err);
     }
-  }, [token, handleLogout, userRole]);
+  }, [token, userRole]);
 
   useEffect(() => {
     if (!token) {
@@ -1350,8 +2183,10 @@ const Admin = () => {
     };
     verifyRole();
 
+    wsClosing.current = false;
+
     const connect = () => {
-        if (!token) return;
+        if (!token || wsClosing.current) return;
         if (ws.current) {
             ws.current.onclose = null;
             ws.current.close();
@@ -1380,10 +2215,13 @@ const Admin = () => {
 
         ws.current.onclose = (e: CloseEvent) => {
             setIsConnected(false);
+            // Don't reconnect if the component is tearing down — that loop
+            // outlived the page and multiplied on every effect re-run (H14).
+            if (wsClosing.current) return;
             console.warn(`WS: Link severed (Code: ${e.code}). Attempting re-sync...`);
             const delay = Math.min(1000 * Math.pow(2, retryCount.current), 10000);
             retryCount.current++;
-            setTimeout(connect, delay);
+            reconnectTimer.current = setTimeout(connect, delay);
         };
     };
 
@@ -1399,14 +2237,27 @@ const Admin = () => {
     }, 30000); // Reduced from 5s to 30s — telemetry is via WebSocket, bulk data doesn't need 5s polling
 
     return () => {
-        if (ws.current) ws.current.close();
+        // Mark teardown first so any in-flight onclose won't reschedule, then
+        // cancel a pending reconnect and detach handlers before closing.
+        wsClosing.current = true;
+        if (reconnectTimer.current) {
+            clearTimeout(reconnectTimer.current);
+            reconnectTimer.current = null;
+        }
+        if (ws.current) {
+            ws.current.onopen = null;
+            ws.current.onmessage = null;
+            ws.current.onclose = null;
+            ws.current.close();
+            ws.current = null;
+        }
         clearInterval(interval);
     };
   }, [token, fetchData, handleLogout]);
 
   if (loading) {
     return (
-      <div className="h-[100dvh] bg-white flex flex-col items-center justify-center p-8 text-center">
+      <div className="h-[100dvh] bg-[#161616] flex flex-col items-center justify-center p-8 text-center">
         <NeuralGrid />
         <Loader2 className="h-12 w-12 text-arclogi-primary animate-spin mb-4" />
         <p className="text-[#6f6f6f] font-semibold uppercase tracking-widest text-[10px]">Verifying Clearance...</p>
@@ -1425,7 +2276,7 @@ const Admin = () => {
             Unauthorized for this position. The laboratory Command Deck is restricted to authorized personnel. Standard identities can access core services via the main dashboard.
           </p>
           <button
-            onClick={() => window.location.href = '/'}
+            onClick={() => navigate('/')}
             className="w-full py-4 bg-white text-[#161616] rounded-2xl font-semibold uppercase tracking-widest text-xs hover:bg-[#e0e0e0] transition-all"
           >
             Return to Core
@@ -1593,9 +2444,9 @@ const Admin = () => {
 
                 <button
                   onClick={handleLogout}
-                  className="mt-6 flex items-center space-x-3 px-6 py-4 text-red-500 hover:bg-red-50 rounded-2xl transition-all font-semibold text-xs uppercase tracking-widest border border-red-50"
+                  className="mt-6 flex items-center gap-3 pl-4 pr-3 py-2.5 border-l-2 border-transparent text-[#a2191f] hover:bg-[#fff1f1] hover:border-[#da1e28] transition-colors text-[10px] font-semibold uppercase tracking-widest"
                 >
-                  <LogOut className="h-5 w-5" />
+                  <LogOut strokeWidth={1.75} className="h-4 w-4 flex-shrink-0" />
                   <span>Terminate Session</span>
                 </button>
               </motion.aside>
@@ -1624,15 +2475,15 @@ const Admin = () => {
 
           <button
             onClick={handleLogout}
-            className="mt-6 flex items-center space-x-3 px-6 py-3 text-red-500 hover:bg-red-50 rounded-2xl transition-all font-semibold text-xs uppercase tracking-widest"
+            className="mt-6 flex items-center gap-3 pl-4 pr-3 py-2.5 border-l-2 border-transparent text-[#a2191f] hover:bg-[#fff1f1] hover:border-[#da1e28] transition-colors text-[10px] font-semibold uppercase tracking-widest"
           >
-            <LogOut className="h-5 w-5" />
+            <LogOut strokeWidth={1.75} className="h-4 w-4 flex-shrink-0" />
             <span>Terminate Session</span>
           </button>
         </aside>
 
-        <main className="flex-grow px-4 md:px-6 py-8 lg:px-8 lg:py-10 overflow-y-auto z-30 lg:ml-80 text-left">
-          <header className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-8">
+        <main className="flex-grow px-4 md:px-6 lg:px-8 overflow-y-auto z-30 lg:ml-80 text-left">
+          <header className="sticky top-0 z-20 -mx-4 md:-mx-6 lg:-mx-8 px-4 md:px-6 lg:px-8 pt-8 lg:pt-10 pb-6 mb-8 bg-white/95 backdrop-blur-xl border-b border-[#e0e0e0] flex flex-col md:flex-row justify-between items-start md:items-end gap-8">
             <div className="w-full md:w-auto flex flex-col space-y-4">
               <div className="flex items-center justify-between lg:hidden">
                 <div className="text-left">
@@ -1649,8 +2500,8 @@ const Admin = () => {
               </div>
               <div>
                 <h1 className="text-3xl lg:text-4xl font-semibold tracking-normal text-[#161616] capitalize text-left">{activeView === 'mlops' ? 'MLOps Center' : activeView.replace('_', ' ')}</h1>
-                <div className={`inline-flex items-center px-4 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-[0.2em] mt-3 ${isConnected ? 'bg-[#edf5ff] text-arclogi-primary' : 'bg-orange-50 text-orange-600'}`}>
-                    <div className={`w-1.5 h-1.5 rounded-full mr-2 ${isConnected ? 'bg-arclogi-primary animate-pulse' : 'bg-orange-500'}`} />
+                <div className={`inline-flex items-center border px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.32px] mt-3 ${isConnected ? 'border-arclogi-primary/30 bg-[#edf5ff] text-arclogi-primary' : 'border-orange-300 bg-orange-50 text-orange-600'}`}>
+                    <div className={`w-1.5 h-1.5 mr-2 ${isConnected ? 'bg-arclogi-primary animate-pulse' : 'bg-orange-500'}`} />
                     {isConnected ? (window.innerWidth < 640 ? 'Neural Active' : 'Neural Link Active') : 'Offline'}
                 </div>
               </div>
@@ -1785,6 +2636,7 @@ const Admin = () => {
               {activeView === 'logs' && <SystemLogsView logs={systemLogs} />}
               {activeView === 'security' && <SecurityControls settings={settings} onToggle={handleToggleSetting} logs={auditLogs} />}
               {activeView === 'settings' && <SystemSettingsView settings={settings} onToggle={handleToggleSetting} />}
+              {activeView === 'billing' && <UpgradeRequestsView token={token} />}
             </motion.div>
           </AnimatePresence>
         </main>

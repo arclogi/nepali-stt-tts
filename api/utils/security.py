@@ -47,17 +47,39 @@ class LaboratorySecurity:
 
     @staticmethod
     def is_token_blacklisted(token: str) -> bool:
-        """Check if a token has been revoked."""
+        """Check if a token has been revoked.
+
+        Fails CLOSED: any unexpected exception (DB pool exhausted, busy_timeout
+        exceeded, SQLite I/O error) is treated as "blacklisted". Previously
+        this returned False on any error, which silently re-validated revoked
+        tokens whenever the DB hiccupped (see audit finding C8).
+
+        Returns True for "definitely revoked OR we can't prove otherwise".
+        Returns False only when the JWT is properly verified, decoded, and
+        the blacklist lookup returned no row.
+        """
         try:
-            payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM], options={"verify_exp": False})
-            jti = payload.get("jti")
-            
-            if not jti:
-                return False
-            
+            # Use a strict decode (signature + exp) — if the JWT is malformed
+            # or expired, downstream get_current_user will reject it anyway,
+            # but treating malformed tokens as "blacklisted" here is safe and
+            # blocks decode-error oracles.
+            payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        except JWTError:
+            return True
+
+        jti = payload.get("jti")
+        if not jti:
+            # Pre-jti tokens cannot be revoked server-side. Audit finding H10:
+            # treat them as already-revoked so they're rejected.
+            return True
+
+        try:
             with get_db_connection() as conn:
-                result = conn.execute("SELECT 1 FROM token_blacklist WHERE token_jti = ?", (jti,)).fetchone()
-            
+                result = conn.execute(
+                    "SELECT 1 FROM token_blacklist WHERE token_jti = %s",
+                    (jti,),
+                ).fetchone()
             return bool(result)
         except Exception:
-            return False
+            # DB-level failure → fail closed.
+            return True

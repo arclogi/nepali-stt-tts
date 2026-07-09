@@ -1,20 +1,36 @@
 import logging
-import sqlite3
+import psycopg2
+import threading
 from api.utils.config import settings
 
 class DatabaseHandler(logging.Handler):
+    """Persists log records to ``system_logs``.
+
+    ``emit()`` writes through the PID-keyed, WAL-configured connection pool
+    (``api.utils.db.get_db_connection``) rather than a raw per-record
+    ``psycopg2.connect`` (audit H11). The old pattern opened an unconfigured
+    connection on every emit — and ``arclogi.access`` emits once per request
+    across both uvicorn and forked Celery workers — bypassing the pool's
+    fork-safety and WAL/busy_timeout settings, which is exactly what produces
+    "database disk image is malformed" after a fork. A thread-local reentrancy
+    guard stops an infinite loop should the DB layer ever log during a write.
+    """
+    _guard = threading.local()
+
     def __init__(self, db_path):
         super().__init__()
         self.db_path = db_path
         self._ensure_table()
 
     def _ensure_table(self):
-        conn = sqlite3.connect(self.db_path)
+        # One-shot, at import time (pre-fork) and closed immediately, so a raw
+        # connection is safe here. The pool is used for the per-request emits.
+        conn = psycopg2.connect(self.db_path)
         cursor = conn.cursor()
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS system_logs (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+                id SERIAL PRIMARY KEY,
+                timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 level TEXT,
                 module TEXT,
                 message TEXT,
@@ -25,21 +41,27 @@ class DatabaseHandler(logging.Handler):
         conn.close()
 
     def emit(self, record):
+        # Guard against reentrancy: if writing a log record itself triggers a
+        # log that routes back here, bail rather than recurse.
+        if getattr(self._guard, "active", False):
+            return
+        self._guard.active = True
         try:
-            conn = sqlite3.connect(self.db_path)
-            cursor = conn.cursor()
+            from api.utils.db import get_db_connection
             metadata = str(getattr(record, 'extra_info', ''))
-            cursor.execute(
-                "INSERT INTO system_logs (level, module, message, metadata) VALUES (?, ?, ?, ?)",
-                (record.levelname, record.module, self.format(record), metadata)
-            )
-            conn.commit()
-            conn.close()
+            with get_db_connection() as conn:
+                conn.execute(
+                    "INSERT INTO system_logs (level, module, message, metadata) VALUES (%s, %s, %s, %s)",
+                    (record.levelname, record.module, self.format(record), metadata)
+                )
+                conn.commit()
         except Exception:
             self.handleError(record)
+        finally:
+            self._guard.active = False
 
 # Initialize Primary Loggers
-db_handler = DatabaseHandler(settings.DATABASE_PATH)
+db_handler = DatabaseHandler(settings.DATABASE_URL)
 db_handler.setFormatter(logging.Formatter('%(message)s'))
 
 # Access Logger (API Traffic)

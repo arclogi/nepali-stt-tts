@@ -1,0 +1,13 @@
+# Local dev override for docker-compose.vm.yml.
+#
+#   docker compose -f docker-compose.vm.yml -f docker-compose.local.yml up -d --build \
+#       redis db_migration backend tts_worker voxcpm
+#
+# Publishes the backend port so a native Vite dev server (5173) can reach it —
+# the prod frontend container needs 443 + /etc/letsencrypt, which aren't present
+# on a dev box. Everything else (including the VoxCPM2 engine) uses the committed
+# production defaults from docker-compose.vm.yml.
+services:
+  backend:
+    ports:
+      - "127.0.0.1:8000:8000"

@@ -4,113 +4,224 @@ services:
     ports:
       - "127.0.0.1:6380:6379"
     restart: always
-    # 64GB VM: allow Redis to use up to 2GB for caching
-    command: redis-server --maxmemory 2gb --maxmemory-policy allkeys-lru
+    # NST-117: VM is 31GB/8vCPU (verified via free -h). Redis app-level cap 2GB.
+    # Audit H12: policy MUST be `noeviction`. Redis is the Celery broker AND
+    # result backend, so `allkeys-lru` could silently evict queued task
+    # messages, results, and the /ready readiness flags under memory pressure —
+    # jobs would vanish and clients poll PENDING forever. With noeviction a full
+    # broker fails the write loudly instead of dropping work.
+    command: redis-server --maxmemory 2gb --maxmemory-policy noeviction
+    # Container ceiling slightly above the app-level maxmemory.
+    mem_limit: 2560m
+    memswap_limit: 2560m
 
-  # ONLY this service defines the build.
   db_migration:
     image: nepali-stt-tts-backend:latest
     deploy:
       restart_policy:
         condition: none
+    # set -e so a migration failure aborts the whole chain — never silently
+    # boot the API with a half-migrated schema.
     command: >
-      sh -c "/opt/venv/bin/python scripts/migrate_db.py && 
-             /opt/venv/bin/python scripts/migrate_training.py && 
-             /opt/venv/bin/python scripts/migrate_mlops.py && 
-             /opt/venv/bin/python scripts/migrate_mlops_v2.py && 
-             /opt/venv/bin/python scripts/migrate_user_history.py"
+      sh -c "set -e
+             /opt/venv/bin/python scripts/migrate_db.py
+             /opt/venv/bin/python scripts/migrate_training.py
+             /opt/venv/bin/python scripts/migrate_mlops.py
+             /opt/venv/bin/python scripts/migrate_mlops_v2.py
+             /opt/venv/bin/python scripts/migrate_user_history.py
+             /opt/venv/bin/python scripts/migrate_tts_multispeaker.py
+             /opt/venv/bin/python scripts/migrate_voxcpm.py
+             /opt/venv/bin/python scripts/migrate_api_tokens.py
+             /opt/venv/bin/python scripts/migrate_user_tier.py
+             /opt/venv/bin/python scripts/migrate_user_credits.py
+             /opt/venv/bin/python scripts/migrate_upgrade_requests.py"
     volumes:
       - "./api:/app/api"
       - "./database:/app/database"
       - "./scripts:/app/scripts"
       - "./asr:/app/asr"
       - "./tts:/app/tts"
+    env_file:
+      - .env
     environment:
       - REDIS_URL=redis://redis:6379/0
+      # Fail fast if .env does not define these — never allow migration with defaults
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env (openssl rand -hex 32)}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env before first migration}
     depends_on:
       - redis
 
   backend:
     image: nepali-stt-tts-backend:latest
-    # Use full path to uvicorn in venv
-    command: ["/opt/venv/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+    # --no-proxy-headers: api.routers.admin._get_real_ip enforces the
+    # trusted-proxy gate itself. Letting uvicorn rewrite request.client.host
+    # from XFF would defeat that gate by hiding the actual TCP peer.
+    command: ["/opt/venv/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--no-proxy-headers"]
+    # Source mounts are :ro on purpose (audit H22). A container RCE then
+    # cannot rewrite the source on the host. Only the database mount is RW
+    # since the backend writes user/audit data.
     volumes:
-      - "./asr:/app/asr"
-      - "./tts:/app/tts"
-      - "./api:/app/api"
+      - "./asr:/app/asr:ro"
+      - "./tts:/app/tts:ro"
+      - "./api:/app/api:ro"
       - "./database:/app/database"
-      - "./datasets:/app/datasets"
+      - "./datasets:/app/datasets:ro"
+      # Payment receipts (billing upgrade requests) are written under
+      # /app/data/receipts and are the proof admins use to approve paid tiers.
+      # Must be a host-mounted volume or they vanish on `up --build` (audit H8).
+      - "./data:/app/data"
+    env_file:
+      - .env
     environment:
       - DEVICE=cpu
       - REDIS_URL=redis://redis:6379/0
       - DB_POOL_SIZE=15
+      - DOCKER_ENV=production
+      # VoxCPM2 multilingual/cloning sidecar (own container, own deps). Backend
+      # gracefully degrades to "engine warming up" if it is down.
+      - VOXCPM_SERVICE_URL=http://voxcpm:8200
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env (openssl rand -hex 32)}
     depends_on:
       db_migration:
         condition: service_completed_successfully
     restart: always
+    # NST-117 D3: ceiling for the 2 uvicorn workers (no model preload at boot).
+    mem_limit: 4g
+    memswap_limit: 6g
 
-  # 64GB VM: ASR worker concurrency raised from 1 → 2 for parallel inference
+  # NST-117: ASR worker concurrency is env-driven (default 2 on this 31GB VM;
+  # set ASR_WORKER_CONCURRENCY=1 on memory-constrained hosts — each prefork
+  # child loads its own copy of the model weights).
   asr_worker:
     image: nepali-stt-tts-backend:latest
-    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q asr_queue --loglevel=info --concurrency=2
+    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q asr_queue --loglevel=info --concurrency=${ASR_WORKER_CONCURRENCY:-2}
     volumes:
-      - "./asr:/app/asr"
-      - "./tts:/app/tts"
-      - "./api:/app/api"
+      - "./asr:/app/asr:ro"
+      - "./tts:/app/tts:ro"
+      - "./api:/app/api:ro"
       - "./database:/app/database"
-      - "./datasets:/app/datasets"
+      - "./datasets:/app/datasets:ro"
+    env_file:
+      - .env
     environment:
       - DEVICE=cpu
       - REDIS_URL=redis://redis:6379/0
       - DB_POOL_SIZE=10
+      - DOCKER_ENV=production
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env}
     depends_on:
       - backend
     restart: always
+    # NST-117 D3: ASR-300M weights + KenLM resident; concurrency duplicates per
+    # child. Generous ceiling; +2g swap headroom for graceful degradation.
+    mem_limit: 6g
+    memswap_limit: 8g
 
-  # 64GB VM: TTS worker concurrency raised from 1 → 2 for parallel synthesis
+  # NST-117: TTS worker concurrency env-driven (default 2; set
+  # TTS_WORKER_CONCURRENCY=1 on low-memory hosts).
   tts_worker:
     image: nepali-stt-tts-backend:latest
-    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q tts_queue --loglevel=info --concurrency=2
+    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q tts_queue --loglevel=info --concurrency=${TTS_WORKER_CONCURRENCY:-2}
     volumes:
-      - "./asr:/app/asr"
-      - "./tts:/app/tts"
-      - "./api:/app/api"
+      - "./asr:/app/asr:ro"
+      - "./tts:/app/tts:ro"
+      - "./api:/app/api:ro"
       - "./database:/app/database"
-      - "./datasets:/app/datasets"
+      - "./datasets:/app/datasets:ro"
+    env_file:
+      - .env
     environment:
       - DEVICE=cpu
       - REDIS_URL=redis://redis:6379/0
       - DB_POOL_SIZE=10
+      - DOCKER_ENV=production
+      # The TTS worker is what actually calls the VoxCPM sidecar for the
+      # multilingual/cloning lane — it must know where to reach it.
+      - VOXCPM_SERVICE_URL=http://voxcpm:8200
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env}
     depends_on:
       - backend
     restart: always
+    # NST-117 D3: VITS now ~330MB after checkpoint strip; +2g swap headroom.
+    mem_limit: 6g
+    memswap_limit: 8g
 
-  # Training stays at concurrency=1: training is RAM-heavy per job
+  # Training stays at concurrency=1: training is RAM-heavy per job.
+  # `-B` embeds the Celery beat scheduler here (one beat process for the whole
+  # stack) — it fires the asr/tts worker-ready heartbeats that keep the /ready
+  # probe green and the midnight log-cleanup task.
   training_worker:
     image: nepali-stt-tts-backend:latest
-    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q training_queue,celery --loglevel=info --concurrency=1
+    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q training_queue,celery --loglevel=info --concurrency=1 -B
+    # api/ source is RO (audit H22); datasets and model output dirs stay RW
+    # because training writes checkpoints + manifests + metrics back to them.
     volumes:
       - "./asr:/app/asr"
       - "./tts:/app/tts"
-      - "./api:/app/api"
+      - "./api:/app/api:ro"
       - "./database:/app/database"
       - "./datasets:/app/datasets"
+    env_file:
+      - .env
     environment:
       - DEVICE=cpu
       - REDIS_URL=redis://redis:6379/0
       - MLFLOW_TRACKING_URI=http://mlflow:5000
+      - DOCKER_ENV=production
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env}
     depends_on:
       - backend
     restart: always
+    # NST-117 D3: training is the spiky/RAM-heavy job; generous ceiling so a
+    # runaway job is OOM-contained here rather than starving inference workers.
+    mem_limit: 12g
+    memswap_limit: 14g
 
   mlflow:
     image: ghcr.io/mlflow/mlflow
+    # Audit H21: bind to loopback only. MLflow has no built-in auth, so
+    # publishing it to 0.0.0.0 used to expose the entire training history
+    # to any cloud-firewall mis-config. The training_worker still reaches
+    # it via the Docker internal network as mlflow:5000.
     ports:
-      - "5050:5000"
-    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:///mlflow.db --default-artifact-root /app/artifacts
+      - "127.0.0.1:5050:5000"
+    # Audit H8: use an ABSOLUTE store path under the mounted volume. The image
+    # workdir is `/`, so the relative `sqlite:///mlflow.db` resolved to
+    # `/mlflow.db` — outside the `./mlflow_data:/app` mount — and every run's
+    # metadata was wiped on container recreation. Four slashes = absolute
+    # `/app/mlflow.db`, which persists in ./mlflow_data/.
+    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////app/mlflow.db --default-artifact-root /app/artifacts
     volumes:
       - "./mlflow_data:/app"
     restart: unless-stopped
+    mem_limit: 2g
+    memswap_limit: 2g
+
+  # VoxCPM2 multilingual TTS + voice-cloning engine. ISOLATED image (its own
+  # torch>=2.5 stack) so it never collides with the backend's numpy 1.23.5 /
+  # Coqui TTS pins. Weights (~5GB) download once into the voxcpm_models volume.
+  # NOTE: on a CPU-only VM this is SLOW; intended for GPU hosts. The rest of the
+  # stack (Nepali VITS, ASR) is unaffected whether or not this is running.
+  voxcpm:
+    build:
+      context: .
+      dockerfile: voxcpm_service/Dockerfile
+    image: nepali-stt-tts-voxcpm:latest
+    environment:
+      - VOXCPM_MODEL_REPO=openbmb/VoxCPM2
+      - VOXCPM_EAGER_LOAD=1
+      - HF_HOME=/models/hf
+      # Memory: half precision halves the 2B model's footprint (~8GB→~4GB).
+      # Set VOXCPM_DTYPE=float32 for max fidelity if the host has the RAM.
+      - VOXCPM_DTYPE=auto
+      - VOXCPM_OPTIMIZE=0
+    volumes:
+      - "./voxcpm_service:/app/voxcpm_service:ro"
+      - "voxcpm_models:/models/hf"
+    restart: always
+    # 2B params; float16 keeps weights ~4GB. Generous ceiling + swap headroom.
+    mem_limit: 8g
+    memswap_limit: 10g
 
   frontend:
     build:
@@ -125,3 +236,9 @@ services:
     depends_on:
       - backend
     restart: always
+    mem_limit: 512m
+    memswap_limit: 512m
+
+volumes:
+  # Persists VoxCPM2's HuggingFace weight cache so the ~5GB download happens once.
+  voxcpm_models:

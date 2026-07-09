@@ -1,0 +1,110 @@
+# Local Docker development — builds from source, mounts code for reload.
+# For production use docker-compose.vm.yml instead.
+#
+# Prerequisites:
+#   cp .env.example .env        (set SECRET_KEY and ADMIN_PASSWORD)
+#   Place model weights under asr/model/ and tts/model/
+#
+# Usage:
+#   docker compose up --build   first run (builds backend image)
+#   docker compose up           subsequent runs
+#   docker compose down -v      stop and clean volumes
+
+services:
+  redis:
+    image: "redis:7-alpine"
+    ports:
+      - "127.0.0.1:6382:6379"
+    restart: unless-stopped
+
+  db_migration:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    image: nepali-stt-tts-backend:local
+    deploy:
+      restart_policy:
+        condition: none
+    # Migrations must succeed — a failure here means the schema is wrong and
+    # the API will crash on first DB read. Only seed_models.py is allowed to
+    # fail (it can't run before the operator drops weights into asr/model and
+    # tts/model); /ready will surface that as a 503 until weights are present.
+    command: >
+      sh -c "set -e
+             /opt/venv/bin/python scripts/migrate_db.py
+             /opt/venv/bin/python scripts/migrate_training.py
+             /opt/venv/bin/python scripts/migrate_mlops.py
+             /opt/venv/bin/python scripts/migrate_mlops_v2.py
+             /opt/venv/bin/python scripts/migrate_user_history.py
+             /opt/venv/bin/python scripts/migrate_tts_multispeaker.py
+             /opt/venv/bin/python scripts/migrate_api_tokens.py
+             /opt/venv/bin/python scripts/migrate_user_tier.py
+             /opt/venv/bin/python scripts/migrate_user_credits.py
+             /opt/venv/bin/python scripts/seed_models.py || echo 'seed_models.py failed — likely missing weights; /ready will return 503 until they are placed'"
+    volumes:
+      - "./api:/app/api"
+      - "./database:/app/database"
+      - "./scripts:/app/scripts"
+      - "./asr:/app/asr"
+      - "./tts:/app/tts"
+    env_file:
+      - .env
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env before running migrations}
+    depends_on:
+      - redis
+
+  backend:
+    image: nepali-stt-tts-backend:local
+    command: ["/opt/venv/bin/uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/api"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - "./asr:/app/asr"
+      - "./tts:/app/tts"
+      - "./api:/app/api"
+      - "./database:/app/database"
+    env_file:
+      - .env
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env — never leave it as the dev placeholder}
+    depends_on:
+      db_migration:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  asr_worker:
+    image: nepali-stt-tts-backend:local
+    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q asr_queue --loglevel=info --pool=solo -B
+    volumes:
+      - "./asr:/app/asr"
+      - "./tts:/app/tts"
+      - "./api:/app/api"
+      - "./database:/app/database"
+    env_file:
+      - .env
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env}
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  tts_worker:
+    image: nepali-stt-tts-backend:local
+    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q tts_queue --loglevel=info --pool=solo
+    volumes:
+      - "./asr:/app/asr"
+      - "./tts:/app/tts"
+      - "./api:/app/api"
+      - "./database:/app/database"
+    env_file:
+      - .env
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env}
+    depends_on:
+      - backend
+    restart: unless-stopped

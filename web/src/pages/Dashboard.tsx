@@ -1,13 +1,37 @@
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import axios from 'axios';
-import { Upload, Play, Pause, Loader2, Sparkles, Zap, Cpu, AlertCircle, Download, Waves, Copy, Check, Mic, Square, ShieldAlert, Volume2, ArrowRight, X } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import clsx from 'clsx';
-import { NeuralGrid, FloatingOrbs, NoiseTexture, MagneticButton, PageTransition, ScrollReveal } from '../components/VisualElements';
+
+
+
+import { NeuralGrid, NoiseTexture, PageTransition } from '../components/VisualElements';
 import { API_BASE_URL } from '../utils/config';
 import type { SystemSettings } from '../types';
+import { TTS_VOICES } from '../components/workspace/WorkspaceConfig';
+
+interface HistoryItem { id: number; service: string; content: string; timestamp: string; }
+import { LeftRail } from '../components/workspace/LeftRail';
+import { MainCanvas } from '../components/workspace/MainCanvas';
+import { RightConfig } from '../components/workspace/RightConfig';
+import { ttsSamples, pickVoxSample } from '../components/workspace/WorkspaceConfig';
+
+/** Normalize an axios error `response.data.detail` into a renderable
+ * string. FastAPI returns structured objects for 402 / 429 (see audit
+ * #8); setting one directly into React state crashes the page with
+ * "Objects are not valid as a React child". */
+const errorDetail = (err: unknown, fallback: string): string => {
+  if (!axios.isAxiosError(err)) return fallback;
+  const detail = err.response?.data?.detail;
+  if (typeof detail === 'string') return detail;
+  if (detail && typeof detail === 'object') {
+    const msg = (detail as { message?: unknown }).message;
+    if (typeof msg === 'string' && msg) return msg;
+    const code = (detail as { code?: unknown }).code;
+    if (typeof code === 'string' && code) return `${fallback} (${code})`;
+  }
+  return fallback;
+};
 
 interface DashboardResult {
   transcription: string;
@@ -23,100 +47,110 @@ interface QueueItem {
   addedAt: number;
 }
 
-const MaintenanceView = ({ type }: { type: 'ASR' | 'TTS' }) => (
-  <motion.div
-    initial={{ opacity: 0, scale: 0.95 }}
-    animate={{ opacity: 1, scale: 1 }}
-    className="flex flex-col items-center justify-center h-full py-20 px-10 text-center space-y-8"
-  >
-    <div className="relative">
-      <div className="absolute inset-0 bg-orange-500/20 rounded-full" />
-      <div className="relative bg-orange-50 p-8 rounded-[3rem] border border-orange-100 shadow-xl">
-        <ShieldAlert className="h-16 w-16 text-orange-500" />
-      </div>
-    </div>
-    <div className="space-y-4 max-w-md">
-      <h2 className="text-4xl font-semibold text-[#161616] uppercase tracking-normal">System Governance</h2>
-      <p className="text-[#525252] font-semibold uppercase tracking-widest text-[10px]">Maintenance Protocol Active</p>
-      <div className="h-px w-20 bg-[#e0e0e0] mx-auto" />
-      <p className="text-sm font-medium text-[#6f6f6f] leading-relaxed">
-        The <span className="text-orange-600 font-semibold">{type} Engine</span> has been temporarily suspended for optimization or scheduled maintenance by the administrator.
-      </p>
-    </div>
-  </motion.div>
-);
+interface ServiceCredits {
+  used: number;
+  total: number;
+  remaining: number;
+}
 
-/* ─── Step Badge ─── */
-const StepBadge = ({ number, label, active = false }: { number: number; label: string; active?: boolean }) => (
-  <div className="flex flex-col items-center space-y-2">
-    <div className={clsx(
-      "flex h-9 w-9 items-center justify-center border text-sm font-semibold transition-colors",
-      active ? "border-arclogi-primary bg-arclogi-primary text-white" : "border-[#c6c6c6] bg-[#f4f4f4] text-[#6f6f6f]"
-    )}>
-      {number}
-    </div>
-    <span className={clsx(
-      "text-[10px] font-semibold uppercase tracking-[0.32px]",
-      active ? "text-arclogi-primary" : "text-[#6f6f6f]"
-    )}>{label}</span>
-  </div>
-);
+interface BillingSnapshot {
+  tier: 'free' | 'builder' | 'scale' | 'enterprise' | string;
+  role: string;
+  can_mint_tokens: boolean;
+  paid_tiers: string[];
+  asr: ServiceCredits;
+  tts: ServiceCredits;
+  period_started_at: string;
+  period_ends_at: string;
+  /** 30 for free, 7 for paid tiers. Surfaced so the RailCreditsChip can
+   * tell the user "refreshes weekly" vs "monthly" without hard-coding. */
+  period_days?: number;
+}
 
-/* ─── Step Connector ─── */
-const StepConnector = ({ active = false }: { active?: boolean }) => (
-  <div className={clsx("mt-[-18px] h-px flex-1", active ? "bg-arclogi-primary" : "bg-[#e0e0e0]")} />
-);
-
-/* ─── Voice Card ─── */
-const VoiceCard = ({ name, subtitle, badge, selected, modelInfo, onClick }: {
-  id: string; name: string; subtitle: string; badge: string; selected: boolean; modelInfo?: string; onClick: () => void;
-}) => (
-  <button
-    onClick={onClick}
-    className={clsx(
-      "relative w-full overflow-hidden border p-6 text-left transition-colors group",
-      selected
-        ? "border-arclogi-primary bg-[#edf5ff]"
-        : "border-[#c6c6c6] bg-white hover:bg-[#f4f4f4]"
-    )}
-  >
-    {/* Badge */}
-    <div className="flex items-center justify-between mb-4">
-      <span className={clsx(
-        "px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.32px]",
-        selected ? "bg-arclogi-primary text-white" : "bg-[#e0e0e0] text-[#6f6f6f]"
-      )}>
-        {badge}
-      </span>
-      {selected && (
-        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="flex h-5 w-5 items-center justify-center bg-arclogi-primary">
-          <Check className="h-3 w-3 text-white" />
-        </motion.div>
-      )}
-    </div>
-
-    {/* Avatar Circle */}
-    <div className={clsx(
-      "mb-4 flex h-12 w-12 items-center justify-center border transition-colors",
-      selected ? "border-arclogi-primary bg-white" : "border-[#e0e0e0] bg-[#f4f4f4]"
-    )}>
-      <Volume2 className={clsx("h-6 w-6", selected ? "text-arclogi-primary" : "text-[#6f6f6f]")} />
-    </div>
-
-    <h3 className={clsx("text-lg font-semibold mb-1", selected ? "text-arclogi-primary" : "text-[#161616]")}>{name}</h3>
-    <p className={clsx("text-xs font-medium mb-3", selected ? "text-arclogi-primary/60" : "text-[#6f6f6f]")}>{subtitle}</p>
-    {modelInfo && (
-      <div className={clsx("mt-1 inline-block px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.32px]", selected ? "bg-white text-arclogi-primary" : "bg-[#f4f4f4] text-[#6f6f6f]")}>
-        {modelInfo}
-      </div>
-    )}
-  </button>
-);
-
+// NST-107: the in-workspace API-token card has been retired.
+//
+// API keys are for the customer's own server-side code (cURL, Python
+// SDK, server SDKs) — never for this site's workspace. The workspace
+// always authenticates with the user's session JWT and bills against the
+// user's weekly (paid) or monthly (free) credit grant.
+//
+// Mixing keys with workspace calls created two problems:
+//   1. A stale `gunj_*` value lingering in localStorage from an older
+//      session caused free users to see "Invalid or expired API token"
+//      instead of being able to use their free credits.
+//   2. It blurred the contract: workspace = subscription credits, API
+//      key = server-to-server quota. Customers were confused about
+//      which counter was being debited.
+//
+// We also wipe any legacy `arclogi_api_token_*` entries on mount so
+// existing users never get the stale-token error after this deploy.
 
 const Dashboard = () => {
   const location = useLocation();
-  const [activeTab, setActiveTab] = useState<'asr' | 'tts'>('asr');
+  const [activeTab, setActiveTab] = useState<'asr' | 'tts'>('tts');
+
+  // NST-107: clear any legacy `arclogi_api_token_*` localStorage entries
+  // left over from before we retired the workspace API-token card. They
+  // would otherwise still be shipped on every workspace call and cause
+  // 401 "Invalid or expired API token" for free users with stale keys.
+  useEffect(() => {
+    localStorage.removeItem('arclogi_api_token_asr');
+    localStorage.removeItem('arclogi_api_token_tts');
+  }, []);
+
+  // Workspace auth is always the session JWT. API keys (gunj_*) are for
+  // the customer's own server-side code and live entirely in their
+  // backend — never reach this UI.
+  const buildAuthHeaders = useCallback((): Record<string, string> | undefined => {
+    const jwt = localStorage.getItem('arclogi_token');
+    return jwt ? { Authorization: `Bearer ${jwt}` } : undefined;
+  }, []);
+
+  // ── Billing + credits (NST-110) ────────────────────────────────────────
+  // The workspace fetches /tokens/billing once on mount. It gives us
+  // the user's tier (free vs paid), their remaining ASR/TTS credits this
+  // period, and the can_mint_tokens flag we use to hide the API-token card
+  // from non-paid users. We re-fetch after each successful submission so
+  // the badge stays current without polling.
+  const [billing, setBilling] = useState<BillingSnapshot | null>(null);
+  const refreshBilling = useCallback(async () => {
+    const jwt = localStorage.getItem('arclogi_token');
+    if (!jwt) {
+      setBilling(null);
+      return;
+    }
+    try {
+      const { data } = await axios.get<BillingSnapshot>(`${API_BASE_URL}/tokens/billing`, {
+        headers: { Authorization: `Bearer ${jwt}` },
+      });
+      setBilling(data);
+    } catch {
+      setBilling(null);
+    }
+  }, []);
+  useEffect(() => { refreshBilling(); }, [refreshBilling]);
+
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const fetchHistory = useCallback(async () => {
+    const jwt = localStorage.getItem('arclogi_token');
+    if (!jwt) return;
+    try {
+      const { data } = await axios.get<{ history: HistoryItem[] }>(`${API_BASE_URL}/auth/history`, {
+        headers: { Authorization: `Bearer ${jwt}` },
+      });
+      setHistory(data.history || []);
+    } catch { /* silent */ }
+  }, []);
+  useEffect(() => { fetchHistory(); }, [fetchHistory]);
+
+  // Auto-refresh history every 30 s and whenever the tab regains focus
+  useEffect(() => {
+    const interval = setInterval(fetchHistory, 30_000);
+    const onFocus = () => fetchHistory();
+    window.addEventListener('focus', onFocus);
+    return () => { clearInterval(interval); window.removeEventListener('focus', onFocus); };
+  }, [fetchHistory]);
+
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<DashboardResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -132,8 +166,130 @@ const Dashboard = () => {
   const processorRef = useRef<ScriptProcessorNode | null>(null);
   const chunksRef = useRef<Float32Array[]>([]);
 
-  const [ttsText, setTtsText] = useState("नेपाल दक्षिण एशियामा अवस्थित एक सुन्दर, विविधतापूर्ण र सांस्कृतिक रूपमा समृद्ध देश हो। हिमाल, पहाड र तराई गरी तीन भौगोलिक क्षेत्रले बनेको हाम्रो देश प्राकृतिक स्रोत र सम्पदाले भरिपूर्ण छ।");
-  const [selectedVoice, setSelectedVoice] = useState("Kriti-Neural-v1");
+  const [ttsText, setTtsText] = useState(() => ttsSamples[Math.floor(Math.random() * ttsSamples.length)]);
+  const [selectedVoice, setSelectedVoice] = useState("Sita");
+  const activeVoice = TTS_VOICES.find(v => v.id === selectedVoice);
+
+  // ─── TTS engine: Nepali VITS (default) vs VoxCPM2 multilingual + cloning ───
+  const [ttsEngine, setTtsEngine] = useState<'vits' | 'voxcpm'>('vits');
+  const [voxMode, setVoxMode] = useState<'standard' | 'design' | 'clone' | 'ultimate'>('standard');
+  const [voxLanguage, setVoxLanguage] = useState('English');
+  const [voxDesign, setVoxDesign] = useState('');
+  const [voxStyle, setVoxStyle] = useState('');
+  const [voxRefB64, setVoxRefB64] = useState<string | null>(null);
+  const [voxRefName, setVoxRefName] = useState<string | null>(null);
+  const [voxRefText, setVoxRefText] = useState('');
+  const [voxCfg, setVoxCfg] = useState(2.0);
+  const [voxSteps, setVoxSteps] = useState(10);
+  // Sidecar status + supported languages, fetched from /tts/engines.
+  const [voxStatus, setVoxStatus] = useState<{ ready: boolean; device?: string; model?: string; error?: string | null } | null>(null);
+  // Voice design + style guidance are VoxCPM2-only.
+  const voxIs2B = (voxStatus?.model || '').toLowerCase().includes('voxcpm2');
+  const [voxLanguages, setVoxLanguages] = useState<string[]>([]);
+  // Mic-recording state for the cloning reference (own refs so it never clashes
+  // with the ASR recorder above).
+  const [voxRecording, setVoxRecording] = useState(false);
+  const voxStreamRef = useRef<MediaStream | null>(null);
+  const voxCtxRef = useRef<AudioContext | null>(null);
+  const voxProcRef = useRef<ScriptProcessorNode | null>(null);
+  const voxChunksRef = useRef<Float32Array[]>([]);
+
+  const blobToVoxRef = (blob: Blob, name: string) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      setVoxRefB64(result.includes(',') ? result.split(',')[1] : result);
+      setVoxRefName(name);
+    };
+    reader.readAsDataURL(blob);
+  };
+
+  const startVoxRecording = async () => {
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error("no mic");
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      voxStreamRef.current = stream;
+      const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const ctx = new AC({ sampleRate: 16000 });
+      voxCtxRef.current = ctx;
+      const source = ctx.createMediaStreamSource(stream);
+      const proc = ctx.createScriptProcessor(4096, 1, 1);
+      voxProcRef.current = proc;
+      voxChunksRef.current = [];
+      proc.onaudioprocess = (e) => { voxChunksRef.current.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+      source.connect(proc); proc.connect(ctx.destination);
+      setVoxRecording(true); setError(null);
+    } catch {
+      setError("Microphone access denied or not available.");
+    }
+  };
+
+  const stopVoxRecording = () => {
+    if (voxProcRef.current) {
+      const blob = encodeWAV(voxChunksRef.current, 16000);
+      blobToVoxRef(blob, "recorded_reference.wav");
+    }
+    voxProcRef.current?.disconnect();
+    voxCtxRef.current?.close().catch(() => {});
+    voxStreamRef.current?.getTracks().forEach(t => t.stop());
+    voxProcRef.current = null; voxCtxRef.current = null; voxStreamRef.current = null;
+    setVoxRecording(false);
+  };
+
+  const loadVoxReference = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      // Strip the "data:audio/wav;base64," prefix → raw base64.
+      setVoxRefB64(result.includes(',') ? result.split(',')[1] : result);
+      setVoxRefName(file.name);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Poll the VoxCPM sidecar status when the multilingual engine is in view, so
+  // the UI can show "warming up" while the 2B model loads. Nepali stays usable.
+  useEffect(() => {
+    if (ttsEngine !== 'voxcpm') return;
+    let alive = true;
+    const fetchEngines = async () => {
+      try {
+        const { data } = await axios.get(`${API_BASE_URL}/tts/engines`);
+        const vox = (data.engines || []).find((e: { id: string }) => e.id === 'voxcpm');
+        if (!alive || !vox) return;
+        setVoxStatus({ ready: !!vox.ready, ...(vox.status || {}) });
+        if (Array.isArray(vox.languages) && vox.languages.length) setVoxLanguages(vox.languages);
+      } catch { /* sidecar may be down — handled by the banner */ }
+    };
+    fetchEngines();
+    const id = setInterval(fetchEngines, 5000);
+    return () => { alive = false; clearInterval(id); };
+  }, [ttsEngine]);
+
+  // Swap the script box to a sample in the matching language when the engine or
+  // the VoxCPM language changes. Nepali engine restores a Nepali sample.
+  useEffect(() => {
+    if (ttsEngine === 'voxcpm') {
+      setTtsText(prev => pickVoxSample(voxLanguage, prev));
+    } else {
+      setTtsText(ttsSamples[Math.floor(Math.random() * ttsSamples.length)]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ttsEngine, voxLanguage]);
+
+  // Engine-aware labels for the shared script/output panels below.
+  const voxModeLabel = ({ standard: 'Standard', design: 'Voice Design', clone: 'Voice Clone', ultimate: 'Ultimate Clone' } as const)[voxMode];
+  const ttsDisplayName = ttsEngine === 'voxcpm' ? 'VoxCPM2' : (activeVoice?.name || '');
+  const ttsDisplaySub = ttsEngine === 'voxcpm' ? `${voxLanguage} · ${voxModeLabel}` : (activeVoice?.native || '');
+  const ttsDisplayBadge = ttsEngine === 'voxcpm' ? 'Multilingual' : (activeVoice?.badge || '');
+  const ttsFileLabel = ttsEngine === 'voxcpm' ? 'voxcpm' : selectedVoice.toLowerCase();
+
+  // Resource caps — admin-controlled, fetched via /admin/settings/public
+  const asrMaxFileMb = Number(settings?.asr_max_file_size_mb ?? 10);
+    const ttsMaxChars = Number(settings?.tts_max_chars ?? 2000);
+  const ttsMaxWords = Number(settings?.tts_max_words ?? 350);
+  const ttsWordCount = ttsText.trim() ? ttsText.trim().split(/\s+/).length : 0;
+  const ttsOverLimit = ttsText.length > ttsMaxChars || ttsWordCount > ttsMaxWords;
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -146,6 +302,22 @@ const Dashboard = () => {
   const sourceRef = useRef<MediaElementAudioSourceNode | null>(null);
   const animationRef = useRef<number | null>(null);
   const [frequencyBars, setFrequencyBars] = useState<number[]>(new Array(64).fill(0));
+
+  // Audit H16/H17: a dedicated ref so the recorder's AudioContext never clobbers
+  // the playback analyzer's (the two used to share audioContextRef and leak),
+  // plus trackers to revoke the last TTS blob URL and to cancel the status-poll
+  // loop on unmount.
+  const recorderCtxRef = useRef<AudioContext | null>(null);
+  const ttsObjectUrlRef = useRef<string | null>(null);
+  const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pollActiveRef = useRef(false);
+
+  // Memoize the selected-file preview URL so the JSX doesn't mint (and leak) a
+  // fresh blob URL on every render; revoke it when the file changes / unmounts.
+  const filePreviewUrl = React.useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  useEffect(() => {
+    return () => { if (filePreviewUrl) URL.revokeObjectURL(filePreviewUrl); };
+  }, [filePreviewUrl]);
 
   const initAudioAnalyzer = () => {
     if (!audioRef.current || analyserRef.current) return;
@@ -238,11 +410,6 @@ const Dashboard = () => {
   const [audioQueue, setAudioQueue] = useState<QueueItem[]>([]);
   const [processingFileName, setProcessingFileName] = useState<string | null>(null);
 
-  // Determine current step for ASR
-  const asrStep = result ? 3 : file ? 2 : 1;
-  // Determine current step for TTS
-  const ttsStep = result ? 3 : ttsText ? 2 : 1;
-
   useEffect(() => {
     if (location.hash === '#tts') {
       setActiveTab('tts');
@@ -274,9 +441,11 @@ const Dashboard = () => {
         processorRef.current.disconnect();
         processorRef.current = null;
     }
-    if (audioContextRef.current) {
-        audioContextRef.current.close();
-        audioContextRef.current = null;
+    // Only the recorder context here — the playback analyzer context lives on
+    // audioContextRef and is closed by the unmount cleanup (audit H16).
+    if (recorderCtxRef.current) {
+        recorderCtxRef.current.close();
+        recorderCtxRef.current = null;
     }
     if (mediaStreamRef.current) {
         mediaStreamRef.current.getTracks().forEach(track => track.stop());
@@ -284,6 +453,20 @@ const Dashboard = () => {
     }
     chunksRef.current = [];
   };
+
+  // Unmount cleanup (audit H16/H17): cancel the status-poll loop so it can't
+  // keep hitting the API after we leave the page, close the playback analyzer
+  // AudioContext, and revoke the last TTS object URL.
+  useEffect(() => {
+    return () => {
+      pollActiveRef.current = false;
+      if (pollTimerRef.current) { clearTimeout(pollTimerRef.current); pollTimerRef.current = null; }
+      if (sourceRef.current) { try { sourceRef.current.disconnect(); } catch { /* noop */ } sourceRef.current = null; }
+      if (analyserRef.current) { try { analyserRef.current.disconnect(); } catch { /* noop */ } analyserRef.current = null; }
+      if (audioContextRef.current) { try { audioContextRef.current.close(); } catch { /* noop */ } audioContextRef.current = null; }
+      if (ttsObjectUrlRef.current) { URL.revokeObjectURL(ttsObjectUrlRef.current); ttsObjectUrlRef.current = null; }
+    };
+  }, []);
 
 
 
@@ -301,17 +484,16 @@ const Dashboard = () => {
         const formData = new FormData();
         formData.append('file', nextItem.file);
         try {
-          const token = localStorage.getItem('arclogi_token');
+          const auth = buildAuthHeaders();
           const response = await axios.post(`${API_BASE_URL}/asr/transcribe`, formData, {
             headers: {
               'Content-Type': 'multipart/form-data',
-              ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+              ...(auth || {}),
             },
           });
-          if (response.data.job_id) pollTaskStatus(response.data.job_id, 'asr');
+          if (response.data.job_id) { pollTaskStatus(response.data.job_id, 'asr'); refreshBilling(); }
         } catch (err) {
-          if (axios.isAxiosError(err)) setError(err.response?.data?.detail || "An error occurred.");
-          else setError("An unexpected error occurred.");
+          setError(errorDetail(err, "An error occurred."));
           setIsLoading(false);
         }
       }, 2000);
@@ -323,6 +505,12 @@ const Dashboard = () => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const newFile = e.target.files[0];
+      const cap = asrMaxFileMb * 1024 * 1024;
+      if (newFile.size > cap) {
+        setError(`File ${(newFile.size / (1024 * 1024)).toFixed(1)} MB exceeds the ${asrMaxFileMb} MB limit.`);
+        e.target.value = "";
+        return;
+      }
       if (isLoading) {
         setAudioQueue(prev => [...prev, {
           id: Date.now().toString(),
@@ -350,7 +538,9 @@ const Dashboard = () => {
 
       const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const audioContext = new AudioContextClass({ sampleRate: 16000 });
-      audioContextRef.current = audioContext;
+      // Keep the recorder context on its OWN ref — overwriting audioContextRef
+      // here used to strand the playback analyzer's context (audit H16).
+      recorderCtxRef.current = audioContext;
 
       const source = audioContext.createMediaStreamSource(stream);
       const processor = audioContext.createScriptProcessor(4096, 1, 1);
@@ -440,72 +630,152 @@ const Dashboard = () => {
     const formData = new FormData();
     formData.append('file', targetFile);
     try {
-      const token = localStorage.getItem('arclogi_token');
+      const auth = buildAuthHeaders();
       const response = await axios.post(`${API_BASE_URL}/asr/transcribe`, formData, {
-        headers: token ? {
+        headers: {
           'Content-Type': 'multipart/form-data',
-          'Authorization': `Bearer ${token}`
-        } : {
-          'Content-Type': 'multipart/form-data'
+          ...(auth || {}),
         },
       });
       if (response.data.job_id) pollTaskStatus(response.data.job_id, 'asr');
     } catch (err) {
-      if (axios.isAxiosError(err)) setError(err.response?.data?.detail || "An error occurred during transcription.");
-      else setError("An unexpected error occurred.");
+      setError(errorDetail(err, "An error occurred during transcription."));
       setIsLoading(false);
     }
   };
 
   const pollTaskStatus = async (jobId: string, type: 'asr' | 'tts') => {
     const endpoint = type === 'asr' ? 'asr/status' : 'tts/status';
+    let transientFailures = 0;
+    const MAX_TRANSIENT = 5;
+    const POLL_DEADLINE_MS = 3 * 60 * 1000; // give up after 3 min (audit H17)
+    const deadline = Date.now() + POLL_DEADLINE_MS;
+
+    // Supersede any previous poll loop and arm this one.
+    if (pollTimerRef.current) { clearTimeout(pollTimerRef.current); pollTimerRef.current = null; }
+    pollActiveRef.current = true;
+
+    const stop = () => { pollActiveRef.current = false; };
+    const schedule = (ms: number) => {
+        pollTimerRef.current = setTimeout(() => { if (pollActiveRef.current) poll(); }, ms);
+    };
+
     const poll = async () => {
+        // Bail if cancelled (navigation/unmount/new job) or past the deadline.
+        if (!pollActiveRef.current) return;
+        if (Date.now() > deadline) {
+            stop();
+            setError("The job is taking longer than expected. Please try again.");
+            setIsLoading(false);
+            return;
+        }
         try {
-            const token = localStorage.getItem('arclogi_token');
+            const auth = buildAuthHeaders();
             const res = await axios.get(`${API_BASE_URL}/${endpoint}/${jobId}`, {
                 ...(type === 'tts' ? { responseType: 'blob' } : {}),
-                headers: token ? { 'Authorization': `Bearer ${token}` } : undefined
+                headers: auth,
             });
-            const contentType = res.headers['content-type'];
+            if (!pollActiveRef.current) return; // cancelled while awaiting
+            transientFailures = 0; // reset on success
+            const contentType = String(res.headers['content-type'] ?? '');
             if (type === 'tts' && contentType === 'audio/wav') {
+                stop();
                 const audioBlob = res.data;
+                // Revoke the previous synthesis URL before minting a new one.
+                if (ttsObjectUrlRef.current) URL.revokeObjectURL(ttsObjectUrlRef.current);
                 const audioUrl = URL.createObjectURL(audioBlob);
+                ttsObjectUrlRef.current = audioUrl;
                 const latency = res.headers['x-latency-ms'];
                 setResult({ transcription: `Neural synthesis complete. Profile: ${selectedVoice}`, latency_ms: parseInt(latency || "0"), audioBlob });
                 if (audioRef.current) {
                   audioRef.current.src = audioUrl;
-                  // Use playAudio helper to ensure visualizer starts correctly
                   playAudio();
                 }
                 setIsLoading(false);
+                fetchHistory();
                 return;
             }
-            if (type === 'asr' && res.data.status === 'SUCCESS') { setResult(res.data.result); setIsLoading(false); return; }
+            if (type === 'asr' && res.data.status === 'SUCCESS') {
+                stop();
+                const r = res.data.result;
+                // The worker now flags engine failures explicitly (audit H3) —
+                // surface them instead of rendering the error as a transcript.
+                if (r && r.error) { setError("Transcription failed. Your credit was not charged. Please try again."); }
+                else { setResult(r); }
+                setIsLoading(false); fetchHistory(); return;
+            }
             let data = res.data;
             if (type === 'tts' && contentType?.includes('application/json')) {
                 const text = await res.data.text(); data = JSON.parse(text);
             }
-            if (data.status === 'FAILURE') { setError(`Background engine reported a failure: ${data.error || 'Unknown error'}`); setIsLoading(false); }
-            else if (data.status === 'SUCCESS' && type === 'asr') { setResult(data.result); setIsLoading(false); }
-            else { setTimeout(poll, 1500); }
-        } catch (err) { console.error("Polling error", err); setError("Connection lost during background processing."); setIsLoading(false); }
+            if (data.status === 'FAILURE') { stop(); setError(`Engine reported a failure: ${data.error || 'Unknown error'}`); setIsLoading(false); }
+            else if (data.status === 'SUCCESS' && type === 'asr') { stop(); setResult(data.result); setIsLoading(false); fetchHistory(); }
+            else { schedule(1500); }
+        } catch (err) {
+            if (!pollActiveRef.current) return;
+            if (axios.isAxiosError(err)) {
+                const status = err.response?.status;
+                // Hard stop only on ownership denial
+                if (status === 403) {
+                    stop();
+                    setError(errorDetail(err, "Access denied."));
+                    setIsLoading(false);
+                    return;
+                }
+                // Retry on transient network / server errors
+                transientFailures++;
+                if (transientFailures < MAX_TRANSIENT) {
+                    schedule(2000 * transientFailures);
+                    return;
+                }
+            }
+            stop();
+            console.error("Polling failed after retries", err);
+            setError("Engine unreachable. Please try again.");
+            setIsLoading(false);
+        }
     };
     poll();
   };
 
   const handleSynthesize = async () => {
     if (!ttsText) return;
+    // Guard VoxCPM modes that need extra inputs before spending a credit.
+    if (ttsEngine === 'voxcpm') {
+      if ((voxMode === 'clone' || voxMode === 'ultimate') && !voxRefB64) {
+        setError('Upload or record a reference audio clip to clone a voice.'); return;
+      }
+      if (voxMode === 'ultimate' && !voxRefText.trim()) {
+        setError('Ultimate Clone needs the transcript of your reference clip.'); return;
+      }
+      if (voxMode === 'design' && !voxDesign.trim()) {
+        setError('Describe the voice you want to design.'); return;
+      }
+    }
     setIsLoading(true); setError(null);
     if (audioRef.current) { audioRef.current.pause(); setIsPlaying(false); }
     try {
-      const token = localStorage.getItem('arclogi_token');
-      const response = await axios.post(`${API_BASE_URL}/tts/synthesize`, { text: ttsText, voice: selectedVoice, tempo: 1.0, pitch: 0.0 }, {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : undefined
+      const auth = buildAuthHeaders();
+      const payload = ttsEngine === 'voxcpm'
+        ? {
+            text: ttsText,
+            engine: 'voxcpm',
+            mode: voxMode,
+            language: voxLanguage,
+            voice_design: voxMode === 'design' ? voxDesign : undefined,
+            style: voxMode === 'clone' ? (voxStyle || undefined) : undefined,
+            reference_audio_b64: (voxMode === 'clone' || voxMode === 'ultimate') ? voxRefB64 : undefined,
+            reference_text: voxMode === 'ultimate' ? (voxRefText || undefined) : undefined,
+            cfg_value: voxCfg,
+            inference_timesteps: voxSteps,
+          }
+        : { text: ttsText, voice: selectedVoice, tempo: 1.0, pitch: 0.0, engine: 'vits' };
+      const response = await axios.post(`${API_BASE_URL}/tts/synthesize`, payload, {
+        headers: auth,
       });
-      if (response.data.job_id) pollTaskStatus(response.data.job_id, 'tts');
+      if (response.data.job_id) { pollTaskStatus(response.data.job_id, 'tts'); refreshBilling(); }
     } catch (err) {
-      if (axios.isAxiosError(err)) setError(err.response?.data?.detail || "An error occurred during synthesis.");
-      else setError("An unexpected error occurred.");
+      setError(errorDetail(err, "An error occurred during synthesis."));
       setIsLoading(false);
     }
   };
@@ -534,22 +804,23 @@ const Dashboard = () => {
     if (result?.audioBlob) {
       const url = window.URL.createObjectURL(result.audioBlob);
       const link = document.createElement('a'); link.href = url;
-      link.setAttribute('download', `gunj_${selectedVoice}.wav`);
+      link.setAttribute('download', `gunj_tts_${ttsFileLabel}.wav`);
       document.body.appendChild(link); link.click(); link.remove();
+      // Revoke once the download has had time to start (audit H16).
+      setTimeout(() => window.URL.revokeObjectURL(url), 10000);
     }
   };
 
-  const formatTime = (time: number) => {
-    const minutes = Math.floor(time / 60);
-    const seconds = Math.floor(time % 60);
-    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-  };
+  
+  const currentHistory = history.filter((h) => h.service === activeTab);
+
+  // The rail's bottom sign-in CTA shows only for signed-out visitors.
+  const railToken = localStorage.getItem('arclogi_token');
 
   return (
     <PageTransition>
-      <div className="carbon-page relative overflow-hidden bg-white">
+      <div className="relative bg-white h-[calc(100vh-3.5rem)] overflow-hidden">
         <NeuralGrid />
-        <FloatingOrbs />
         <NoiseTexture />
 
         <audio
@@ -560,417 +831,93 @@ const Dashboard = () => {
             onEnded={() => setIsPlaying(false)}
         />
 
-        <div className="carbon-container relative z-10 py-4 md:py-6">
-
-          {/* ─── Header ─── */}
-          <ScrollReveal>
-            <div className="mb-4 grid gap-4 border-b border-[#e0e0e0] pb-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-              <div>
-              <div className="mb-2 inline-flex items-center gap-2 border border-[#c6c6c6] bg-[#f4f4f4] px-3 py-1.5">
-                <Sparkles className="h-4 w-4 text-arclogi-primary" />
-                <span className="text-[10px] font-semibold uppercase tracking-[0.32px] text-arclogi-primary">Gunj Workspace</span>
-              </div>
-              <h1 className="carbon-heading text-4xl md:text-5xl">
-                {activeTab === 'asr' ? 'Speech to Text' : 'Text to Speech'}
-              </h1>
-              <p className="carbon-body mt-4 max-w-2xl">
-                {activeTab === 'asr'
-                  ? 'Upload or record Nepali audio and get accurate transcription powered by our neural ASR engine.'
-                  : 'Convert Nepali text into natural, human-like speech with our neural TTS engine.'
-                }
-              </p>
-              </div>
-
-              <div className="grid w-full grid-cols-2 border border-[#c6c6c6] bg-[#f4f4f4] sm:w-auto">
-                <button
-                  onClick={() => { setActiveTab('asr'); setResult(null); setError(null); }}
-                  className={clsx(
-                    "flex min-h-12 items-center justify-center gap-2 border-r border-[#c6c6c6] px-5 text-sm font-semibold transition-colors",
-                    activeTab === 'asr' ? "bg-arclogi-primary text-white" : "bg-[#f4f4f4] text-[#525252] hover:bg-[#e0e0e0] hover:text-[#161616]"
-                  )}
-                >
-                  <Mic className="h-4 w-4" />
-                  <span>Speech to Text</span>
-                </button>
-                <button
-                  onClick={() => { setActiveTab('tts'); setResult(null); setError(null); }}
-                  className={clsx(
-                    "flex min-h-12 items-center justify-center gap-2 px-5 text-sm font-semibold transition-colors",
-                    activeTab === 'tts' ? "bg-arclogi-primary text-white" : "bg-[#f4f4f4] text-[#525252] hover:bg-[#e0e0e0] hover:text-[#161616]"
-                  )}
-                >
-                  <Volume2 className="h-4 w-4" />
-                  <span>Text to Speech</span>
-                </button>
-              </div>
-            </div>
-          </ScrollReveal>
-
-          {/* ─── Content ─── */}
-          <AnimatePresence mode="wait">
-            {activeTab === 'asr' ? (
-              settings && settings.asr_enabled === false ? (
-                <MaintenanceView key="asr-m" type="ASR" />
-              ) : (
-                <motion.div key="asr" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.3 }}>
-
-                  {/* Step Indicators */}
-                  <div className="flex items-center justify-center max-w-md mx-auto mb-5 space-x-0">
-                    <StepBadge number={1} label="Upload" active={asrStep >= 1} />
-                    <StepConnector active={asrStep >= 2} />
-                    <StepBadge number={2} label="Preview" active={asrStep >= 2} />
-                    <StepConnector active={asrStep >= 3} />
-                    <StepBadge number={3} label="Result" active={asrStep >= 3} />
-                  </div>
-
-                  {/* Step 1: Upload / Record */}
-                  <div className="carbon-card mb-3 p-4 md:p-5">
-                    <div className="flex items-center space-x-3 mb-4">
-                      <div className="flex h-7 w-7 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">1</div>
-                      <h2 className="text-lg font-semibold text-[#161616]">Upload or Record Audio</h2>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {/* File Upload */}
-                      <div className={clsx("relative", isLoading && "opacity-50 pointer-events-none")}>
-                        <input type="file" accept="audio/*" onChange={handleFileChange} className="hidden" id="audio-upload" disabled={isLoading} />
-                        <label htmlFor="audio-upload" className="relative flex flex-col h-28 items-center justify-center border-2 border-dashed border-[#c6c6c6] rounded-xl p-4 cursor-pointer overflow-hidden transition-all hover:bg-[#f4f4f4] hover:border-arclogi-primary/30 group">
-
-                          <div className="relative z-10 text-center">
-                            <div className="bg-arclogi-primary/10 p-3.5 rounded-xl inline-block mb-3 group-hover:bg-arclogi-primary/20 transition-colors">
-                              <Upload className="h-6 w-6 text-arclogi-primary" />
-                            </div>
-                            <h3 className="text-base font-semibold mb-1 text-[#161616]">{file && !isRecording ? file.name : "Choose audio file"}</h3>
-                            <p className="text-[#6f6f6f] font-medium text-xs">WAV, MP3, FLAC supported</p>
-                          </div>
-                        </label>
-                      </div>
-
-                      {/* Microphone */}
-                      <button
-                        onClick={isRecording ? stopRecording : startRecording}
-                        disabled={isLoading}
-                        className={clsx(
-                          "relative flex flex-col h-28 w-full items-center justify-center border-2 border-dashed rounded-xl p-4 transition-all overflow-hidden group",
-                          isRecording ? "border-red-400 bg-red-50/30" : "border-[#c6c6c6] hover:bg-[#f4f4f4] hover:border-arclogi-primary/30",
-                          isLoading && "opacity-50 pointer-events-none cursor-not-allowed"
-                        )}
-                      >
-                        {isRecording && (
-                          <motion.div animate={{ opacity: [0.1, 0.3, 0.1], scale: [1, 1.05, 1] }} transition={{ duration: 2, repeat: Infinity }} className="absolute inset-0 bg-red-400/10" />
-                        )}
-                        <div className="relative z-10 text-center">
-                          <div className={clsx(
-                            "p-3.5 rounded-xl inline-block mb-3 transition-all",
-                            isRecording ? "bg-red-500 text-white animate-pulse" : "bg-arclogi-primary/10 text-arclogi-primary group-hover:bg-arclogi-primary/20"
-                          )}>
-                            {isRecording ? <Square className="h-6 w-6 fill-current" /> : <Mic className="h-6 w-6" />}
-                          </div>
-                          <h3 className={clsx("text-base font-semibold mb-1", isRecording ? "text-red-600" : "text-[#161616]")}>
-                            {isRecording ? "Listening... Click to stop" : "Record from microphone"}
-                          </h3>
-                          <p className="text-[#6f6f6f] font-medium text-xs">Real-time 16kHz capture</p>
-                        </div>
-                      </button>
-                    </div>
-
-                    {/* Processing Status & Queue */}
-                    {(isLoading || audioQueue.length > 0) && (
-                      <div className="mt-6 space-y-3">
-                        {/* Currently Processing */}
-                        {isLoading && processingFileName && (
-                          <div className="flex items-center space-x-3 p-4 bg-arclogi-primary/5 border border-arclogi-primary/10 rounded-2xl">
-                            <div className="relative flex-shrink-0">
-                              <div className="h-3 w-3 bg-arclogi-primary animate-pulse" />
-                              <div className="absolute inset-0 h-3 w-3 bg-arclogi-primary animate-ping opacity-30" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-[10px] font-semibold text-arclogi-primary uppercase tracking-widest">Currently Processing</p>
-                              <p className="text-sm font-semibold text-[#161616] truncate">{processingFileName}</p>
-                            </div>
-                            <Loader2 className="h-4 w-4 text-arclogi-primary animate-spin flex-shrink-0" />
-                          </div>
-                        )}
-
-                        {/* Queue */}
-                        {audioQueue.length > 0 && (
-                          <div className="space-y-2">
-                            <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest px-1">Queue — {audioQueue.length} pending</p>
-                            {audioQueue.map((item, idx) => (
-                              <div key={item.id} className="flex items-center space-x-3 p-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-xl">
-                                <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center bg-[#e0e0e0] text-[9px] font-semibold text-[#525252]">
-                                  {idx + 1}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-xs font-semibold text-[#525252] truncate">{item.name}</p>
-                                  <p className="text-[9px] text-[#6f6f6f] font-medium">Waiting in queue</p>
-                                </div>
-                                <button
-                                  onClick={() => setAudioQueue(prev => prev.filter(q => q.id !== item.id))}
-                                  className="p-1.5 text-[#8d8d8d] hover:text-red-500 transition-colors flex-shrink-0"
-                                  title="Remove from queue"
-                                >
-                                  <X className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Error */}
-                  {error && (
-                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-4 rounded-2xl bg-red-50 border border-red-100 text-red-600 flex items-center font-semibold text-sm mb-6">
-                      <AlertCircle className="h-5 w-5 mr-3 flex-shrink-0" />
-                      {error}
-                    </motion.div>
-                  )}
-
-                  {/* Step 2: Preview & Transcribe */}
-                  {file && !isRecording && (
-                    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="carbon-card mb-3 p-4 md:p-5">
-                      <div className="flex items-center space-x-3 mb-4">
-                        <div className="flex h-7 w-7 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">2</div>
-                        <h2 className="text-lg font-semibold text-[#161616]">Preview & Transcribe</h2>
-                      </div>
-
-                      <div className="bg-[#f4f4f4] rounded-xl p-4 mb-6 border border-[#e0e0e0]">
-                        <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest mb-2">Audio Preview</p>
-                        <audio src={URL.createObjectURL(file)} controls className="w-full outline-none h-10" />
-                      </div>
-
-                      <div className="flex justify-center">
-                        <MagneticButton
-                          onClick={() => handleTranscribe()}
-                          disabled={isLoading}
-                          className={clsx(
-                            "carbon-button min-w-56 justify-center",
-                            isLoading ? "bg-[#c6c6c6] text-[#525252] cursor-wait" : "cursor-pointer"
-                          )}
-                        >
-                          {isLoading ? (
-                            <div className="flex items-center whitespace-nowrap"><Loader2 className="h-5 w-5 animate-spin mr-3" /><span>Processing...</span></div>
-                          ) : (
-                            <div className="flex items-center whitespace-nowrap"><Play className="h-5 w-5 mr-3 fill-current" /><span>Transcribe Audio</span></div>
-                          )}
-                        </MagneticButton>
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {/* Step 3: Result */}
-                  {result && (
-                    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="carbon-card p-6 md:p-8">
-                      <div className="flex items-center justify-between mb-6">
-                        <div className="flex items-center space-x-3">
-                          <div className="flex h-8 w-8 items-center justify-center bg-[#24a148] text-xs font-semibold text-white">
-                            <Check className="h-4 w-4" />
-                          </div>
-                          <h2 className="text-lg font-semibold text-[#161616]">Transcription Result</h2>
-                        </div>
-                        <div className="flex items-center space-x-3">
-                          <button
-                            onClick={copyToClipboard}
-                            className="flex items-center space-x-1.5 text-xs font-semibold text-arclogi-primary hover:opacity-70 transition-opacity px-3 py-1.5 rounded-full bg-arclogi-primary/5"
-                          >
-                            {isCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                            <span>{isCopied ? "Copied!" : "Copy"}</span>
-                          </button>
-                          <span className="text-[10px] font-semibold text-arclogi-primary bg-arclogi-primary/5 px-3 py-1.5 rounded-full">{result.latency_ms}ms</span>
-                        </div>
-                      </div>
-                      <div className="bg-[#f4f4f4] rounded-xl p-6 border border-[#e0e0e0]">
-                        <p className="text-xl font-semibold text-[#161616] leading-relaxed text-left">{result.transcription}</p>
-                      </div>
-                      {result.confidence && (
-                        <div className="mt-4 flex items-center space-x-3">
-                          <span className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest">Confidence</span>
-                          <div className="flex-1 h-2 bg-[#e0e0e0] rounded-full overflow-hidden">
-                            <motion.div initial={{ width: 0 }} animate={{ width: `${result.confidence * 100}%` }} className="h-full bg-arclogi-primary rounded-full" />
-                          </div>
-                          <span className="text-xs font-semibold text-arclogi-primary">{(result.confidence * 100).toFixed(1)}%</span>
-                        </div>
-                      )}
-                    </motion.div>
-                  )}
-                </motion.div>
-              )
-            ) : (
-              settings && settings.tts_enabled === false ? (
-                <MaintenanceView key="tts-m" type="TTS" />
-              ) : (
-                <motion.div key="tts" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.3 }}>
-
-                  {/* Step Indicators */}
-                  <div className="flex items-center justify-center max-w-md mx-auto mb-5 space-x-0">
-                    <StepBadge number={1} label="Select Voice" active={ttsStep >= 1} />
-                    <StepConnector active={ttsStep >= 2} />
-                    <StepBadge number={2} label="Enter Text" active={ttsStep >= 2} />
-                    <StepConnector active={ttsStep >= 3} />
-                    <StepBadge number={3} label="Result" active={ttsStep >= 3} />
-                  </div>
-
-                  {/* Step 1: Voice Selection */}
-                  <div className="carbon-card mb-3 p-4 md:p-5">
-                    <div className="flex items-center space-x-3 mb-4">
-                      <div className="flex h-7 w-7 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">1</div>
-                      <h2 className="text-lg font-semibold text-[#161616]">Select Voice Profile</h2>
-                      <span className="text-[10px] font-semibold text-arclogi-primary bg-arclogi-primary/5 px-3 py-1 rounded-full uppercase tracking-widest">Premium AI</span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <VoiceCard
-                        id="Kriti-Neural-v1"
-                        name="Hemkala"
-                        subtitle="Soft, natural female Nepali voice"
-                        badge="Neural Female"
-                        modelInfo="VITS Neural TTS • 150M Params"
-                        selected={selectedVoice === "Kriti-Neural-v1"}
-                        onClick={() => setSelectedVoice("Kriti-Neural-v1")}
-                      />
-                      <VoiceCard
-                        id="Deep-Voice-v2"
-                        name="Sagar"
-                        subtitle="Deep, resonant male Nepali voice"
-                        badge="Neural Male"
-                        modelInfo="VITS Neural TTS • 150M Params"
-                        selected={selectedVoice === "Deep-Voice-v2"}
-                        onClick={() => setSelectedVoice("Deep-Voice-v2")}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Step 2: Text Input */}
-                  <div className="carbon-card mb-3 p-4 md:p-5">
-                    <div className="flex items-center space-x-3 mb-4">
-                      <div className="flex h-7 w-7 items-center justify-center bg-arclogi-primary text-xs font-semibold text-white">2</div>
-                      <h2 className="text-lg font-semibold text-[#161616]">Enter Nepali Text</h2>
-                    </div>
-
-                    <textarea
-                      value={ttsText}
-                      onChange={(e) => setTtsText(e.target.value)}
-                      className="w-full h-36 bg-[#f4f4f4] border border-[#c6c6c6] rounded-xl p-5 text-base font-medium text-[#161616] focus:outline-none focus:border-arclogi-primary/40 focus:ring-2 focus:ring-arclogi-primary/10 transition-all resize-none"
-                      placeholder="Type or paste Nepali text here..."
-                    />
-
-                    <div className="flex items-center justify-between mt-4">
-                      <span className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest">{ttsText.length} characters</span>
-                      <MagneticButton
-                        onClick={handleSynthesize}
-                        disabled={!ttsText || isLoading}
-                        className={clsx(
-                          "carbon-button min-w-56 justify-center",
-                          (!ttsText || isLoading) ? "bg-[#c6c6c6] text-[#525252] cursor-wait" : "cursor-pointer"
-                        )}
-                      >
-                        {isLoading ? (
-                          <div className="flex items-center whitespace-nowrap"><Loader2 className="h-4 w-4 animate-spin mr-2" /><span>Synthesizing...</span></div>
-                        ) : (
-                          <div className="flex items-center whitespace-nowrap"><Sparkles className="h-4 w-4 mr-2" /><span>Convert to Speech</span><ArrowRight className="h-4 w-4 ml-2" /></div>
-                        )}
-                      </MagneticButton>
-                    </div>
-                  </div>
-
-                  {/* Error display */}
-                  {error && (
-                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-4 rounded-2xl bg-red-50 border border-red-100 text-red-600 flex items-center font-semibold text-sm mt-6 mb-6">
-                      <AlertCircle className="h-5 w-5 mr-3 flex-shrink-0" />
-                      {error}
-                    </motion.div>
-                  )}
-
-                  {/* Step 3: Audio Result */}
-                  {result && result.audioBlob && (
-                    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="carbon-card mt-3 overflow-hidden">
-                      <div className="p-4 md:p-5">
-                        <div className="flex items-center justify-between mb-4">
-                          <div className="flex items-center space-x-3">
-                            <div className="flex h-8 w-8 items-center justify-center bg-[#24a148] text-xs font-semibold text-white">
-                              <Check className="h-4 w-4" />
-                            </div>
-                            <h2 className="text-lg font-semibold text-[#161616]">Generated Audio</h2>
-                          </div>
-                          <div className="flex items-center space-x-3">
-                            <span className="text-[10px] font-semibold text-arclogi-primary bg-arclogi-primary/5 px-3 py-1.5 rounded-full">{result.latency_ms}ms</span>
-                          </div>
-                        </div>
-
-                        {/* Audio Player */}
-                        <div className="bg-[#161616] rounded-2xl p-6 text-white">
-                          <div className="flex items-center space-x-2 mb-4">
-                            <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                            <span className="text-[10px] font-semibold uppercase tracking-widest text-[#6f6f6f]">Neural Stream Ready</span>
-                          </div>
-
-                          {/* Dedicated Waveform Visualization Area (Fixed Overlap) */}
-                          <div className="h-24 mb-6 flex items-center justify-between px-1 opacity-90 pointer-events-none gap-[2px] bg-white/5 rounded-xl border border-white/5 overflow-hidden">
-                            {frequencyBars.map((height, i) => (
-                              <motion.div
-                                key={i}
-                                className="flex-1 bg-arclogi-primary rounded-full"
-                                animate={{
-                                  height: `${Math.min(100, Math.max(8, height))}%`,
-                                  opacity: 0.3 + (height / 100) * 0.7
-                                }}
-                                transition={{ type: "spring", stiffness: 350, damping: 25 }}
-                                style={{
-                                    originY: 0.5,
-                                    boxShadow: height > 35 ? `0 0 20px rgba(8, 145, 178, ${height/250})` : 'none'
-                                }}
-                              />
-                            ))}
-                          </div>
-
-                          <div className="flex items-center space-x-5">
-                            <button onClick={togglePlayPause} className="p-4 bg-white text-[#161616] rounded-full hover:scale-110 active:scale-95 transition-all shadow-xl flex-shrink-0">
-                              {isPlaying ? <Pause className="h-6 w-6 fill-current" /> : <Play className="h-6 w-6 fill-current" />}
-                            </button>
-
-                            <div className="flex-grow space-y-2">
-                              <div className="flex justify-between text-[11px] font-semibold text-[#6f6f6f] tabular-nums">
-                                <span className={isPlaying ? "text-arclogi-primary" : ""}>{formatTime(currentTime)}</span>
-                                <span>{formatTime(duration)}</span>
-                              </div>
-                              <input type="range" min="0" max={duration || 0} step="0.01" value={currentTime} onChange={handleSeek}
-                                className="w-full h-2 bg-white/10 rounded-full appearance-none cursor-pointer accent-arclogi-primary"
-                              />
-                            </div>
-
-                            <button onClick={downloadAudio} className="p-3 bg-white/5 border border-white/10 rounded-full text-white hover:bg-white/20 transition-all flex-shrink-0" title="Download WAV">
-                              <Download className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-                </motion.div>
-              )
-            )}
-          </AnimatePresence>
-
-          {/* ─── Info Bar ─── */}
-          <ScrollReveal delay={0.3}>
-            <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-4">
-              {[
-                { icon: <Cpu className="h-5 w-5 text-arclogi-primary" />, title: activeTab === 'asr' ? 'Wav2Vec2 XLSR' : 'VITS Neural', desc: 'Model Architecture' },
-                { icon: <Zap className="h-5 w-5 text-arclogi-primary" />, title: 'Low Latency', desc: 'Real-time Processing' },
-                { icon: <Waves className="h-5 w-5 text-arclogi-primary" />, title: '16kHz Audio', desc: 'Studio Quality Input' },
-              ].map((info, i) => (
-                <div key={i} className="flex items-center space-x-4 border border-[#c6c6c6] bg-white p-5">
-                  <div className="p-2.5 bg-arclogi-primary/5 rounded-xl">{info.icon}</div>
-                  <div>
-                    <p className="text-sm font-semibold text-[#161616]">{info.title}</p>
-                    <p className="text-[10px] font-semibold text-[#6f6f6f] uppercase tracking-widest">{info.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </ScrollReveal>
+        <div className="relative z-10 flex flex-col h-full lg:flex-row">
+          <LeftRail
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            setResult={setResult}
+            setError={setError}
+            billing={billing}
+            railToken={railToken}
+            currentHistory={currentHistory}
+            setTtsText={setTtsText}
+            ttsEngine={ttsEngine}
+            voxLanguage={voxLanguage}
+            ttsText={ttsText}
+          />
+          <MainCanvas
+            activeTab={activeTab}
+            settings={settings}
+            isLoading={isLoading}
+            error={error}
+            result={result}
+            file={file}
+            handleFileChange={handleFileChange}
+            isRecording={isRecording}
+            startRecording={startRecording}
+            stopRecording={stopRecording}
+            processingFileName={processingFileName}
+            audioQueue={audioQueue}
+            setAudioQueue={setAudioQueue}
+            handleTranscribe={handleTranscribe}
+            isCopied={isCopied}
+            copyToClipboard={copyToClipboard}
+            ttsText={ttsText}
+            setTtsText={setTtsText}
+            ttsEngine={ttsEngine}
+            voxLanguage={voxLanguage}
+            ttsOverLimit={ttsOverLimit}
+            ttsMaxChars={ttsMaxChars}
+            ttsMaxWords={ttsMaxWords}
+            ttsWordCount={ttsWordCount}
+            handleSynthesize={handleSynthesize}
+            ttsDisplayName={ttsDisplayName}
+            ttsDisplaySub={ttsDisplaySub}
+            ttsDisplayBadge={ttsDisplayBadge}
+            ttsFileLabel={ttsFileLabel}
+            frequencyBars={frequencyBars}
+            isPlaying={isPlaying}
+            togglePlayPause={togglePlayPause}
+            currentTime={currentTime}
+            duration={duration}
+            handleSeek={handleSeek}
+            downloadAudio={downloadAudio}
+            filePreviewUrl={filePreviewUrl}
+          />
+          <RightConfig
+            activeTab={activeTab}
+            settings={settings}
+            ttsEngine={ttsEngine}
+            setTtsEngine={setTtsEngine}
+            selectedVoice={selectedVoice}
+            setSelectedVoice={setSelectedVoice}
+            voxLanguage={voxLanguage}
+            setVoxLanguage={setVoxLanguage}
+            voxMode={voxMode}
+            setVoxMode={setVoxMode}
+            voxDesign={voxDesign}
+            setVoxDesign={setVoxDesign}
+            voxStyle={voxStyle}
+            setVoxStyle={setVoxStyle}
+            voxRefText={voxRefText}
+            setVoxRefText={setVoxRefText}
+            voxCfg={voxCfg}
+            setVoxCfg={setVoxCfg}
+            voxSteps={voxSteps}
+            setVoxSteps={setVoxSteps}
+            voxRecording={voxRecording}
+            startVoxRecording={startVoxRecording}
+            stopVoxRecording={stopVoxRecording}
+            voxRefName={voxRefName}
+            loadVoxReference={loadVoxReference}
+            voxIs2B={voxIs2B}
+            voxStatus={voxStatus}
+            voxLanguages={voxLanguages}
+            setResult={setResult}
+            setError={setError}
+            setVoxRefB64={setVoxRefB64}
+            setVoxRefName={setVoxRefName}
+          />
         </div>
       </div>
     </PageTransition>

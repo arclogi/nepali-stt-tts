@@ -1,4 +1,4 @@
-import sqlite3
+import psycopg2
 import os
 import sys
 
@@ -7,8 +7,8 @@ sys.path.append(os.getcwd())
 from api.utils.config import settings
 
 def migrate():
-    print(f"Migrating database at {settings.DATABASE_PATH}...")
-    conn = sqlite3.connect(settings.DATABASE_PATH)
+    print(f"Migrating database at {settings.DATABASE_URL}...")
+    conn = psycopg2.connect(settings.DATABASE_URL)
     cursor = conn.cursor()
 
     # 1. Training Jobs Table
@@ -21,8 +21,8 @@ def migrate():
         current_epoch INTEGER DEFAULT 0,
         total_epochs INTEGER DEFAULT 100,
         current_loss REAL,
-        start_time DATETIME DEFAULT CURRENT_TIMESTAMP,
-        end_time DATETIME,
+        start_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        end_time TIMESTAMP,
         pid INTEGER, -- Process ID to allow cancellation
         logs TEXT,
         created_by TEXT
