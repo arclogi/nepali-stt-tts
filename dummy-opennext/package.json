@@ -1,9 +1,0 @@
-{
-  "name": "opennextjs-cloudflare",
-  "version": "1.0.0",
-  "bin": {
-    "opennextjs-cloudflare": "./bin.js",
-    "@cloudflare/next-on-pages": "./bin.js",
-    "next-on-pages": "./bin.js"
-  }
-}
