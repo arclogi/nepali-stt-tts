@@ -1,14 +1,14 @@
-import sqlite3, os, sys
+import psycopg2, os, sys
 sys.path.append(os.getcwd())
 from api.utils.config import settings
 
 def migrate():
-    conn = sqlite3.connect(settings.DATABASE_PATH)
+    conn = psycopg2.connect(settings.DATABASE_URL)
     c = conn.cursor()
     try:
         c.execute('''
             CREATE TABLE IF NOT EXISTS upgrade_requests (
-                id            INTEGER PRIMARY KEY AUTOINCREMENT,
+                id            SERIAL PRIMARY KEY,
                 user_email    TEXT NOT NULL,
                 tier          TEXT NOT NULL,
                 billing_cycle TEXT NOT NULL,
@@ -22,8 +22,8 @@ def migrate():
                 note          TEXT,
                 receipt_path  TEXT,
                 status        TEXT NOT NULL DEFAULT 'pending',
-                created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
-                reviewed_at   DATETIME,
+                created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                reviewed_at   TIMESTAMP,
                 reviewed_by   TEXT
             )
         ''')
@@ -32,6 +32,7 @@ def migrate():
         conn.commit()
         print("Migration COMPLETED: upgrade_requests table ready.")
     except Exception as e:
+        conn.rollback()
         print(f"Migration FAILED: {e}"); conn.rollback()
     finally:
         conn.close()

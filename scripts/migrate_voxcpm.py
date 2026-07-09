@@ -10,7 +10,7 @@ Run AFTER migrate_tts_multispeaker.py (needs the `provider` column).
 import os
 import sys
 import uuid
-import sqlite3
+import psycopg2
 
 sys.path.append(os.getcwd())
 from api.utils.config import settings
@@ -23,20 +23,22 @@ REPO = "openbmb/VoxCPM2"
 
 
 def migrate():
-    print(f"Registering VoxCPM2 engine ({TAG}) at {settings.DATABASE_PATH}...")
-    conn = sqlite3.connect(settings.DATABASE_PATH)
+    print(f"Registering VoxCPM2 engine ({TAG}) at {settings.DATABASE_URL}...")
+    conn = psycopg2.connect(settings.DATABASE_URL)
     cur = conn.cursor()
 
-    cols = [r[1] for r in cur.execute("PRAGMA table_info(model_versions)").fetchall()]
+    cur.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'model_versions'")
+    cols = [r[0] for r in cur.fetchall()]
     if not cols:
         print("  model_versions table missing — run migrate_mlops.py first. Skipping.")
         conn.close()
         return
 
     existing = cur.execute(
-        "SELECT id FROM model_versions WHERE model_type = 'tts' AND version_tag = ?",
+        "SELECT id FROM model_versions WHERE model_type = 'tts' AND version_tag = %s",
         (TAG,),
-    ).fetchone()
+    )
+    already = cur.fetchone()
     if existing:
         print(f"  {TAG} already registered ({existing[0]}); leaving untouched.")
         conn.close()
@@ -58,7 +60,7 @@ def migrate():
 
     cur.execute(
         f"INSERT INTO model_versions ({','.join(insert_cols)}) "
-        f"VALUES ({','.join('?' * len(insert_cols))})",
+        f"VALUES ({','.join('%s' * len(insert_cols))})",
         vals,
     )
     print(f"  model_versions: inserted aux TTS row -> {TAG} (provider={PROVIDER}, inactive)")

@@ -105,7 +105,7 @@ def save_audit_log_to_db(admin_id, action, old_val, new_val, ip):
     with get_db_connection() as conn:
         cursor = conn.cursor()
         cursor.execute(
-            "INSERT INTO audit_logs (admin_id, action, old_value, new_value, ip_address) VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO audit_logs (admin_id, action, old_value, new_value, ip_address) VALUES (%s, %s, %s, %s, %s)",
             (admin_id, action, str(old_val), str(new_val), ip)
         )
         conn.commit()
@@ -228,7 +228,7 @@ async def get_current_user(request: Request):
             raise HTTPException(status_code=401, detail="Session token missing jti; please login again.")
 
         with get_db_connection() as conn:
-            user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+            user = conn.execute("SELECT * FROM users WHERE email = %s", (email,)).fetchone()
 
         if user is None or not user["is_active"]:
             raise HTTPException(status_code=401, detail="User inactive or not found")
@@ -293,7 +293,7 @@ def _resolve_api_token(token: str) -> dict:
 
     with get_db_connection() as conn:
         row = conn.execute(
-            "SELECT * FROM api_tokens WHERE token_hash = ?",
+            "SELECT * FROM api_tokens WHERE token_hash = %s",
             (token_hash,),
         ).fetchone()
 
@@ -321,7 +321,7 @@ def _resolve_api_token(token: str) -> dict:
         # handlers — see the docstring above for why.
 
         user_row = conn.execute(
-            "SELECT * FROM users WHERE email = ?", (t["user_email"],)
+            "SELECT * FROM users WHERE email = %s", (t["user_email"],)
         ).fetchone()
 
     if user_row is None or not user_row["is_active"]:
@@ -354,10 +354,10 @@ def consume_api_token_quota(token_id: int) -> None:
             """
             UPDATE api_tokens
                SET quota_used   = quota_used + 1,
-                   last_used_at = ?
-             WHERE id = ?
+                   last_used_at = %s
+             WHERE id = %s
                AND quota_used < quota_total
-               AND revoked = 0
+               AND revoked = FALSE
             """,
             (now_iso, token_id),
         )
@@ -366,7 +366,7 @@ def consume_api_token_quota(token_id: int) -> None:
             # Either revoked mid-request or quota exhausted. We need one
             # more SELECT to decide which response to surface.
             row = conn.execute(
-                "SELECT quota_used, quota_total, revoked FROM api_tokens WHERE id = ?",
+                "SELECT quota_used, quota_total, revoked FROM api_tokens WHERE id = %s",
                 (token_id,),
             ).fetchone()
             if row is None or row["revoked"]:
@@ -385,7 +385,7 @@ def refund_api_token_quota(token_id: int) -> None:
     try:
         with get_db_connection() as conn:
             conn.execute(
-                "UPDATE api_tokens SET quota_used = MAX(quota_used - 1, 0) WHERE id = ?",
+                "UPDATE api_tokens SET quota_used = MAX(quota_used - 1, 0) WHERE id = %s",
                 (token_id,),
             )
             conn.commit()
@@ -457,7 +457,7 @@ async def list_blocked_ips():
 @router.post("/blocked-ips", dependencies=[Depends(check_role(["super_admin"]))])
 async def block_ip(data: BlockIPRequest, request: Request, user: dict = Depends(get_current_user)):
     with get_db_connection() as conn:
-        conn.execute("INSERT OR REPLACE INTO blocked_ips (ip, reason) VALUES (?, ?)", (data.ip, data.reason))
+        conn.execute("INSERT INTO blocked_ips (ip, reason) VALUES (%s, %s) ON CONFLICT (ip) DO UPDATE SET reason = EXCLUDED.reason", (data.ip, data.reason))
         conn.commit()
     save_audit_log_to_db(user["email"], "BLOCK_IP", "None", data.ip, get_real_ip(request))
     return {"status": "restricted", "ip": data.ip}
@@ -465,7 +465,7 @@ async def block_ip(data: BlockIPRequest, request: Request, user: dict = Depends(
 @router.delete("/blocked-ips/{ip}", dependencies=[Depends(check_role(["super_admin"]))])
 async def unblock_ip(ip: str, request: Request, user: dict = Depends(get_current_user)):
     with get_db_connection() as conn:
-        conn.execute("DELETE FROM blocked_ips WHERE ip = ?", (ip,))
+        conn.execute("DELETE FROM blocked_ips WHERE ip = %s", (ip,))
         conn.commit()
     save_audit_log_to_db(user["email"], "UNBLOCK_IP", ip, "None", get_real_ip(request))
     return {"status": "restored", "ip": ip}
@@ -474,7 +474,7 @@ async def unblock_ip(ip: str, request: Request, user: dict = Depends(get_current
 @limiter.limit("5/minute")
 async def login(request: Request, data: LoginRequest):
     with get_db_connection() as conn:
-        row = conn.execute("SELECT * FROM users WHERE email = ?", (data.email,)).fetchone()
+        row = conn.execute("SELECT * FROM users WHERE email = %s", (data.email,)).fetchone()
 
     if not row:
         raise HTTPException(status_code=401, detail="Invalid laboratory credentials")
@@ -564,12 +564,12 @@ async def get_all_users():
 @router.post("/users/{user_id}/toggle", dependencies=[Depends(check_role(["super_admin"]))])
 async def toggle_user_status(user_id: int, request: Request, user: dict = Depends(get_current_user)):
     with get_db_connection() as conn:
-        target = conn.execute("SELECT is_active, email FROM users WHERE id = ?", (user_id,)).fetchone()
+        target = conn.execute("SELECT is_active, email FROM users WHERE id = %s", (user_id,)).fetchone()
         if not target:
             raise HTTPException(status_code=404, detail="Identity not found")
 
         new_state = 0 if target["is_active"] else 1
-        conn.execute("UPDATE users SET is_active = ? WHERE id = ?", (new_state, user_id))
+        conn.execute("UPDATE users SET is_active = %s WHERE id = %s", (new_state, user_id))
         conn.commit()
 
     save_audit_log_to_db(user["email"], "TOGGLE_USER", target["email"], str(bool(new_state)), get_real_ip(request))
@@ -582,7 +582,7 @@ async def change_user_role(user_id: int, data: RoleChange, request: Request, use
         raise HTTPException(status_code=400, detail="Invalid laboratory role")
 
     with get_db_connection() as conn:
-        target = conn.execute("SELECT role, email FROM users WHERE id = ?", (user_id,)).fetchone()
+        target = conn.execute("SELECT role, email FROM users WHERE id = %s", (user_id,)).fetchone()
         if not target:
             raise HTTPException(status_code=404, detail="Identity not found")
 
@@ -599,13 +599,13 @@ async def change_user_role(user_id: int, data: RoleChange, request: Request, use
         # Refuse to demote the last remaining super_admin — prevents lockout.
         if target["role"] == "super_admin" and role != "super_admin":
             remaining = conn.execute(
-                "SELECT COUNT(*) FROM users WHERE role = 'super_admin' AND is_active = 1 AND id != ?",
+                "SELECT COUNT(*) FROM users WHERE role = 'super_admin' AND is_active = TRUE AND id != %s",
                 (user_id,)
             ).fetchone()[0]
             if remaining == 0:
                 raise HTTPException(status_code=400, detail="Cannot demote the last active super_admin.")
 
-        conn.execute("UPDATE users SET role = ? WHERE id = ?", (role, user_id))
+        conn.execute("UPDATE users SET role = %s WHERE id = %s", (role, user_id))
         conn.commit()
 
     save_audit_log_to_db(user["email"], "CHANGE_ROLE", target["email"], role, get_real_ip(request))
@@ -626,13 +626,13 @@ async def change_user_tier(user_id: int, data: TierChange, request: Request, use
         raise HTTPException(status_code=400, detail=f"Tier must be one of {sorted(valid_tiers)}.")
 
     with get_db_connection() as conn:
-        target = conn.execute("SELECT email, tier FROM users WHERE id = ?", (user_id,)).fetchone()
+        target = conn.execute("SELECT email, tier FROM users WHERE id = %s", (user_id,)).fetchone()
         if not target:
             raise HTTPException(status_code=404, detail="Identity not found")
         old_tier = target["tier"]
         if old_tier == data.tier:
             return {"status": "noop", "tier": data.tier}
-        conn.execute("UPDATE users SET tier = ? WHERE id = ?", (data.tier, user_id))
+        conn.execute("UPDATE users SET tier = %s WHERE id = %s", (data.tier, user_id))
         conn.commit()
 
     save_audit_log_to_db(user["email"], "CHANGE_TIER", f"{target['email']}:{old_tier}", data.tier, get_real_ip(request))
@@ -643,7 +643,7 @@ async def create_user(data: UserCreate, request: Request, user: dict = Depends(g
     from api.utils.security import LaboratorySecurity
     
     with get_db_connection() as conn:
-        existing = conn.execute("SELECT id FROM users WHERE email = ?", (data.email,)).fetchone()
+        existing = conn.execute("SELECT id FROM users WHERE email = %s", (data.email,)).fetchone()
         if existing:
             raise HTTPException(status_code=400, detail="Identity already exists in registry.")
             
@@ -666,7 +666,7 @@ async def create_user(data: UserCreate, request: Request, user: dict = Depends(g
 @router.delete("/users/{user_id}", dependencies=[Depends(check_role(["super_admin"]))])
 async def delete_user(user_id: int, request: Request, user: dict = Depends(get_current_user)):
     with get_db_connection() as conn:
-        target = conn.execute("SELECT email, role FROM users WHERE id = ?", (user_id,)).fetchone()
+        target = conn.execute("SELECT email, role FROM users WHERE id = %s", (user_id,)).fetchone()
         if not target:
             raise HTTPException(status_code=404, detail="Identity not found")
 
@@ -675,13 +675,13 @@ async def delete_user(user_id: int, request: Request, user: dict = Depends(get_c
 
         if target["role"] == "super_admin":
             remaining = conn.execute(
-                "SELECT COUNT(*) FROM users WHERE role = 'super_admin' AND is_active = 1 AND id != ?",
+                "SELECT COUNT(*) FROM users WHERE role = 'super_admin' AND is_active = TRUE AND id != %s",
                 (user_id,)
             ).fetchone()[0]
             if remaining == 0:
                 raise HTTPException(status_code=400, detail="Cannot delete the last active super_admin.")
 
-        conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+        conn.execute("DELETE FROM users WHERE id = %s", (user_id,))
         conn.commit()
         
     save_audit_log_to_db(user["email"], "DELETE_USER", target["email"], "None", get_real_ip(request))
@@ -715,7 +715,7 @@ async def get_analytics():
 
         # 3. Real WER from model metrics (via model_versions)
         wer_result = conn.execute(
-            "SELECT metrics_json FROM model_versions WHERE model_type = 'asr' AND is_active = 1"
+            "SELECT metrics_json FROM model_versions WHERE model_type = 'asr' AND is_active = TRUE"
         ).fetchone()
         
         avg_wer = None
@@ -753,8 +753,8 @@ async def get_analytics():
         ).fetchone()[0]
 
         # 7. Model Statistics from modern registry
-        asr_model_count = conn.execute("SELECT COUNT(*) FROM model_versions WHERE model_type = 'asr' AND is_active = 1").fetchone()[0]
-        tts_model_count = conn.execute("SELECT COUNT(*) FROM model_versions WHERE model_type = 'tts' AND is_active = 1").fetchone()[0]
+        asr_model_count = conn.execute("SELECT COUNT(*) FROM model_versions WHERE model_type = 'asr' AND is_active = TRUE").fetchone()[0]
+        tts_model_count = conn.execute("SELECT COUNT(*) FROM model_versions WHERE model_type = 'tts' AND is_active = TRUE").fetchone()[0]
 
         return {
             "requests_today": requests_today,
@@ -846,7 +846,7 @@ async def get_model_registry():
 @router.get("/models/{model_id}/metrics", dependencies=[Depends(check_role(["super_admin", "model_trainer", "researcher"]))])
 async def get_model_metrics(model_id: str):
     with get_db_connection() as conn:
-        metrics = conn.execute("SELECT * FROM model_metrics WHERE model_id = ? ORDER BY created_at DESC", (model_id,)).fetchall()
+        metrics = conn.execute("SELECT * FROM model_metrics WHERE model_id = %s ORDER BY created_at DESC", (model_id,)).fetchall()
     return [dict(m) for m in metrics]
 
 @router.get("/user-tracking", dependencies=[Depends(check_role(["super_admin", "researcher", "staff"]))])

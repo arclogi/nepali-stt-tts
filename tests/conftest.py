@@ -8,8 +8,8 @@ Why this runs at MODULE level (not in a fixture): `tests/test_api.py` does
 `from api.main import app` at module import time. Pytest collects test
 modules BEFORE session-scope fixtures fire, so the `api.utils.config`
 module would already be cached against the project DB by the time any
-fixture set `DATABASE_PATH`. Setting the env + running migrations here
-lands the right `DATABASE_PATH` into `os.environ` while pytest is still
+fixture set `DATABASE_URL`. Setting the env + running migrations here
+lands the right `DATABASE_URL` into `os.environ` while pytest is still
 discovering tests, so every subsequent `from api.utils.config import
 settings` reads the tmpdir path.
 """
@@ -44,7 +44,7 @@ def _bootstrap_isolated_db() -> Path:
     the test process at it via env vars. Called immediately on import."""
     db_dir = Path(tempfile.mkdtemp(prefix="gunj_pytest_"))
     db_path = db_dir / "arclogi.db"
-    os.environ["DATABASE_PATH"] = str(db_path)
+    os.environ["DATABASE_URL"] = str(db_path)
     os.environ.setdefault("ADMIN_PASSWORD", "TestAdmin!23")
     # Stable secret so JWTs verify across the suite without tripping the
     # production hard-fail on the dev placeholder.

@@ -16,7 +16,7 @@ import io
 import base64
 import re
 import logging
-import sqlite3
+import psycopg2
 
 # Password reset OTP lifetime
 PASSWORD_RESET_TTL_SECONDS = 600  # 10 minutes
@@ -135,7 +135,7 @@ def _mark_totp_used(email: str, token: str) -> bool:
 @limiter.limit("5/minute")
 async def login(request: Request, data: UserLogin):
     with get_db_connection() as conn:
-        user = conn.execute("SELECT * FROM users WHERE email = ?", (data.email,)).fetchone()
+        user = conn.execute("SELECT * FROM users WHERE email = %s", (data.email,)).fetchone()
 
     if not user:
         raise HTTPException(status_code=401, detail="Invalid laboratory credentials")
@@ -191,7 +191,7 @@ async def signup(request: Request, data: UserSignup):
 
     with get_db_connection() as conn:
         # Check if user exists
-        existing = conn.execute("SELECT id FROM users WHERE email = ?", (data.email,)).fetchone()
+        existing = conn.execute("SELECT id FROM users WHERE email = %s", (data.email,)).fetchone()
         if existing:
             raise HTTPException(status_code=400, detail="Identity already registered")
 
@@ -204,8 +204,8 @@ async def signup(request: Request, data: UserSignup):
         totp_secret = None
 
         conn.execute(
-            "INSERT INTO users (email, password_hash, role, totp_secret, is_active, full_name, bio, profile_picture) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (data.email, hashed_pw, role, totp_secret, 1, None, None, None)
+            "INSERT INTO users (email, password_hash, role, totp_secret, is_active, full_name, bio, profile_picture) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+            (data.email, hashed_pw, role, totp_secret, True, None, None, None)
         )
         conn.commit()
 
@@ -273,7 +273,7 @@ async def confirm_2fa(data: Confirm2FA, user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=401, detail="Invalid verification token")
 
     with get_db_connection() as conn:
-        conn.execute("UPDATE users SET totp_secret = ? WHERE email = ?", (pending, user["email"]))
+        conn.execute("UPDATE users SET totp_secret = %s WHERE email = %s", (pending, user["email"]))
         conn.commit()
 
     try:
@@ -287,7 +287,7 @@ async def confirm_2fa(data: Confirm2FA, user: dict = Depends(get_current_user)):
 async def disable_2fa(user: dict = Depends(get_current_user)):
     """Remove 2FA from the user account"""
     with get_db_connection() as conn:
-        conn.execute("UPDATE users SET totp_secret = NULL WHERE email = ?", (user["email"],))
+        conn.execute("UPDATE users SET totp_secret = NULL WHERE email = %s", (user["email"],))
         conn.commit()
     return {"status": "success", "message": "Two-factor authentication disabled."}
 
@@ -301,7 +301,7 @@ async def verify_2fa(request: Request, data: Verify2FA):
         raise HTTPException(status_code=401, detail="2FA challenge invalid or expired; restart login.")
 
     with get_db_connection() as conn:
-        user = conn.execute("SELECT * FROM users WHERE email = ?", (data.email,)).fetchone()
+        user = conn.execute("SELECT * FROM users WHERE email = %s", (data.email,)).fetchone()
 
     if not user:
         raise HTTPException(status_code=404, detail="Identity not found")
@@ -382,7 +382,7 @@ async def forgot_password(request: Request, data: ForgotPasswordRequest):
 
     with get_db_connection() as conn:
         user = conn.execute(
-            "SELECT email, is_active, auth_provider FROM users WHERE email = ?",
+            "SELECT email, is_active, auth_provider FROM users WHERE email = %s",
             (data.email,)
         ).fetchone()
 
@@ -466,7 +466,7 @@ async def reset_password(request: Request, data: ResetPasswordRequest):
     new_hash = LaboratorySecurity.hash_password(data.new_password)
     with get_db_connection() as conn:
         result = conn.execute(
-            "UPDATE users SET password_hash = ? WHERE email = ? AND is_active = 1",
+            "UPDATE users SET password_hash = %s WHERE email = %s AND is_active = TRUE",
             (new_hash, data.email)
         )
         conn.commit()
@@ -498,7 +498,7 @@ async def get_user_history(user: dict = Depends(get_current_user)):
     try:
         with get_db_connection() as conn:
             cursor = conn.execute(
-                "SELECT id, service, content, timestamp FROM user_history WHERE user_email = ? ORDER BY timestamp DESC LIMIT 50",
+                "SELECT id, service, content, timestamp FROM user_history WHERE user_email = %s ORDER BY timestamp DESC LIMIT 50",
                 (user["email"],)
             )
             rows = cursor.fetchall()
@@ -524,17 +524,17 @@ async def heartbeat(request: Request, user: dict = Depends(get_current_user)):
     try:
         with get_db_connection() as conn:
             cursor = conn.execute(
-                "SELECT id, session_start FROM user_sessions WHERE user_email = ? AND is_active = 1 ORDER BY session_start DESC LIMIT 1",
+                "SELECT id, session_start FROM user_sessions WHERE user_email = %s AND is_active = TRUE ORDER BY session_start DESC LIMIT 1",
                 (email,),
             )
             session = cursor.fetchone()
             if session:
                 conn.execute(
-                    "UPDATE user_sessions SET last_heartbeat = CURRENT_TIMESTAMP, duration_sec = CAST((julianday('now') - julianday(session_start)) * 86400 AS INTEGER) WHERE id = ?",
+                    "UPDATE user_sessions SET last_heartbeat = CURRENT_TIMESTAMP, duration_sec = CAST((julianday('now') - julianday(session_start)) * 86400 AS INTEGER) WHERE id = %s",
                     (session["id"],),
                 )
             else:
-                conn.execute("INSERT INTO user_sessions (user_email) VALUES (?)", (email,))
+                conn.execute("INSERT INTO user_sessions (user_email) VALUES (%s)", (email,))
             conn.commit()
         return {"status": "synchronized"}
     except Exception as exc:
@@ -587,7 +587,7 @@ def _blacklist_request_token(request: Request, email: str) -> None:
     try:
         with get_db_connection() as conn:
             conn.execute(
-                "INSERT OR IGNORE INTO token_blacklist (token_jti, email, expires_at) VALUES (?, ?, ?)",
+                "INSERT INTO token_blacklist (token_jti, email, expires_at) VALUES (%s, %s, %s)",
                 (jti, email, expires_at),
             )
             conn.commit()
@@ -600,13 +600,13 @@ async def update_profile(data: ProfileUpdate, request: Request, user: dict = Dep
     """Update user profile metadata and return updated session token"""
     with get_db_connection() as conn:
         if data.full_name is not None:
-            conn.execute("UPDATE users SET full_name = ? WHERE email = ?", (data.full_name, user["email"]))
+            conn.execute("UPDATE users SET full_name = %s WHERE email = %s", (data.full_name, user["email"]))
         if data.bio is not None:
-            conn.execute("UPDATE users SET bio = ? WHERE email = ?", (data.bio, user["email"]))
+            conn.execute("UPDATE users SET bio = %s WHERE email = %s", (data.bio, user["email"]))
         conn.commit()
 
         # Re-fetch updated user for token generation
-        updated_user = conn.execute("SELECT * FROM users WHERE email = ?", (user["email"],)).fetchone()
+        updated_user = conn.execute("SELECT * FROM users WHERE email = %s", (user["email"],)).fetchone()
         updated_user = dict(updated_user)
 
     # Issue New Session Token
@@ -710,9 +710,9 @@ async def update_profile_picture(request: Request, user: dict = Depends(get_curr
     normalized = _validate_profile_picture(picture_b64)
 
     with get_db_connection() as conn:
-        conn.execute("UPDATE users SET profile_picture = ? WHERE email = ?", (normalized, user["email"]))
+        conn.execute("UPDATE users SET profile_picture = %s WHERE email = %s", (normalized, user["email"]))
         conn.commit()
-        updated_user = conn.execute("SELECT * FROM users WHERE email = ?", (user["email"],)).fetchone()
+        updated_user = conn.execute("SELECT * FROM users WHERE email = %s", (user["email"],)).fetchone()
         updated_user = dict(updated_user)
 
     expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
@@ -751,7 +751,7 @@ async def get_me_history(user: dict = Depends(get_current_user)):
     try:
         with get_db_connection() as conn:
             cursor = conn.execute(
-                "SELECT id, service, content, timestamp FROM user_history WHERE user_email = ? ORDER BY timestamp DESC LIMIT 50",
+                "SELECT id, service, content, timestamp FROM user_history WHERE user_email = %s ORDER BY timestamp DESC LIMIT 50",
                 (user["email"],)
             )
             history = [dict(row) for row in cursor.fetchall()]
@@ -797,7 +797,7 @@ async def logout(request: Request):
         expires_at = datetime.fromtimestamp(exp).strftime('%Y-%m-%d %H:%M:%S') if exp else datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
         with get_db_connection() as conn:
             conn.execute(
-                "INSERT OR IGNORE INTO token_blacklist (token_jti, email, expires_at) VALUES (?, ?, ?)",
+                "INSERT INTO token_blacklist (token_jti, email, expires_at) VALUES (%s, %s, %s)",
                 (jti, email, expires_at)
             )
             conn.commit()

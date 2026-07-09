@@ -134,7 +134,7 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 def check_ip_blocking(client_ip: str) -> bool:
     """Look up `client_ip` in the blocked_ips table using canonical form.
 
-    Previously compared with `LOWER(ip) = LOWER(?)`, which is meaningless
+    Previously compared with `LOWER(ip) = LOWER(%s)`, which is meaningless
     for IPv4 and unreliable for IPv6 (`::ffff:1.2.3.4` vs `0:0:0:0:0:ffff:
     0102:0304`). We now normalize both sides to ipaddress.ip_address.compressed
     in Python and walk the table. The table is tiny (admin-curated) so the
@@ -162,7 +162,7 @@ def log_request_to_db(
         with get_db_connection() as conn:
             conn.execute(
                 "INSERT INTO api_requests (user_email, method, path, status_code, latency_ms, ip_address) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
+                "VALUES (%s, %s, %s, %s, %s, %s)",
                 (user_email, method, path, status_code, duration, ip)
             )
             conn.commit()
@@ -405,8 +405,8 @@ async def readiness_check():
     # Check DB
     try:
         with get_db_connection() as conn:
-            asr_active = conn.execute("SELECT id FROM model_versions WHERE model_type = 'asr' AND is_active = 1").fetchone()
-            tts_active = conn.execute("SELECT id FROM model_versions WHERE model_type = 'tts' AND is_active = 1").fetchone()
+            asr_active = conn.execute("SELECT id FROM model_versions WHERE model_type = 'asr' AND is_active = TRUE").fetchone()
+            tts_active = conn.execute("SELECT id FROM model_versions WHERE model_type = 'tts' AND is_active = TRUE").fetchone()
 
             checks["asr_registry"] = "ready" if asr_active else "no_active_model"
             checks["tts_registry"] = "ready" if tts_active else "no_active_model"

@@ -110,7 +110,7 @@ def _user_tier_and_role(email: str) -> tuple[str, str]:
     try:
         with get_db_connection() as conn:
             row = conn.execute(
-                "SELECT tier, role FROM users WHERE email = ?", (email,)
+                "SELECT tier, role FROM users WHERE email = %s", (email,)
             ).fetchone()
     except Exception as exc:
         logger.error("credits: tier/role lookup failed for %s: %s", email, exc)
@@ -169,8 +169,8 @@ def _ensure_row_and_period(conn, email: str, period_days: int = DEFAULT_PERIOD_D
          write happen in one statement.
     """
     conn.execute(
-        "INSERT OR IGNORE INTO user_credits (user_email, asr_credits_used, tts_credits_used, period_started_at) "
-        "VALUES (?, 0, 0, CURRENT_TIMESTAMP)",
+        "INSERT INTO user_credits (user_email, asr_credits_used, tts_credits_used, period_started_at) "
+        "VALUES (%s, 0, 0, CURRENT_TIMESTAMP) ON CONFLICT (user_email) DO NOTHING",
         (email,),
     )
     conn.execute(
@@ -179,13 +179,13 @@ def _ensure_row_and_period(conn, email: str, period_days: int = DEFAULT_PERIOD_D
            SET asr_credits_used = 0,
                tts_credits_used = 0,
                period_started_at = CURRENT_TIMESTAMP
-         WHERE user_email = ?
-           AND julianday('now') - julianday(period_started_at) >= ?
+         WHERE user_email = %s
+           AND EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - period_started_at)) / 86400 >= %s
         """,
         (email, float(period_days)),
     )
     row = conn.execute(
-        "SELECT * FROM user_credits WHERE user_email = ?", (email,)
+        "SELECT * FROM user_credits WHERE user_email = %s", (email,)
     ).fetchone()
     return dict(row) if row else {
         "user_email": email,
@@ -236,8 +236,8 @@ def debit_credit(email: str, service: Service) -> CreditState:
             UPDATE user_credits
                SET {used_col} = {used_col} + 1,
                    last_debit_at = CURRENT_TIMESTAMP
-             WHERE user_email = ?
-               AND {used_col} < ?
+             WHERE user_email = %s
+               AND {used_col} < %s
             """,
             (email, cap),
         )
@@ -263,7 +263,7 @@ def debit_credit(email: str, service: Service) -> CreditState:
 
         # Return the post-debit snapshot.
         row = conn.execute(
-            "SELECT * FROM user_credits WHERE user_email = ?", (email,)
+            "SELECT * FROM user_credits WHERE user_email = %s", (email,)
         ).fetchone()
 
     row_d = dict(row) if row else {}
@@ -295,7 +295,7 @@ def refund_credit(email: str, service: Service) -> None:
         with get_db_connection() as conn:
             conn.execute(
                 f"UPDATE user_credits SET {used_col} = MAX({used_col} - 1, 0) "
-                f"WHERE user_email = ?",
+                f"WHERE user_email = %s",
                 (email,),
             )
             conn.commit()

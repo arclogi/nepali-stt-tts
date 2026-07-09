@@ -158,7 +158,7 @@ async def list_tokens(user: dict = Depends(get_current_user)) -> List[TokenSumma
     """List every (non-deleted) token the current user owns, newest first."""
     with get_db_connection() as conn:
         rows = conn.execute(
-            "SELECT * FROM api_tokens WHERE user_email = ? ORDER BY created_at DESC",
+            "SELECT * FROM api_tokens WHERE user_email = %s ORDER BY created_at DESC",
             (user["email"],),
         ).fetchall()
     return [_row_to_summary(r) for r in rows]
@@ -198,7 +198,7 @@ async def create_token(
         conn.commit()
         new_id = cur.lastrowid
 
-        row = conn.execute("SELECT * FROM api_tokens WHERE id = ?", (new_id,)).fetchone()
+        row = conn.execute("SELECT * FROM api_tokens WHERE id = %s", (new_id,)).fetchone()
 
     summary = _row_to_summary(row)
     return TokenCreatedResponse(token=plaintext, **summary.model_dump())
@@ -217,7 +217,7 @@ async def regenerate_token(
     """
     with get_db_connection() as conn:
         row = conn.execute(
-            "SELECT * FROM api_tokens WHERE id = ? AND user_email = ?",
+            "SELECT * FROM api_tokens WHERE id = %s AND user_email = %s",
             (token_id, user["email"]),
         ).fetchone()
         if not row:
@@ -237,16 +237,16 @@ async def regenerate_token(
         conn.execute(
             """
             UPDATE api_tokens
-               SET token_hash = ?,
-                   token_prefix = ?,
+               SET token_hash = %s,
+                   token_prefix = %s,
                    quota_used = 0,
                    last_used_at = NULL
-             WHERE id = ?
+             WHERE id = %s
             """,
             (new_hash, new_prefix, token_id),
         )
         conn.commit()
-        refreshed = conn.execute("SELECT * FROM api_tokens WHERE id = ?", (token_id,)).fetchone()
+        refreshed = conn.execute("SELECT * FROM api_tokens WHERE id = %s", (token_id,)).fetchone()
 
     summary = _row_to_summary(refreshed)
     return TokenCreatedResponse(token=plaintext, **summary.model_dump())
@@ -260,13 +260,13 @@ async def revoke_token(token_id: int, user: dict = Depends(get_current_user)) ->
     """
     with get_db_connection() as conn:
         row = conn.execute(
-            "SELECT id FROM api_tokens WHERE id = ? AND user_email = ?",
+            "SELECT id FROM api_tokens WHERE id = %s AND user_email = %s",
             (token_id, user["email"]),
         ).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="Token not found.")
 
-        conn.execute("UPDATE api_tokens SET revoked = 1 WHERE id = ?", (token_id,))
+        conn.execute("UPDATE api_tokens SET revoked = TRUE WHERE id = %s", (token_id,))
         conn.commit()
 
 

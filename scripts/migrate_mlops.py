@@ -1,4 +1,4 @@
-import sqlite3
+import psycopg2
 import os
 import sys
 
@@ -7,8 +7,8 @@ sys.path.append(os.getcwd())
 from api.utils.config import settings
 
 def migrate():
-    print(f"Migrating MLOps Schema at {settings.DATABASE_PATH}...")
-    conn = sqlite3.connect(settings.DATABASE_PATH)
+    print(f"Migrating MLOps Schema at {settings.DATABASE_URL}...")
+    conn = psycopg2.connect(settings.DATABASE_URL)
     cursor = conn.cursor()
 
     # 1. Datasets Registry
@@ -22,7 +22,7 @@ def migrate():
         sample_count INTEGER,
         size_bytes INTEGER,
         uploaded_by TEXT,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
     """)
 
@@ -36,16 +36,16 @@ def migrate():
         config_path TEXT, -- Used for TTS config or ASR vocab
         parent_job_id TEXT, -- Link to training_jobs
         metrics_json TEXT, -- JSON blob: {"wer": 0.15, "loss": 0.02}
-        is_active BOOLEAN DEFAULT 0, -- Only one active per type
+        is_active BOOLEAN DEFAULT FALSE, -- Only one active per type
         status TEXT DEFAULT 'staged', -- staged, production, archived, discarded
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY(parent_job_id) REFERENCES training_jobs(id)
     )
     """)
 
     # 3. Seed Initial Production Models
     # ASR Model — v1.4.0 MMS-300M + KenLM 4-gram unpruned
-    cursor.execute("SELECT id FROM model_versions WHERE model_type = 'asr' AND is_active = 1")
+    cursor.execute("SELECT id FROM model_versions WHERE model_type = 'asr' AND is_active = TRUE")
     if not cursor.fetchone():
         import json as _json
         _asr_metrics = _json.dumps({
@@ -59,12 +59,12 @@ def migrate():
             VALUES ('5b6664ca-ea5f-4c47-ace0-4bca3c01334d', 'asr', 'v1.4.0-mms300m-kenlm',
                     'asr/model/wav2vec2-mms300m-nepali/final',
                     'asr/model/wav2vec2-mms300m-nepali/final/vocab.json',
-                    ?, 1, 'production')
+                    %s, TRUE, 'production')
         """, (_asr_metrics,))
         print("Seeded production ASR model version (v1.4.0 MMS-300M + KenLM).")
 
     # TTS Model — multi-speaker Nepali VITS (arclogi-vits-v1)
-    cursor.execute("SELECT id FROM model_versions WHERE model_type = 'tts' AND is_active = 1")
+    cursor.execute("SELECT id FROM model_versions WHERE model_type = 'tts' AND is_active = TRUE")
     if not cursor.fetchone():
         import json as _json
         _tts_metrics = _json.dumps({
@@ -78,7 +78,7 @@ def migrate():
             VALUES ('cf7ad3e6-179e-44ca-a970-bdd783b350ee', 'tts', 'arclogi-vits-v1',
                     'tts/model/vits_nepali_multispeaker/model.pth',
                     'tts/model/vits_nepali_multispeaker/config.json',
-                    ?, 1, 'production')
+                    %s, TRUE, 'production')
         """, (_tts_metrics,))
         print("Seeded production TTS model version (arclogi-vits-v1 multi-speaker VITS).")
 

@@ -14,7 +14,7 @@ services:
   redis:
     image: "redis:7-alpine"
     ports:
-      - "127.0.0.1:6379:6379"
+      - "127.0.0.1:6382:6379"
     restart: unless-stopped
 
   db_migration:
@@ -77,7 +77,7 @@ services:
 
   asr_worker:
     image: nepali-stt-tts-backend:local
-    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q asr_queue --loglevel=info --pool=solo
+    command: /opt/venv/bin/celery -A api.celery_worker.celery worker -Q asr_queue --loglevel=info --pool=solo -B
     volumes:
       - "./asr:/app/asr"
       - "./tts:/app/tts"

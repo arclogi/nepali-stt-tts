@@ -27,7 +27,7 @@ class TTSService:
         from api.utils.db import get_db_connection
         try:
             with get_db_connection() as conn:
-                active = conn.execute("SELECT id FROM model_versions WHERE model_type = 'tts' AND is_active = 1").fetchone()
+                active = conn.execute("SELECT id FROM model_versions WHERE model_type = 'tts' AND is_active = TRUE").fetchone()
             if active:
                 logger.info(f"MLOPS: Hot-swapping TTS weights to {active['id']} via registry...")
                 registry.activate(active['id'])
@@ -77,7 +77,7 @@ class TTSService:
                             # Log shadow metrics to DB
                             with get_db_connection() as conn:
                                 conn.execute(
-                                    "INSERT INTO model_metrics (model_id, metric_name, metric_value, dataset) VALUES (?, ?, ?, ?)",
+                                    "INSERT INTO model_metrics (model_id, metric_name, metric_value, dataset) VALUES (%s, %s, %s, %s)",
                                     (shadow_provider.model_id, 'latency_ms', shadow_latency, 'live_shadow')
                                 )
                                 conn.commit()

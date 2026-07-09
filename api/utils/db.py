@@ -1,94 +1,92 @@
-import sqlite3
+import psycopg2
+import psycopg2.pool
+import psycopg2.extras
 import os
 from api.utils.config import settings
 from contextlib import contextmanager
-from queue import Queue, Empty
-from threading import Lock
 from typing import Optional
 
-# Connection pool configuration — configurable via env var for VM scaling
+# Connection pool configuration
 POOL_SIZE = int(os.environ.get("DB_POOL_SIZE", "10"))
-POOL_TIMEOUT = 5.0  # seconds
 
+class PostgresConnectionWrapper:
+    """
+    Wraps psycopg2 connection to mimic any behavior.
+    Specifically, implements conn.execute(query, params) which returns a cursor.
+    """
+    def __init__(self, conn):
+        self._conn = conn
 
-class SQLiteConnectionPool:
-    """
-    Simple connection pool for SQLite with thread-safe access.
-    Provides better performance under concurrent load.
-    """
-    
-    def __init__(self, db_path: str, pool_size: int = POOL_SIZE):
-        self.db_path = db_path
-        self.pool_size = pool_size
-        self._pool: Queue = Queue(maxsize=pool_size)
-        self._lock = Lock()
-        self._initialized = False
-    
-    def _create_connection(self) -> sqlite3.Connection:
-        """Create a new database connection with optimized settings."""
-        conn = sqlite3.connect(self.db_path, check_same_thread=False)
-        conn.row_factory = sqlite3.Row
-        # Enable Write-Ahead Logging for superior concurrency
-        conn.execute("PRAGMA journal_mode=WAL;")
-        # Set a busy timeout to wait for locks to clear (5000ms)
-        conn.execute("PRAGMA busy_timeout = 5000;")
-        # Enable foreign keys
-        conn.execute("PRAGMA foreign_keys = ON;")
-        return conn
-    
-    def _initialize_pool(self):
-        """Initialize the connection pool."""
-        if self._initialized:
-            return
+    def execute(self, query, params=None):
+        cur = self._conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cur.execute(query, params)
+        return cur
         
-        with self._lock:
-            if self._initialized:
-                return
-            
-            for _ in range(self.pool_size):
-                self._pool.put(self._create_connection())
-            
+    def executemany(self, query, params_seq):
+        cur = self._conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cur.executemany(query, params_seq)
+        return cur
+
+    def commit(self):
+        self._conn.commit()
+
+    def rollback(self):
+        self._conn.rollback()
+
+    def close(self):
+        self._conn.close()
+
+    def __getattr__(self, name):
+        return getattr(self._conn, name)
+
+
+class PostgresConnectionPool:
+    """
+    Connection pool for PostgreSQL with thread-safe access.
+    """
+    def __init__(self, db_url: str, minconn: int = 1, maxconn: int = POOL_SIZE):
+        self.db_url = db_url
+        self.minconn = minconn
+        self.maxconn = maxconn
+        self._pool = None
+        self._initialized = False
+
+    def _initialize_pool(self):
+        if not self._initialized:
+            self._pool = psycopg2.pool.ThreadedConnectionPool(
+                self.minconn,
+                self.maxconn,
+                self.db_url,
+                cursor_factory=psycopg2.extras.RealDictCursor
+            )
             self._initialized = True
-    
-    def get_connection(self, timeout: float = POOL_TIMEOUT) -> sqlite3.Connection:
-        """Get a connection from the pool."""
+
+    def get_connection(self):
         if not self._initialized:
             self._initialize_pool()
-        
-        try:
-            return self._pool.get(timeout=timeout)
-        except Empty:
-            # Pool exhausted, create a temporary connection
-            return self._create_connection()
-    
-    def return_connection(self, conn: sqlite3.Connection):
-        """Return a connection to the pool."""
-        try:
-            self._pool.put_nowait(conn)
-        except:
-            # Pool full, close the connection
-            conn.close()
-    
+        conn = self._pool.getconn()
+        return PostgresConnectionWrapper(conn)
+
+    def return_connection(self, wrapped_conn):
+        if self._initialized and self._pool:
+            self._pool.putconn(wrapped_conn._conn)
+
     def close_all(self):
-        """Close all connections in the pool."""
-        while not self._pool.empty():
-            try:
-                conn = self._pool.get_nowait()
-                conn.close()
-            except Empty:
-                break
+        if self._initialized and self._pool:
+            self._pool.closeall()
+            self._initialized = False
 
 
 # Global connection pool instance
-_db_pool: Optional[SQLiteConnectionPool] = None
+_db_pool: Optional[PostgresConnectionPool] = None
 _pool_pid: Optional[int] = None
 
-def get_db_pool() -> SQLiteConnectionPool:
+def get_db_pool() -> PostgresConnectionPool:
     """Get or create the global connection pool."""
     global _db_pool, _pool_pid
     current_pid = os.getpid()
     if _db_pool is None or _pool_pid != current_pid:
-        _db_pool = SQLiteConnectionPool(settings.DATABASE_PATH)
+        _db_pool = PostgresConnectionPool(settings.DATABASE_URL)
         _pool_pid = current_pid
     return _db_pool
 
@@ -97,19 +95,7 @@ def get_db_pool() -> SQLiteConnectionPool:
 def get_db_connection():
     """
     Context manager for database connections with automatic pooling.
-
-    Usage:
-        with get_db_connection() as conn:
-            conn.execute("SELECT * FROM users")
-
-    Audit fix: if the caller raises, we explicitly `rollback()` before
-    returning the connection to the pool. Without this, a half-written
-    transaction (e.g., INSERT followed by an unhandled exception before
-    the explicit `conn.commit()`) would sit pending on the connection,
-    and the NEXT pool consumer would inherit it — and either commit
-    someone else's writes or hit a "cannot start a transaction within
-    a transaction" error. Rolling back here keeps the pool's
-    transaction state clean across reuse.
+    Yields a wrapper that behaves like sqlite3 (with .execute returning a cursor).
     """
     pool = get_db_pool()
     conn = pool.get_connection()
@@ -122,17 +108,16 @@ def get_db_connection():
             pass
         raise
     finally:
+        # SQLite operates with autocommit on some statements, but here we enforce pending rollback
+        # if the caller forgot to commit, to avoid leaking transactions in the pool.
+        try:
+            conn.rollback()
+        except:
+            pass
         pool.return_connection(conn)
 
 
-# Legacy function for backward compatibility (deprecated)
+# Legacy function for backward compatibility
 def get_db_connection_legacy():
-    """
-    Legacy function - returns a new connection without pooling.
-    DEPRECATED: Use get_db_connection() context manager instead.
-    """
-    conn = sqlite3.connect(settings.DATABASE_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA busy_timeout = 5000;")
-    return conn
+    conn = psycopg2.connect(settings.DATABASE_URL, cursor_factory=psycopg2.extras.RealDictCursor)
+    return PostgresConnectionWrapper(conn)

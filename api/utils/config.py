@@ -53,7 +53,8 @@ class Settings(BaseSettings):
     DEVICE: str = "auto"
 
     # Database Settings
-    DATABASE_PATH: str = str(BASE_DIR / "database" / "arclogi.db")
+    # Reads postgres connection string from the environment, no hardcoding
+    DATABASE_URL: str = "postgresql://localhost/arclogi"
 
     # Redis Settings
     REDIS_URL: str = "redis://localhost:6379/0"

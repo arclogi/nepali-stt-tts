@@ -89,7 +89,7 @@ class ModelRegistry:
             # stateless HTTP client and needs no local artifact.
             with get_db_connection() as conn:
                 row = conn.execute(
-                    "SELECT * FROM model_versions WHERE model_type = ? AND provider = ? "
+                    "SELECT * FROM model_versions WHERE model_type = %s AND provider = %s "
                     "ORDER BY is_active DESC, created_at DESC LIMIT 1",
                     (model_type, engine),
                 ).fetchone()
@@ -117,7 +117,7 @@ class ModelRegistry:
         """Loads and activates a model, making it the primary production instance."""
         with self._lock:
             with get_db_connection() as conn:
-                target = conn.execute("SELECT * FROM model_versions WHERE id = ?", (model_id,)).fetchone()
+                target = conn.execute("SELECT * FROM model_versions WHERE id = %s", (model_id,)).fetchone()
             
             if not target:
                 logger.error(f"Registry Activation Failure: Model {model_id} not found in database.")
@@ -209,9 +209,9 @@ class ModelRegistry:
                 # Update DB state
                 with get_db_connection() as conn:
                     # Deactivate current active model
-                    conn.execute("UPDATE model_versions SET is_active = 0, status = 'archived' WHERE model_type = ? AND is_active = 1", (model_type,))
+                    conn.execute("UPDATE model_versions SET is_active = FALSE, status = 'archived' WHERE model_type = %s AND is_active = TRUE", (model_type,))
                     # Activate new target
-                    conn.execute("UPDATE model_versions SET is_active = 1, status = 'production', device = ? WHERE id = ?", (str(self.device), model_id))
+                    conn.execute("UPDATE model_versions SET is_active = TRUE, status = 'production', device = %s WHERE id = %s", (str(self.device), model_id))
                     conn.commit()
 
                 logger.info(f"Registry: Hot-swap complete. {model_type.upper()} is now running {target['version_tag']} on {self.device}")
@@ -230,7 +230,7 @@ class ModelRegistry:
         with self._lock:
             with get_db_connection() as conn:
                 previous = conn.execute(
-                    "SELECT id FROM model_versions WHERE model_type = ? AND status = 'archived' ORDER BY created_at DESC LIMIT 1",
+                    "SELECT id FROM model_versions WHERE model_type = %s AND status = 'archived' ORDER BY created_at DESC LIMIT 1",
                     (model_type,)
                 ).fetchone()
 
@@ -249,7 +249,7 @@ class ModelRegistry:
 
         with self._lock:
             with get_db_connection() as conn:
-                target = conn.execute("SELECT * FROM model_versions WHERE id = ?", (model_id,)).fetchone()
+                target = conn.execute("SELECT * FROM model_versions WHERE id = %s", (model_id,)).fetchone()
             
             if not target:
                 logger.error(f"Registry Shadow Failure: Model {model_id} not found in database.")
@@ -271,7 +271,7 @@ class ModelRegistry:
                     logger.info(f"Registry: Shadow deployment deactivated for {model_type.upper()}")
                 
                 with get_db_connection() as conn:
-                     conn.execute("UPDATE model_versions SET shadow_percentage = 0 WHERE id = ?", (model_id,))
+                     conn.execute("UPDATE model_versions SET shadow_percentage = 0 WHERE id = %s", (model_id,))
                      conn.commit()
                 return True
 
@@ -303,8 +303,8 @@ class ModelRegistry:
 
                 with get_db_connection() as conn:
                     # Reset all shadow percentages for this type
-                    conn.execute("UPDATE model_versions SET shadow_percentage = 0 WHERE model_type = ?", (model_type,))
-                    conn.execute("UPDATE model_versions SET shadow_percentage = ? WHERE id = ?", (percentage, model_id))
+                    conn.execute("UPDATE model_versions SET shadow_percentage = 0 WHERE model_type = %s", (model_type,))
+                    conn.execute("UPDATE model_versions SET shadow_percentage = %s WHERE id = %s", (percentage, model_id))
                     conn.commit()
 
                 logger.info(f"Registry: SHADOW mode activated for {model_type.upper()} {target['version_tag']} receiving {percentage}% traffic.")
@@ -330,7 +330,7 @@ class ModelRegistry:
         # Check current active ID in DB
         with get_db_connection() as conn:
             active_db = conn.execute(
-                "SELECT id FROM model_versions WHERE model_type = ? AND is_active = 1", 
+                "SELECT id FROM model_versions WHERE model_type = %s AND is_active = TRUE", 
                 (model_type,)
             ).fetchone()
         
@@ -358,7 +358,7 @@ class ModelRegistry:
             # Check DB for any model with shadow_percentage > 0
             with get_db_connection() as conn:
                 shadow_db = conn.execute(
-                    "SELECT id, shadow_percentage FROM model_versions WHERE model_type = ? AND shadow_percentage > 0",
+                    "SELECT id, shadow_percentage FROM model_versions WHERE model_type = %s AND shadow_percentage > 0",
                     (m_type,)
                 ).fetchone()
             

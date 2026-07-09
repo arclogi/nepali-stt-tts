@@ -281,8 +281,8 @@ class TestApiTokenSystem:
         email = "test-super@example.com"
         with get_db_connection() as conn:
             conn.execute(
-                "INSERT OR IGNORE INTO users (email, password_hash, role, is_active, tier) "
-                "VALUES (?, ?, 'super_admin', 1, 'free')",
+                "INSERT INTO users (email, password_hash, role, is_active, tier) "
+                "VALUES (%s, %s, 'super_admin', TRUE, 'free') ON CONFLICT DO NOTHING",
                 (email, "x:y"),
             )
             conn.commit()
@@ -293,8 +293,8 @@ class TestApiTokenSystem:
                 )
                 assert state.tts_total == credits_mod.MONTHLY_GRANTS["enterprise"]["tts"]
             finally:
-                conn.execute("DELETE FROM user_credits WHERE user_email = ?", (email,))
-                conn.execute("DELETE FROM users WHERE email = ?", (email,))
+                conn.execute("DELETE FROM user_credits WHERE user_email = %s", (email,))
+                conn.execute("DELETE FROM users WHERE email = %s", (email,))
                 conn.commit()
 
     def test_display_prefix_emits_consistent_random_chars_across_service_tags(self):

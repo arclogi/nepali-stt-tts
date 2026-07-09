@@ -197,7 +197,7 @@ async def google_callback(
     # ── 4. db lookup + merge guard ──
     is_internal = email.endswith("@arclogi.com")
     with get_db_connection() as conn:
-        user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+        user = conn.execute("SELECT * FROM users WHERE email = %s", (email,)).fetchone()
 
         if not user:
             assigned_role = "staff" if is_internal else "user"
@@ -207,7 +207,7 @@ async def google_callback(
             # through forgot-password if they want a local credential.
             random_pw = LaboratorySecurity.hash_password(secrets.token_urlsafe(32))
             cursor = conn.execute(
-                "INSERT INTO users (email, password_hash, role, is_active, auth_provider, full_name, profile_picture) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO users (email, password_hash, role, is_active, auth_provider, full_name, profile_picture) VALUES (%s, %s, %s, %s, %s, %s, %s)",
                 (email, random_pw, assigned_role, 1, "google", name, picture),
             )
             user_id = cursor.lastrowid
@@ -230,7 +230,7 @@ async def google_callback(
             user_id = user["id"]
             role = user["role"]
             conn.execute(
-                "UPDATE users SET full_name = ?, profile_picture = ? WHERE id = ?",
+                "UPDATE users SET full_name = %s, profile_picture = %s WHERE id = %s",
                 (name, picture, user_id),
             )
             conn.commit()

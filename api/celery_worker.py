@@ -173,7 +173,7 @@ def asr_transcribe_task(audio_data_b64: str, user_email: str = None, charge: dic
         try:
             with get_db_connection() as conn:
                 conn.execute(
-                    "INSERT INTO user_history (user_email, service, content) VALUES (?, ?, ?)",
+                    "INSERT INTO user_history (user_email, service, content) VALUES (%s, %s, %s)",
                     (user_email, 'asr', result.get('transcription'))
                 )
                 conn.commit()
@@ -219,7 +219,7 @@ def tts_synthesize_task(text: str, voice: str, tempo: float = 1.0, pitch: float 
             try:
                 with get_db_connection() as conn:
                     conn.execute(
-                        "INSERT INTO user_history (user_email, service, content) VALUES (?, ?, ?)",
+                        "INSERT INTO user_history (user_email, service, content) VALUES (%s, %s, %s)",
                         (user_email, 'tts', text)
                     )
                     conn.commit()
@@ -274,11 +274,11 @@ def cleanup_stale_logs(days: int = 7):
     try:
         with get_db_connection() as conn:
             # Cleanup request logs
-            cursor = conn.execute("DELETE FROM api_requests WHERE timestamp < ?", (cutoff_date,))
+            cursor = conn.execute("DELETE FROM api_requests WHERE timestamp < %s", (cutoff_date,))
             deleted_reqs = cursor.rowcount
 
             # Cleanup audit logs (optional, but good for storage)
-            cursor = conn.execute("DELETE FROM audit_logs WHERE timestamp < ?", (cutoff_date,))
+            cursor = conn.execute("DELETE FROM audit_logs WHERE timestamp < %s", (cutoff_date,))
             deleted_audit = cursor.rowcount
 
             conn.commit()
@@ -314,7 +314,7 @@ def train_model_task(
 
     with get_db_connection() as conn:
         conn.execute(
-            "UPDATE training_jobs SET status = 'training', pid = ? WHERE id = ?",
+            "UPDATE training_jobs SET status = 'training', pid = %s WHERE id = %s",
             (self.request.id, job_id)
         )
         conn.commit()
@@ -336,7 +336,7 @@ def train_model_task(
         # Mark as failed in DB
         with get_db_connection() as conn:
             conn.execute(
-                "UPDATE training_jobs SET status = 'failed', logs = ?, end_time = CURRENT_TIMESTAMP WHERE id = ?",
+                "UPDATE training_jobs SET status = 'failed', logs = %s, end_time = CURRENT_TIMESTAMP WHERE id = %s",
                 (str(e), job_id)
             )
             conn.commit()

@@ -100,7 +100,7 @@ class TrainingManager:
         if not self.validate_dataset(dataset_path):
              self.log_event(job_id, "TRAIN_FAILURE: Invalid dataset path (Security Constraint).")
              with get_db_connection() as conn:
-                 conn.execute("UPDATE training_jobs SET status = 'failed', logs = ?, end_time = CURRENT_TIMESTAMP WHERE id = ?", ("Invalid dataset path", job_id))
+                 conn.execute("UPDATE training_jobs SET status = 'failed', logs = %s, end_time = CURRENT_TIMESTAMP WHERE id = %s", ("Invalid dataset path", job_id))
                  conn.commit()
              return
 
@@ -154,7 +154,7 @@ class TrainingManager:
 
             # Finalize
             with get_db_connection() as conn:
-                conn.execute("UPDATE training_jobs SET status = 'completed', end_time = CURRENT_TIMESTAMP, current_epoch = ? WHERE id = ?", (epochs, job_id))
+                conn.execute("UPDATE training_jobs SET status = 'completed', end_time = CURRENT_TIMESTAMP, current_epoch = %s WHERE id = %s", (epochs, job_id))
 
                 version_id = str(uuid.uuid4())
                 version_tag = f"v{datetime.utcnow().strftime('%Y%m%d.%H%M%S')}-candidate"
@@ -180,7 +180,7 @@ class TrainingManager:
         except Exception as e:
             self.log_event(job_id, f"TRAIN_FAILURE: {str(e)}")
             with get_db_connection() as conn:
-                conn.execute("UPDATE training_jobs SET status = 'failed', logs = ?, end_time = CURRENT_TIMESTAMP WHERE id = ?", (str(e), job_id))
+                conn.execute("UPDATE training_jobs SET status = 'failed', logs = %s, end_time = CURRENT_TIMESTAMP WHERE id = %s", (str(e), job_id))
                 conn.commit()
             if 'provider' in locals():
                  provider.unload()

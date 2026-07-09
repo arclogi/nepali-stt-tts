@@ -29,7 +29,7 @@ def _ensure_job_owner(job_id: str, user: dict) -> dict:
     """Return the row if `user` owns it or is super_admin; else raise."""
     with get_db_connection() as conn:
         row = conn.execute(
-            "SELECT * FROM training_jobs WHERE id = ?", (job_id,)
+            "SELECT * FROM training_jobs WHERE id = %s", (job_id,)
         ).fetchone()
     if not row:
         raise HTTPException(status_code=404, detail="Job not found")
@@ -48,7 +48,7 @@ async def start_training(data: TrainingRequest, user: dict = Depends(get_current
     # /mlops/datasets/register (which now also enforces containment).
     with get_db_connection() as conn:
         dataset_row = conn.execute(
-            "SELECT id, path, uploaded_by FROM datasets WHERE id = ?", (data.dataset_id,)
+            "SELECT id, path, uploaded_by FROM datasets WHERE id = %s", (data.dataset_id,)
         ).fetchone()
     if not dataset_row:
         raise HTTPException(status_code=404, detail="Dataset not found.")
@@ -62,7 +62,7 @@ async def start_training(data: TrainingRequest, user: dict = Depends(get_current
     job_id = str(uuid.uuid4())
     with get_db_connection() as conn:
         conn.execute(
-            "INSERT INTO training_jobs (id, model_type, dataset_path, total_epochs, created_by) VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO training_jobs (id, model_type, dataset_path, total_epochs, created_by) VALUES (%s, %s, %s, %s, %s)",
             (job_id, data.model_type, dataset["path"], data.epochs, user["email"]),
         )
         conn.commit()
@@ -83,7 +83,7 @@ async def start_training(data: TrainingRequest, user: dict = Depends(get_current
         logger.error(f"Training enqueue failed: {e}")
         with get_db_connection() as conn:
             conn.execute(
-                "UPDATE training_jobs SET status = 'failed', logs = ? WHERE id = ?",
+                "UPDATE training_jobs SET status = 'failed', logs = %s WHERE id = %s",
                 (str(e), job_id),
             )
             conn.commit()
@@ -105,7 +105,7 @@ async def stop_training(job_id: str, user: dict = Depends(get_current_user)):
 
         with get_db_connection() as conn:
             conn.execute(
-                "UPDATE training_jobs SET status = 'stopped', end_time = CURRENT_TIMESTAMP WHERE id = ?",
+                "UPDATE training_jobs SET status = 'stopped', end_time = CURRENT_TIMESTAMP WHERE id = %s",
                 (job_id,),
             )
             conn.commit()
@@ -130,7 +130,7 @@ async def list_training_jobs(user: dict = Depends(get_current_user)):
             ).fetchall()
         else:
             jobs = conn.execute(
-                "SELECT * FROM training_jobs WHERE created_by = ? ORDER BY start_time DESC LIMIT 50",
+                "SELECT * FROM training_jobs WHERE created_by = %s ORDER BY start_time DESC LIMIT 50",
                 (user["email"],),
             ).fetchall()
     return [dict(j) for j in jobs]
@@ -140,7 +140,7 @@ async def list_training_jobs(user: dict = Depends(get_current_user)):
 async def get_job_details(job_id: str, user: dict = Depends(get_current_user)):
     role = (user.get("role") or "").lower()
     with get_db_connection() as conn:
-        job = conn.execute("SELECT * FROM training_jobs WHERE id = ?", (job_id,)).fetchone()
+        job = conn.execute("SELECT * FROM training_jobs WHERE id = %s", (job_id,)).fetchone()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     job = dict(job)

@@ -9,7 +9,7 @@ Idempotent — safe to run repeatedly.
 """
 import json
 import os
-import sqlite3
+import psycopg2
 import sys
 import uuid
 from pathlib import Path
@@ -46,9 +46,9 @@ WER_PCT = round(NEW_METRICS["wer"] * 100, 2)
 CER_PCT = round(NEW_METRICS["cer"] * 100, 2)
 
 
-def _ensure_metrics_columns(cur: sqlite3.Cursor) -> None:
+def _ensure_metrics_columns(cur: any) -> None:
     """Make sure model_versions has the columns we want to write."""
-    existing = {row[1] for row in cur.execute("PRAGMA table_info(model_versions)")}
+    existing = {row[0] for row in cur.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'model_versions'")}
     if "metrics_json" not in existing:
         cur.execute("ALTER TABLE model_versions ADD COLUMN metrics_json TEXT")
     if "config_path" not in existing:
@@ -60,25 +60,25 @@ def _ensure_metrics_columns(cur: sqlite3.Cursor) -> None:
 
 
 def main() -> None:
-    db_path = Path(settings.DATABASE_PATH)
+    db_path = Path(settings.DATABASE_URL)
     if not db_path.exists():
         print(f"Database missing at {db_path} — nothing to migrate.")
         return
 
     print(f"Reseeding ASR rows for {NEW_VERSION} in {db_path}…")
-    conn = sqlite3.connect(db_path)
-    conn.row_factory = sqlite3.Row
+    conn = psycopg2.connect(db_path)
+
     cur = conn.cursor()
 
     # ── asr_models (legacy display table) ──────────────────────────────────
     cur.execute("DELETE FROM asr_models WHERE name = 'XLSR-53 Nepali'")
-    cur.execute("UPDATE asr_models SET is_active = 0")  # ensure single active
+    cur.execute("UPDATE asr_models SET is_active = FALSE")  # ensure single active
 
     cur.execute(
         """
         INSERT OR REPLACE INTO asr_models
         (name, version, file_path, wer_score, cer_score, dataset_source, parameters, is_active)
-        VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, TRUE)
         """,
         (NEW_NAME, NEW_VERSION, NEW_FILE_PATH, WER_PCT, CER_PCT, NEW_DATASET, NEW_PARAMS),
     )
@@ -90,23 +90,24 @@ def main() -> None:
 
     existing = cur.execute(
         "SELECT id FROM model_versions WHERE model_type = 'asr' ORDER BY is_active DESC, created_at DESC LIMIT 1"
-    ).fetchone()
+    )
+    already = cur.fetchone()
     if existing:
         version_id = existing["id"]
         cur.execute(
             """
             UPDATE model_versions
-               SET version_tag = ?,
-                   file_path = ?,
-                   config_path = ?,
+               SET version_tag = %s,
+                   file_path = %s,
+                   config_path = %s,
                    provider = 'default',
                    framework = 'pytorch',
-                   artifact_uri = ?,
-                   metrics_json = ?,
-                   is_active = 1,
+                   artifact_uri = %s,
+                   metrics_json = %s,
+                   is_active = TRUE,
                    status = 'production',
                    lifecycle_state = 'production'
-             WHERE id = ?
+             WHERE id = %s
             """,
             (
                 NEW_VERSION,
@@ -119,8 +120,8 @@ def main() -> None:
         )
         # Archive any other ASR rows so only one is active
         cur.execute(
-            "UPDATE model_versions SET is_active = 0, status = 'archived' "
-            "WHERE model_type = 'asr' AND id != ?",
+            "UPDATE model_versions SET is_active = FALSE, status = 'archived' "
+            "WHERE model_type = 'asr' AND id != %s",
             (version_id,),
         )
         action = "updated"
@@ -131,7 +132,7 @@ def main() -> None:
             INSERT INTO model_versions
             (id, model_type, version_tag, file_path, config_path, provider, framework,
              artifact_uri, metrics_json, is_active, status, lifecycle_state)
-            VALUES (?, 'asr', ?, ?, ?, 'default', 'pytorch', ?, ?, 1, 'production', 'production')
+            VALUES (%s, 'asr', %s, %s, %s, 'default', 'pytorch', %s, %s, TRUE, 'production', 'production')
             """,
             (
                 version_id,

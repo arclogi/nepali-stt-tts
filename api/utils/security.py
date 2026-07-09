@@ -76,7 +76,7 @@ class LaboratorySecurity:
         try:
             with get_db_connection() as conn:
                 result = conn.execute(
-                    "SELECT 1 FROM token_blacklist WHERE token_jti = ?",
+                    "SELECT 1 FROM token_blacklist WHERE token_jti = %s",
                     (jti,),
                 ).fetchone()
             return bool(result)

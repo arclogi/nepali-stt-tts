@@ -42,6 +42,7 @@ async def stress_tts(client, pbar):
             print(f"TTS Request failed: {resp.status_code} {resp.text}")
             return False
     except Exception as e:
+        conn.rollback()
         print(f"TTS Stress Exception: {e}")
         return False
     finally:
@@ -85,6 +86,7 @@ async def stress_asr(client, pbar):
             print(f"ASR Request failed: {resp.status_code} {resp.text}")
             return False
     except Exception as e:
+        conn.rollback()
         print(f"ASR Stress Exception: {e}")
         return False
     finally:

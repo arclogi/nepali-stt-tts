@@ -10,7 +10,7 @@ cannot mint long-lived API tokens — the /tokens page prompts them to
 Existing rows default to 'free'. The seeded admin@arclogi.com row is
 promoted to 'enterprise' so the team can mint tokens immediately.
 """
-import sqlite3
+import psycopg2
 import sys
 from pathlib import Path
 
@@ -19,17 +19,19 @@ sys.path.append(str(Path(__file__).resolve().parent.parent))
 from api.utils.config import settings
 
 
-def _has_column(conn: sqlite3.Connection, table: str, column: str) -> bool:
-    cur = conn.execute(f"PRAGMA table_info({table})")
-    return any(row[1] == column for row in cur.fetchall())
+def _has_column(conn: any, table: str, column: str) -> bool:
+    cur = conn.cursor()
+    cur.execute(f"SELECT column_name FROM information_schema.columns WHERE table_name = '{table}'")
+    return any(row[0] == column for row in cur.fetchall())
 
 
 def migrate():
-    print(f"Adding users.tier column in {settings.DATABASE_PATH}...")
-    conn = sqlite3.connect(settings.DATABASE_PATH)
+    print(f"Adding users.tier column in {settings.DATABASE_URL}...")
+    conn = psycopg2.connect(settings.DATABASE_URL)
     try:
         if not _has_column(conn, "users", "tier"):
-            conn.execute(
+            cur = conn.cursor()
+            cur.execute(
                 "ALTER TABLE users ADD COLUMN tier TEXT NOT NULL DEFAULT 'free' "
                 "CHECK (tier IN ('free','builder','scale','enterprise'))"
             )
@@ -39,7 +41,8 @@ def migrate():
 
         # Seed the canonical super_admin to enterprise so the bootstrap team
         # can mint tokens without first running through a billing flow.
-        cur = conn.execute(
+        cur = conn.cursor()
+        cur.execute(
             "UPDATE users SET tier = 'enterprise' WHERE email = 'admin@arclogi.com' AND tier != 'enterprise'"
         )
         if cur.rowcount:

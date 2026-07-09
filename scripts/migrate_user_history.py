@@ -1,4 +1,4 @@
-import sqlite3
+import psycopg2
 import os
 import sys
 
@@ -6,12 +6,12 @@ sys.path.append(os.getcwd())
 from api.utils.config import settings
 
 def migrate():
-    db_path = settings.DATABASE_PATH
+    db_path = settings.DATABASE_URL
     
     # Ensure database directory exists
     os.makedirs(os.path.dirname(db_path), exist_ok=True)
 
-    conn = sqlite3.connect(db_path)
+    conn = psycopg2.connect(db_path)
     cursor = conn.cursor()
 
     try:
@@ -19,11 +19,11 @@ def migrate():
         print("Creating user_history table...")
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS user_history (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id SERIAL PRIMARY KEY,
                 user_email TEXT NOT NULL,
                 service TEXT NOT NULL, -- 'asr' or 'tts'
                 content TEXT NOT NULL,
-                timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+                timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         ''')
         
@@ -35,6 +35,7 @@ def migrate():
         print("Migration COMPLETED: user_history table established.")
         
     except Exception as e:
+        conn.rollback()
         print(f"Migration FAILED: {e}")
         conn.rollback()
     finally:

@@ -13,7 +13,7 @@ Schema decisions:
   api/routers/admin.get_current_user when a Bearer token starting with
   `gunj_` is presented.
 """
-import sqlite3
+import psycopg2
 import sys
 from pathlib import Path
 
@@ -24,14 +24,14 @@ from api.utils.config import settings
 
 
 def migrate():
-    print(f"Migrating api_tokens table in {settings.DATABASE_PATH}...")
-    conn = sqlite3.connect(settings.DATABASE_PATH)
+    print(f"Migrating api_tokens table in {settings.DATABASE_URL}...")
+    conn = psycopg2.connect(settings.DATABASE_URL)
     cur = conn.cursor()
 
     cur.execute(
         """
         CREATE TABLE IF NOT EXISTS api_tokens (
-            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            id            SERIAL PRIMARY KEY,
             user_email    TEXT NOT NULL,
             name          TEXT NOT NULL,
             service       TEXT NOT NULL CHECK (service IN ('asr','tts','both')),
@@ -39,9 +39,9 @@ def migrate():
             token_hash    TEXT NOT NULL UNIQUE,
             quota_total   INTEGER NOT NULL,
             quota_used    INTEGER NOT NULL DEFAULT 0,
-            created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
-            expires_at    DATETIME NOT NULL,
-            last_used_at  DATETIME,
+            created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            expires_at    TIMESTAMP NOT NULL,
+            last_used_at  TIMESTAMP,
             revoked       INTEGER NOT NULL DEFAULT 0
         )
         """

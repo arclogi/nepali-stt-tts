@@ -195,7 +195,7 @@ async def upload_dataset(
 
         with get_db_connection() as conn:
             conn.execute(
-                "INSERT INTO datasets (id, name, description, path, format, sample_count, size_bytes, uploaded_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO datasets (id, name, description, path, format, sample_count, size_bytes, uploaded_by) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
                 (dataset_id, name, description, extract_path, "wav_folder", sample_count, size_bytes, user["email"]),
             )
             conn.commit()
@@ -246,7 +246,7 @@ async def register_dataset(data: DatasetRegister, user: dict = Depends(get_curre
 
     with get_db_connection() as conn:
         conn.execute(
-            "INSERT INTO datasets (id, name, description, path, size_bytes, uploaded_by) VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO datasets (id, name, description, path, size_bytes, uploaded_by) VALUES (%s, %s, %s, %s, %s, %s)",
             (dataset_id, data.name, data.description, resolved, size, user["email"]),
         )
         conn.commit()
@@ -256,7 +256,7 @@ async def register_dataset(data: DatasetRegister, user: dict = Depends(get_curre
 async def delete_dataset(dataset_id: str, user: dict = Depends(get_current_user)):
     with get_db_connection() as conn:
         target = conn.execute(
-            "SELECT path, uploaded_by FROM datasets WHERE id = ?", (dataset_id,)
+            "SELECT path, uploaded_by FROM datasets WHERE id = %s", (dataset_id,)
         ).fetchone()
         if not target:
             raise HTTPException(status_code=404, detail="Dataset not found")
@@ -277,7 +277,7 @@ async def delete_dataset(dataset_id: str, user: dict = Depends(get_current_user)
         if os.path.abspath(target["path"]).startswith(os.path.abspath(allowed_base) + os.sep):
             shutil.rmtree(target["path"], ignore_errors=True)
 
-        conn.execute("DELETE FROM datasets WHERE id = ?", (dataset_id,))
+        conn.execute("DELETE FROM datasets WHERE id = %s", (dataset_id,))
         conn.commit()
     return {"status": "success", "message": "Dataset and associated files removed."}
 
@@ -285,7 +285,7 @@ async def delete_dataset(dataset_id: str, user: dict = Depends(get_current_user)
 async def list_model_versions(model_type: str):
     with get_db_connection() as conn:
         versions = conn.execute(
-            "SELECT * FROM model_versions WHERE model_type = ? ORDER BY created_at DESC",
+            "SELECT * FROM model_versions WHERE model_type = %s ORDER BY created_at DESC",
             (model_type,)
         ).fetchall()
 
@@ -303,7 +303,7 @@ async def model_action(version_id: str, data: ModelAction, user: dict = Depends(
     # any heavy work — the registry calls below open their own connections and
     # must not run while we hold one from the pool (audit H4).
     with get_db_connection() as conn:
-        row = conn.execute("SELECT * FROM model_versions WHERE id = ?", (version_id,)).fetchone()
+        row = conn.execute("SELECT * FROM model_versions WHERE id = %s", (version_id,)).fetchone()
     target = dict(row) if row else None
 
     if not target and data.action != "rollback":
@@ -349,7 +349,7 @@ async def model_action(version_id: str, data: ModelAction, user: dict = Depends(
             await asyncio.to_thread(shutil.rmtree, artifact_path, ignore_errors=True)
 
         with get_db_connection() as conn:
-            conn.execute("DELETE FROM model_versions WHERE id = ?", (version_id,))
+            conn.execute("DELETE FROM model_versions WHERE id = %s", (version_id,))
             conn.commit()
         msg = "Model candidate permanently removed."
 
@@ -385,7 +385,7 @@ async def download_artifacts(version_id: str):
         deleted the temp file).
     """
     with get_db_connection() as conn:
-        target = conn.execute("SELECT * FROM model_versions WHERE id = ?", (version_id,)).fetchone()
+        target = conn.execute("SELECT * FROM model_versions WHERE id = %s", (version_id,)).fetchone()
 
     if not target:
         raise HTTPException(status_code=404, detail="Model version not found")
@@ -445,7 +445,7 @@ async def get_training_logs(job_id: str, user: dict = Depends(get_current_user))
     """
     with get_db_connection() as conn:
         job = conn.execute(
-            "SELECT created_by, logs FROM training_jobs WHERE id = ?",
+            "SELECT created_by, logs FROM training_jobs WHERE id = %s",
             (job_id,),
         ).fetchone()
 

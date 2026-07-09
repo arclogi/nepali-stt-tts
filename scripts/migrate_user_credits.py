@@ -15,7 +15,7 @@ Rollout semantics:
 A user_credits row is created lazily on the user's first authenticated
 inference call. The migration only sets up the schema and the index.
 """
-import sqlite3
+import psycopg2
 import sys
 from pathlib import Path
 
@@ -25,8 +25,8 @@ from api.utils.config import settings
 
 
 def migrate():
-    print(f"Migrating user_credits table in {settings.DATABASE_PATH}...")
-    conn = sqlite3.connect(settings.DATABASE_PATH)
+    print(f"Migrating user_credits table in {settings.DATABASE_URL}...")
+    conn = psycopg2.connect(settings.DATABASE_URL)
     cur = conn.cursor()
 
     cur.execute(
@@ -35,8 +35,8 @@ def migrate():
             user_email          TEXT PRIMARY KEY,
             asr_credits_used    INTEGER NOT NULL DEFAULT 0,
             tts_credits_used    INTEGER NOT NULL DEFAULT 0,
-            period_started_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            last_debit_at       DATETIME
+            period_started_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            last_debit_at       TIMESTAMP
         )
         """
     )
