@@ -23,6 +23,12 @@ try {
     "version": 3,
     "routes": [{ "handle": "filesystem" }]
   }));
+
+  // Create a _worker.js file to satisfy Cloudflare Functions / OpenNext expectations
+  const workerScript = `export default { async fetch(request, env) { return env.ASSETS.fetch(request); } }`;
+  dirs.forEach(dir => {
+    require('fs').writeFileSync(`${dir}/_worker.js`, workerScript);
+  });
   
   console.log("Build complete! Successfully bypassed Next.js requirement.");
 } catch (e) {
