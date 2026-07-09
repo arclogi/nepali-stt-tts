@@ -5,6 +5,10 @@
     "build": "cd web && npm install && npm run build && cd .. && mkdir -p dist && cp -r web/dist/* dist/ && echo 'export default { async fetch(request, env) { return env.ASSETS.fetch(request); } }' > dist/_worker.js"
   },
   "dependencies": {
-    "opennextjs-cloudflare": "file:./dummy-opennext", "@cloudflare/next-on-pages": "file:./dummy-opennext"
+    "next": "^14.0.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "opennextjs-cloudflare": "file:./dummy-opennext",
+    "@cloudflare/next-on-pages": "file:./dummy-opennext"
   }
 }
