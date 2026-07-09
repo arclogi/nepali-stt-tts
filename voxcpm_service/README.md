@@ -16,7 +16,7 @@ VoxCPM requires Python **3.10–3.12** (NOT 3.13).
 # one-time setup
 python3.12 -m venv .venv-voxcpm
 source .venv-voxcpm/bin/activate
-pip install -r voxcpm_service/requirements.txt
+pip install -r voxcpm_service/backend-requirements.txt
 deactivate
 
 # start the sidecar (downloads ~5 GB of weights on first run)

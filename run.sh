@@ -182,7 +182,7 @@ if [[ "$WITH_VOXCPM" -eq 1 ]]; then
             info "Creating .venv-voxcpm via $VOX_BOOT (first run downloads torch + ~5GB weights)..."
             "$VOX_BOOT" -m venv .venv-voxcpm && \
                 .venv-voxcpm/bin/python -m pip install -q --upgrade pip && \
-                .venv-voxcpm/bin/python -m pip install -q -r voxcpm_service/requirements.txt \
+                .venv-voxcpm/bin/python -m pip install -q -r voxcpm_service/backend-requirements.txt \
                 && VOX_PY=".venv-voxcpm/bin/python" \
                 || warn "VoxCPM venv setup failed — see the error above. Sidecar skipped."
         fi
