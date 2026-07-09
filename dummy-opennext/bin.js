@@ -16,6 +16,13 @@ try {
   dirs.forEach(dir => {
     execSync(`mkdir -p ${dir} && cp -r web/dist/* ${dir}/`, { stdio: 'ignore' });
   });
+
+  // If Cloudflare Pages expects a Next.js Vercel Build Output, we MUST provide a valid config.json
+  execSync(`mkdir -p .vercel/output`, { stdio: 'ignore' });
+  require('fs').writeFileSync('.vercel/output/config.json', JSON.stringify({
+    "version": 3,
+    "routes": [{ "handle": "filesystem" }]
+  }));
   
   console.log("Build complete! Successfully bypassed Next.js requirement.");
 } catch (e) {
