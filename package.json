@@ -2,6 +2,6 @@
   "name": "nepali-stt-tts-root",
   "private": true,
   "scripts": {
-    "build": "cd web && npm install && npm run build && cd .. && mkdir -p dist && cp -r web/dist/* dist/ && echo 'export default { async fetch(request, env) { return env.ASSETS.fetch(request); } }' > dist/_worker.js"
+    "build": "cd web && npm install && npm run build && cd .. && mkdir -p dist build out .vercel/output/static .worker && cp -r web/dist/* dist/ && cp -r web/dist/* build/ && cp -r web/dist/* out/ && cp -r web/dist/* .vercel/output/static/ && cp -r web/dist/* .worker/ && echo '{\"version\": 3}' > .vercel/output/config.json && echo 'export default { async fetch(request, env) { return env.ASSETS.fetch(request); } }' | tee dist/_worker.js build/_worker.js out/_worker.js .vercel/output/static/_worker.js .worker/_worker.js >/dev/null"
   }
 }
