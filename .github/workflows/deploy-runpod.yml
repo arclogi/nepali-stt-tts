@@ -7,7 +7,7 @@ on:
       - RetX
     paths:
       - 'api/**'
-      - 'requirements.txt'
+      - 'backend-requirements.txt'
       - 'Dockerfile.runpod'
       - 'runpod_supervisord.conf'
   workflow_dispatch:
