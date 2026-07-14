@@ -1,6 +1,6 @@
 # Gunj — Nepali ASR + TTS
 
-A Nepali Speech-to-Text and Text-to-Speech web platform. The backend bundles a fine-tuned Wav2Vec2 acoustic model with a KenLM language-model rescorer for ASR, and a Coqui VITS voice for TTS, behind a FastAPI gateway and Celery workers. The frontend is a React 19 + Vite single-page app.
+A Nepali Speech-to-Text and Text-to-Speech web platform. The backend bundles a fine-tuned Wav2Vec2 acoustic model with a KenLM language-model rescorer for ASR, and two TTS engines: a default Coqui VITS voice for standard Nepali TTS, and a powerful VoxCPM2 (2B parameters) isolated sidecar for multilingual TTS and voice cloning. The system runs behind a FastAPI gateway and Celery workers. The frontend is a React 19 + Vite single-page app.
 
 This is an internal project — *not* a polished public release. Treat the credentials, defaults, and runbook below as starter values to harden before you deploy anywhere real.
 
@@ -372,3 +372,16 @@ run.sh                                 # Local dev bootstrap
 
 Internal project. Owner: Arclogi Pvt.Ltd
 
+
+---
+
+## RunPod Deployment
+
+For deploying on RunPod, a pre-configured Supervisor configuration is provided.
+1. Run `apt-get update && apt-get install -y supervisor redis-server python3.10-venv`
+2. Sync this repository to `/workspace/nepali-stt-tts`.
+3. Use the `runpod_supervisord.conf` file to start all services simultaneously:
+   `supervisord -c runpod_supervisord.conf`
+4. The API gateway will bind to port `8000` (accessible via RunPod's HTTP proxy) and the VoxCPM sidecar will bind to port `8200`.
+
+Make sure to configure the frontend `API_HOST` in `web/src/utils/config.ts` to point to the RunPod Proxy URL (e.g. `your-pod-id-8000.proxy.runpod.net`).
