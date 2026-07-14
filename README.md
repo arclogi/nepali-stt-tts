@@ -372,3 +372,16 @@ run.sh                                 # Local dev bootstrap
 
 Internal project. Owner: Arclogi Pvt.Ltd
 
+
+---
+
+## RunPod Deployment
+
+For deploying on RunPod, a pre-configured Supervisor configuration is provided.
+1. Run `apt-get update && apt-get install -y supervisor redis-server python3.10-venv`
+2. Sync this repository to `/workspace/nepali-stt-tts`.
+3. Use the `runpod_supervisord.conf` file to start all services simultaneously:
+   `supervisord -c runpod_supervisord.conf`
+4. The API gateway will bind to port `8000` (accessible via RunPod's HTTP proxy) and the VoxCPM sidecar will bind to port `8200`.
+
+Make sure to configure the frontend `API_HOST` in `web/src/utils/config.ts` to point to the RunPod Proxy URL (e.g. `your-pod-id-8000.proxy.runpod.net`).

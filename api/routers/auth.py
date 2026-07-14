@@ -530,7 +530,7 @@ async def heartbeat(request: Request, user: dict = Depends(get_current_user)):
             session = cursor.fetchone()
             if session:
                 conn.execute(
-                    "UPDATE user_sessions SET last_heartbeat = CURRENT_TIMESTAMP, duration_sec = CAST((julianday('now') - julianday(session_start)) * 86400 AS INTEGER) WHERE id = %s",
+                    "UPDATE user_sessions SET last_heartbeat = CURRENT_TIMESTAMP, duration_sec = CAST(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - session_start)) AS INTEGER) WHERE id = %s",
                     (session["id"],),
                 )
             else:
