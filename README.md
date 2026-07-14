@@ -1,6 +1,6 @@
 # Gunj — Nepali ASR + TTS
 
-A Nepali Speech-to-Text and Text-to-Speech web platform. The backend bundles a fine-tuned Wav2Vec2 acoustic model with a KenLM language-model rescorer for ASR, and a Coqui VITS voice for TTS, behind a FastAPI gateway and Celery workers. The frontend is a React 19 + Vite single-page app.
+A Nepali Speech-to-Text and Text-to-Speech web platform. The backend bundles a fine-tuned Wav2Vec2 acoustic model with a KenLM language-model rescorer for ASR, and two TTS engines: a default Coqui VITS voice for standard Nepali TTS, and a powerful VoxCPM2 (2B parameters) isolated sidecar for multilingual TTS and voice cloning. The system runs behind a FastAPI gateway and Celery workers. The frontend is a React 19 + Vite single-page app.
 
 This is an internal project — *not* a polished public release. Treat the credentials, defaults, and runbook below as starter values to harden before you deploy anywhere real.
 
