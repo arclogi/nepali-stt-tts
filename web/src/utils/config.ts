@@ -1,4 +1,4 @@
-const API_HOST = import.meta.env?.DEV ? "localhost:8000" : "52uwhwgj7911li-8000.proxy.runpod.net";
+const API_HOST = import.meta.env?.DEV ? "localhost:8000" : "q4zcfcpwnodkg1-8000.proxy.runpod.net";
 const API_PROTOCOL = window.location.protocol.replace(':', '');
 const API_VERSION = 'v1';
 
