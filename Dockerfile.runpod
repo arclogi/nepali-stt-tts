@@ -19,13 +19,11 @@ RUN pip install --no-cache-dir --upgrade pip && \
 # Copy source code
 COPY . /app/
 
-# Copy Supervisor configuration
-COPY runpod_supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+# Use the Docker-specific supervisord config (uses /app paths + global python)
+COPY supervisord.docker.conf /etc/supervisor/conf.d/supervisord.conf
 
-# Modify supervisord config to use global python instead of /opt/venv and set up directories
-RUN sed -i 's|/opt/venv/backend/bin/||g' /etc/supervisor/conf.d/supervisord.conf && \
-    sed -i 's|/opt/venv/voxcpm/bin/||g' /etc/supervisor/conf.d/supervisord.conf && \
-    mkdir -p /var/log/supervisord /workspace/models
+# Create log directory
+RUN mkdir -p /app/logs /app/models
 
 # Expose ports for FastAPI (8000) and VoxCPM sidecar (8200)
 EXPOSE 8000 8200
