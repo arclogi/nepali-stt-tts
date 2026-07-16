@@ -31,4 +31,6 @@ RUN sed -i 's|/opt/venv/backend/bin/||g' /etc/supervisor/conf.d/supervisord.conf
 EXPOSE 8000 8200
 
 # Run supervisor to manage Redis, FastAPI, Celery, and VoxCPM
+# Trigger build comment to force CI refresh
 CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
+
