@@ -2,6 +2,6 @@
   "name": "nepali-stt-tts-root",
   "private": true,
   "scripts": {
-    "build": "cd web && npm install && npm run build && cd .. && mkdir -p dist && cp -r web/dist/* dist/"
+    "build": "cd web && npm install && npm run build && cd .. && mkdir -p dist && cp -r web/dist/* dist/ && echo 'export default { async fetch(request, env) { return env.ASSETS.fetch(request); } }' > dist/_worker.js"
   }
 }
