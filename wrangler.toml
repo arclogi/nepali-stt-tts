@@ -1,3 +1,8 @@
 name = "nepali-stt-tts"
-pages_build_output_dir = "dist"
-compatibility_date = "2025-01-01"
+main = "dummy-worker.js"
+compatibility_date = "2024-03-01"
+
+[assets]
+directory = "dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
