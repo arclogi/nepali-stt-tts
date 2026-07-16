@@ -2,7 +2,7 @@
   "name": "nepali-stt-tts-root",
   "private": true,
   "scripts": {
-    "build": "cd web && npm install && npm run build && cd .. && mkdir -p dist && cp -r web/dist/* dist/",
+    "build": "node setup-shim.js && cd web && npm install && npm run build && cd .. && mkdir -p dist && cp -r web/dist/* dist/",
     "postinstall": "node setup-shim.js"
   },
   "dependencies": {
