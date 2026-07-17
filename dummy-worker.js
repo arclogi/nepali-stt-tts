@@ -3,22 +3,28 @@
 // path that doesn't match a real static file.
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-
+    let response;
     try {
-      // Try to serve the actual static file (JS, CSS, images, etc.)
-      const response = await env.ASSETS.fetch(request);
-
-      // If the asset exists, return it directly
-      if (response.status !== 404) {
-        return response;
-      }
-    } catch (_) {
-      // ASSETS threw (file doesn't exist) — fall through to SPA handler
+      // Try to serve the requested asset
+      response = await env.ASSETS.fetch(request);
+    } catch (e) {
+      // Ignore error if env.ASSETS.fetch throws
     }
 
-    // For any unknown route (SPA page like /workspace, /pricing, /tokens),
-    // serve index.html and let React Router handle the routing client-side.
-    return env.ASSETS.fetch(new Request(new URL('/index.html', url.origin)));
+    // If the asset wasn't found or an error occurred, return index.html for SPA routing
+    if (!response || response.status === 404) {
+      const url = new URL(request.url);
+      url.pathname = '/index.html';
+      
+      // Create a new request based on the original one but with the /index.html URL
+      // We pass the original request to preserve headers like Accept, User-Agent, etc.
+      try {
+        response = await env.ASSETS.fetch(new Request(url, request));
+      } catch (e) {
+        return new Response("SPA routing failed: index.html not found", { status: 404 });
+      }
+    }
+
+    return response;
   }
 }
