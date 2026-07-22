@@ -5,3 +5,11 @@ compatibility_date = "2024-03-01"
 [assets]
 directory = "dist"
 binding = "ASSETS"
+
+[env.preview]
+name = "nepali-stt-tts-preview"
+
+[env.preview.assets]
+directory = "dist"
+binding = "ASSETS"
+
