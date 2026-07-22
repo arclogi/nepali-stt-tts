@@ -20,6 +20,7 @@ const Login = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [totpToken, setTotpToken] = useState('');
+  const [challengeId, setChallengeId] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -133,6 +134,7 @@ const Login = () => {
       if (mode === 'signin') {
         const res = await axios.post(`${API_BASE_URL}/auth/login`, { email, password });
         if (res.data.status === 'pending_2fa') {
+          if (res.data.challenge_id) setChallengeId(res.data.challenge_id);
           setMode('2fa_verify');
         } else {
           localStorage.setItem('arclogi_token', res.data.access_token);
@@ -140,7 +142,7 @@ const Login = () => {
           navigate(postLoginTarget(res.data.role), { replace: true });
         }
       } else if (mode === '2fa_verify') {
-        const res = await axios.post(`${API_BASE_URL}/auth/verify-2fa`, { email, token: totpToken });
+        const res = await axios.post(`${API_BASE_URL}/auth/verify-2fa`, { email, token: totpToken, challenge_id: challengeId });
         localStorage.setItem('arclogi_token', res.data.access_token);
         localStorage.setItem('arclogi_role', res.data.role);
         navigate(postLoginTarget(res.data.role), { replace: true });
@@ -148,9 +150,26 @@ const Login = () => {
     } catch (err) {
       // errorDetail flattens FastAPI 422 arrays / structured details to a
       // string so we never set a non-string into state (audit M).
-      setError(axios.isAxiosError(err) ? errorDetail(err, "Handshake failed.") : "An unexpected error occurred.");
+      setError(axios.isAxiosError(err) ? errorDetail(err, 'Authentication failed') : 'Network error.');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleGoogleAuth = async () => {
+    setError(null);
+    try {
+      const targetUrl = `${API_BASE_URL}/auth/google/login`;
+      const res = await axios.get(targetUrl, { validateStatus: (status) => status < 400 });
+      if (res.status === 200 || res.status === 302) {
+        window.location.href = targetUrl;
+      }
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.status === 501) {
+        setError(err.response.data?.detail || 'Google OAuth is not configured on this server. Please sign in with standard credentials.');
+        return;
+      }
+      window.location.href = `${API_BASE_URL}/auth/google/login`;
     }
   };
 
@@ -223,18 +242,18 @@ const Login = () => {
                     className="space-y-6"
                   >
                     <div>
-                      <label htmlFor="login-email" className="carbon-label mb-2 block">Email address</label>
+                      <label htmlFor="login-email" className="carbon-label mb-2 block">Email address or Username</label>
                       <div className="relative">
                         <Mail className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6f6f6f]" />
                         <input
                           id="login-email"
-                          type="email"
+                          type="text"
                           required
-                          autoComplete="email"
+                          autoComplete="username"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           className="carbon-input pl-11"
-                          placeholder="researcher@arclogi.com"
+                          placeholder="admin@arclogi.com or admin"
                         />
                       </div>
                     </div>
@@ -325,7 +344,7 @@ const Login = () => {
 
                 <button
                   type="button"
-                  onClick={() => window.location.href = `${API_BASE_URL}/auth/google/login`}
+                  onClick={handleGoogleAuth}
                   className="flex min-h-12 w-full items-center justify-center gap-3 border border-[#c6c6c6] bg-white px-4 py-3 text-sm font-semibold text-[#161616] transition-colors hover:bg-[#f4f4f4]"
                 >
                   <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">

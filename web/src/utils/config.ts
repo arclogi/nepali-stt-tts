@@ -1,5 +1,12 @@
-const API_HOST = import.meta.env?.DEV ? "localhost:8000" : "q4zcfcpwnodkg1-8000.proxy.runpod.net";
-const API_PROTOCOL = window.location.protocol.replace(':', '');
+const getApiHost = () => {
+  if (import.meta.env?.VITE_API_HOST) return import.meta.env.VITE_API_HOST;
+  if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+    return `${window.location.hostname}:8000`;
+  }
+  return import.meta.env?.DEV ? "localhost:8000" : "q4zcfcpwnodkg1-8000.proxy.runpod.net";
+};
+const API_HOST = getApiHost();
+const API_PROTOCOL = typeof window !== 'undefined' ? window.location.protocol.replace(':', '') : 'http';
 const API_VERSION = 'v1';
 
 // Resolve full API prefix

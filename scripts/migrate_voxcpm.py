@@ -46,7 +46,7 @@ def migrate():
 
     # Insert as a NON-active, non-production aux engine.
     insert_cols = ["id", "model_type", "version_tag", "file_path", "is_active", "status"]
-    vals = [str(uuid.uuid4()), "tts", TAG, REPO, 0, "available"]
+    vals = [str(uuid.uuid4()), "tts", TAG, REPO, False, "available"]
     if "provider" in cols:
         insert_cols.append("provider"); vals.append(PROVIDER)
     if "config_path" in cols:
@@ -60,7 +60,7 @@ def migrate():
 
     cur.execute(
         f"INSERT INTO model_versions ({','.join(insert_cols)}) "
-        f"VALUES ({','.join('%s' * len(insert_cols))})",
+        f"VALUES ({','.join(['%s'] * len(insert_cols))})",
         vals,
     )
     print(f"  model_versions: inserted aux TTS row -> {TAG} (provider={PROVIDER}, inactive)")

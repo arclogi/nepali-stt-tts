@@ -103,7 +103,7 @@ const Contact = () => {
                   Contact ArcLogi about Gunj.
                 </h1>
                 <p className="carbon-body carbon-readable mt-8 text-lg leading-8">
-                  Questions about Nepali ASR, TTS, REST APIs, licensing, or enterprise deployment? Reach the team that builds and operates the platform — directly.
+                  Questions about Nepali ASR, TTS, REST APIs, licensing, or enterprise deployment? Reach our team, We build and operates the platform — directly.
                 </p>
                 <div className="mt-10 flex flex-col gap-3 sm:flex-row">
                   <a href="mailto:info@arclogi.com" className="carbon-button">
