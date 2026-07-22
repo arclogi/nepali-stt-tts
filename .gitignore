@@ -58,3 +58,6 @@ bench/baselines/tts_audio/
 # Local agent context (do not commit)
 CLAUDE.md
 .claude/
+.wrangler/
+*.log
+
