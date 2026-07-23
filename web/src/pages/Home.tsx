@@ -237,7 +237,7 @@ const Home = () => {
                 <div className="flex flex-1 border-b border-[#e0e0e0]">
                   <div className="flex flex-1 flex-col justify-center border-r border-[#e0e0e0] px-5 py-4">
                     <div className="font-mono text-3xl font-normal leading-none text-[#000000]">ASR + TTS</div>
-                    <div className="carbon-label mt-2">Dual speech engines</div>
+                    <div className="carbon-label mt-2">3 speech engines</div>
                   </div>
                   <div className="flex flex-col justify-center px-4 py-4">
                     <div className="font-mono text-xl font-normal text-[#000000]">Nepali</div>
@@ -256,12 +256,12 @@ const Home = () => {
                     {[
                       ['ASR', 'Wav2Vec2 MMS-300M'],
                       ['LM', 'KenLM 4-gram unpruned'],
-                      ['TTS', 'VITS multi-speaker'],
+                      ['TTS', 'VITS · VoxCPM2'],
                       ['Infra', 'Celery queue-backed'],
                     ].map(([layer, detail]) => (
                       <div key={layer} className="flex items-baseline gap-3">
-                        <span className="w-8 shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#8d8d8d]">{layer}</span>
-                        <span className="font-mono text-xs text-[#161616]">{detail}</span>
+                        <span className="w-8 shrink-0 font-mono text-xs font-semibold uppercase tracking-wider text-[#8d8d8d]">{layer}</span>
+                        <span className="font-mono text-sm text-[#161616]">{detail}</span>
                       </div>
                     ))}
                   </div>
@@ -326,7 +326,7 @@ const Home = () => {
                       <h3 className="mt-1.5 font-sans text-xl font-semibold leading-tight text-[#000000] transition-colors duration-200 group-hover:text-arclogi-primary md:text-2xl">
                         {step.title}
                       </h3>
-                      <p className="carbon-body mt-3 text-sm leading-relaxed">{step.body}</p>
+                      <p className="carbon-body mt-3 text-base leading-relaxed">{step.body}</p>
                     </div>
                   </ScrollReveal>
                 ))}
@@ -347,34 +347,132 @@ const Home = () => {
           </div>
         </section>
 
-        {/* Architecture — symmetric 2×2 equal tile grid */}
+        {/* Architecture — 3-row grid: ASR | TTS-suite (full-width), Telemetry | MLOps */}
         <section id="tech-specs" className="bg-[#f4f4f4] py-20">
           <div className="carbon-container mb-10">
             <div className="carbon-label">Architecture</div>
           </div>
           <div className="carbon-container grid grid-cols-1 gap-px bg-[#e0e0e0] md:grid-cols-2">
-            {[
-              { icon: <AsrIcon className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'ASR', title: 'Wav2Vec2 MMS-300M · v1.4.0', body: 'Fine-tuned Nepali speech recognition with KenLM 4-gram rescoring — 9.01% WER, 2.35% CER on a 3,947-utterance held-out test set.', note: 'MODEL  wav2vec2-mms300m-nepali  WER 9.01%', delay: 0 },
-              { icon: <TtsIcon className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'TTS', title: 'VITS Multi-Speaker · arclogi-vits-v1', body: 'Multi-speaker neural Nepali text-to-speech with four selectable voices — two female, two male — browser playback, and downloadable WAV output.', note: '', delay: 0.08 },
-              { icon: <TelemetryIcon className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'Telemetry', title: 'Live Runtime Signals', body: 'Real-time compute, latency, queue, memory, and model usage observability through the control plane.', note: '', delay: 0.16 },
-              { icon: <RegistryIcon className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />, label: 'MLOps', title: 'Dataset And Model Registry', body: 'Training jobs, model version promotion, rollback, artifacts, and dataset governance for research teams.', note: 'QUEUE  training_queue  POOL  solo', delay: 0.24 },
-            ].map((tile) => (
-              <ScrollReveal key={tile.label} y={16} delay={tile.delay}>
-                <div className="group h-full bg-white p-6 md:p-8 transition-all duration-200 hover:bg-[#fafafa]">
-                  <div className="mb-4 flex h-8 w-8 items-center justify-center bg-[#f4f4f4] text-[#000] transition-colors duration-200 group-hover:bg-arclogi-primary/10">
-                    {tile.icon}
-                  </div>
-                  <div className="carbon-label mb-1 transition-colors duration-200 group-hover:text-arclogi-primary">{tile.label}</div>
-                  <h3 className="mb-2 font-sans text-lg font-semibold text-[#000000] transition-colors duration-200 group-hover:text-arclogi-primary">{tile.title}</h3>
-                  <p className="carbon-body text-xs leading-relaxed">{tile.body}</p>
-                  {tile.note && (
-                    <div className="mt-4 bg-[#f4f4f4] px-3 py-2 font-mono text-[10px] tracking-wide text-[#6f6f6f] transition-colors duration-200 group-hover:bg-arclogi-primary/5 group-hover:text-arclogi-primary">
-                      {tile.note}
-                    </div>
-                  )}
+
+            {/* ASR tile */}
+            <ScrollReveal y={16} delay={0}>
+              <div className="group h-full bg-white p-6 md:p-8 transition-all duration-200 hover:bg-[#fafafa]">
+                <div className="mb-4 flex h-8 w-8 items-center justify-center bg-[#f4f4f4] text-[#000] transition-colors duration-200 group-hover:bg-arclogi-primary/10">
+                  <AsrIcon className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />
                 </div>
-              </ScrollReveal>
-            ))}
+                <div className="carbon-label mb-1 transition-colors duration-200 group-hover:text-arclogi-primary">ASR</div>
+                <h3 className="mb-2 font-sans text-xl font-semibold text-[#000000] transition-colors duration-200 group-hover:text-arclogi-primary">Wav2Vec2 MMS-300M · v1.4.0</h3>
+                <p className="carbon-body text-sm leading-relaxed">Fine-tuned Nepali speech recognition with KenLM 4-gram rescoring — 9.01% WER, 2.35% CER on a 3,947-utterance held-out test set.</p>
+                <div className="mt-4 space-y-1">
+                  {[['Base model', 'facebook/mms-300m'], ['Decoder', 'KenLM 4-gram unpruned'], ['Test set', '3,947 utterances'], ['WER', '9.01%'], ['CER', '2.35%']].map(([k, v]) => (
+                    <div key={k} className="flex items-baseline gap-2">
+                      <span className="w-24 shrink-0 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#8d8d8d]">{k}</span>
+                      <span className="font-mono text-xs text-[#525252]">{v}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-4 bg-[#f4f4f4] px-3 py-2.5 font-mono text-xs tracking-wide text-[#6f6f6f] transition-colors duration-200 group-hover:bg-arclogi-primary/5 group-hover:text-arclogi-primary">
+                  MODEL&nbsp; wav2vec2-mms300m-nepali&nbsp; WER 9.01%
+                </div>
+              </div>
+            </ScrollReveal>
+
+            {/* Telemetry tile — right of ASR */}
+            <ScrollReveal y={16} delay={0.08}>
+              <div className="group h-full bg-white p-6 md:p-8 transition-all duration-200 hover:bg-[#fafafa]">
+                <div className="mb-4 flex h-8 w-8 items-center justify-center bg-[#f4f4f4] text-[#000] transition-colors duration-200 group-hover:bg-arclogi-primary/10">
+                  <TelemetryIcon className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />
+                </div>
+                <div className="carbon-label mb-1 transition-colors duration-200 group-hover:text-arclogi-primary">Telemetry</div>
+                <h3 className="mb-2 font-sans text-xl font-semibold text-[#000000] transition-colors duration-200 group-hover:text-arclogi-primary">Live Runtime Signals</h3>
+                <p className="carbon-body text-sm leading-relaxed">Real-time compute, latency, queue, memory, and model usage observability through the control plane.</p>
+              </div>
+            </ScrollReveal>
+
+            {/* TTS Engine Suite — full-width tile spanning 2 cols */}
+            <ScrollReveal y={16} delay={0.16} className="md:col-span-2">
+              <div className="group bg-white p-6 md:p-8 transition-all duration-200 hover:bg-[#fafafa]">
+                <div className="mb-6 flex items-center gap-3">
+                  <div className="flex h-8 w-8 items-center justify-center bg-[#f4f4f4] text-[#000] transition-colors duration-200 group-hover:bg-arclogi-primary/10">
+                    <TtsIcon className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />
+                  </div>
+                  <div>
+                    <div className="carbon-label transition-colors duration-200 group-hover:text-arclogi-primary">TTS Engine Suite</div>
+                    <h3 className="font-sans text-xl font-semibold text-[#000000] transition-colors duration-200 group-hover:text-arclogi-primary">Dual Neural Synthesis — VITS · VoxCPM2</h3>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-px bg-[#e0e0e0] md:grid-cols-2">
+                  {/* VITS card */}
+                  <div className="bg-white p-5">
+                    <div className="mb-3 flex items-center gap-2">
+                      <span className="bg-arclogi-primary/10 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-arclogi-primary">VITS</span>
+                      <span className="font-mono text-xs text-[#8d8d8d]">arclogi-vits-v1</span>
+                    </div>
+                    <p className="carbon-body mb-4 text-sm leading-relaxed">Multi-speaker neural Nepali TTS trained end-to-end on studio-quality Nepali speech corpora. Delivers natural prosody with four selectable voice personas — two female, two male — directly from text input.</p>
+                    <div className="space-y-1">
+                      {[
+                        ['Architecture', 'VITS (end-to-end)'],
+                        ['Speakers', '4 voices (2F · 2M)'],
+                        ['Sample rate', '22,050 Hz'],
+                        ['Parameters', '86.4 M'],
+                        ['Inference', 'Local GPU (CUDA)'],
+                        ['Output', 'WAV · browser playback'],
+                      ].map(([k, v]) => (
+                        <div key={k} className="flex items-baseline gap-2">
+                          <span className="w-24 shrink-0 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#8d8d8d]">{k}</span>
+                          <span className="font-mono text-xs text-[#525252]">{v}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-4 bg-[#f4f4f4] px-3 py-2.5 font-mono text-xs tracking-wide text-[#6f6f6f]">
+                      ENGINE&nbsp; vits-nepali-multispeaker&nbsp; VOICES 4
+                    </div>
+                  </div>
+                  {/* VoxCPM2 card */}
+                  <div className="bg-white p-5">
+                    <div className="mb-3 flex items-center gap-2">
+                      <span className="bg-[#a56eff]/10 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-[#a56eff]">VoxCPM2</span>
+                      <span className="font-mono text-xs text-[#8d8d8d]">openbmb/VoxCPM2</span>
+                    </div>
+                    <p className="carbon-body mb-4 text-sm leading-relaxed">Large-scale multilingual TTS foundation model from OpenBMB with zero-shot voice cloning capability. Runs as a dedicated sidecar service, giving Gunj high-expressiveness synthesis without retraining.</p>
+                    <div className="space-y-1">
+                      {[
+                        ['Architecture', 'Diffusion-based LLM TTS'],
+                        ['Capability', 'Zero-shot voice cloning'],
+                        ['Languages', 'Multilingual (incl. Nepali)'],
+                        ['Dtype', 'auto (bf16 / fp16)'],
+                        ['Inference', 'Sidecar · port 8200'],
+                        ['Output', 'WAV · streaming-ready'],
+                      ].map(([k, v]) => (
+                        <div key={k} className="flex items-baseline gap-2">
+                          <span className="w-24 shrink-0 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#8d8d8d]">{k}</span>
+                          <span className="font-mono text-xs text-[#525252]">{v}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-4 bg-[#f4f4f4] px-3 py-2.5 font-mono text-xs tracking-wide text-[#6f6f6f]">
+                      ENGINE&nbsp; VoxCPM2&nbsp; MODE zero-shot-clone
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </ScrollReveal>
+
+            {/* MLOps tile */}
+            <ScrollReveal y={16} delay={0.24} className="md:col-span-2">
+              <div className="group h-full bg-white p-6 md:p-8 transition-all duration-200 hover:bg-[#fafafa]">
+                <div className="mb-4 flex h-8 w-8 items-center justify-center bg-[#f4f4f4] text-[#000] transition-colors duration-200 group-hover:bg-arclogi-primary/10">
+                  <RegistryIcon className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />
+                </div>
+                <div className="carbon-label mb-1 transition-colors duration-200 group-hover:text-arclogi-primary">MLOps</div>
+                <h3 className="mb-2 font-sans text-xl font-semibold text-[#000000] transition-colors duration-200 group-hover:text-arclogi-primary">Dataset And Model Registry</h3>
+                <p className="carbon-body text-sm leading-relaxed">Training jobs, model version promotion, rollback, artifacts, and dataset governance for research teams.</p>
+                <div className="mt-4 bg-[#f4f4f4] px-3 py-2.5 font-mono text-xs tracking-wide text-[#6f6f6f] transition-colors duration-200 group-hover:bg-arclogi-primary/5 group-hover:text-arclogi-primary">
+                  QUEUE&nbsp; training_queue&nbsp; POOL&nbsp; solo
+                </div>
+              </div>
+            </ScrollReveal>
+
           </div>
         </section>
 
@@ -386,7 +484,7 @@ const Home = () => {
               <h2 className="mb-4 font-sans text-4xl font-semibold leading-tight text-white md:text-5xl">
                 Start with the workspace. Scale through the command deck.
               </h2>
-              <p className="carbon-body max-w-2xl text-sm leading-relaxed text-[#a8a8a8]">
+              <p className="carbon-body max-w-2xl text-base leading-relaxed text-[#a8a8a8]">
                 Researchers and operators can use the same platform surface for everyday speech work and deeper model lifecycle tasks.
               </p>
             </div>
@@ -399,11 +497,11 @@ const Home = () => {
                 <div>
                   <GlobeIcon className="mb-4 h-6 w-6 text-arclogi-primary" />
                   <h3 className="mb-2 font-sans text-xl font-semibold text-white">Public Services</h3>
-                  <p className="carbon-body text-xs leading-relaxed text-[#a8a8a8]">Build Nepali language voice access for government and enterprise workflows.</p>
+                  <p className="carbon-body text-sm leading-relaxed text-[#a8a8a8]">Build Nepali language voice access for government and enterprise workflows.</p>
                 </div>
                 <Link
                   to="/dashboard"
-                  className="group/vla mt-auto flex items-center justify-between border-t border-white/10 pt-4 font-mono text-[10px] uppercase tracking-widest text-arclogi-primary transition-colors duration-150 hover:text-white"
+                  className="group/vla mt-auto flex items-center justify-between border-t border-white/10 pt-4 font-mono text-xs uppercase tracking-widest text-arclogi-primary transition-colors duration-150 hover:text-white"
                 >
                   Voice Access Layer
                   <ArrowRight className="h-3 w-3 transition-transform duration-150 group-hover/vla:translate-x-1" />
@@ -418,7 +516,7 @@ const Home = () => {
                   <WaveIcon className="h-5 w-5 shrink-0 text-arclogi-primary" />
                   <div>
                     <h3 className="font-sans text-base font-semibold text-white">Media Operations</h3>
-                    <p className="carbon-body mt-1 text-xs text-[#a8a8a8]">Transcripts and generated speech for Nepali content pipelines.</p>
+                    <p className="carbon-body mt-1 text-sm text-[#a8a8a8]">Transcripts and generated speech for Nepali content pipelines.</p>
                   </div>
                 </div>
               </motion.div>
@@ -431,7 +529,7 @@ const Home = () => {
                   <ShieldIcon className="h-5 w-5 shrink-0 text-arclogi-primary" />
                   <div>
                     <h3 className="font-sans text-base font-semibold text-white">Secure Admin</h3>
-                    <p className="carbon-body mt-1 text-xs text-[#a8a8a8]">2FA, roles, audit logs, and live feature controls for governed deployment.</p>
+                    <p className="carbon-body mt-1 text-sm text-[#a8a8a8]">2FA, roles, audit logs, and live feature controls for governed deployment.</p>
                   </div>
                 </div>
               </motion.div>
@@ -443,12 +541,12 @@ const Home = () => {
                 <div>
                   <CoinsIcon className="mb-4 h-6 w-6 text-arclogi-primary" />
                   <h3 className="mb-2 font-sans text-xl font-semibold text-white">Fast Prototyping</h3>
-                  <p className="carbon-body text-xs leading-relaxed text-[#a8a8a8]">Test speech recognition and synthesis quickly from a browser workspace.</p>
+                  <p className="carbon-body text-sm leading-relaxed text-[#a8a8a8]">Test speech recognition and synthesis quickly from a browser workspace.</p>
                 </div>
                 {isLoggedIn && (
                   <Link
                     to="/dashboard"
-                    className="group/bw mt-auto flex items-center justify-between border-t border-white/10 pt-4 font-mono text-[10px] uppercase tracking-widest text-arclogi-primary transition-colors duration-150 hover:text-white"
+                    className="group/bw mt-auto flex items-center justify-between border-t border-white/10 pt-4 font-mono text-xs uppercase tracking-widest text-arclogi-primary transition-colors duration-150 hover:text-white"
                   >
                     Browser Workspace
                     <ArrowRight className="h-3 w-3 transition-transform duration-150 group-hover/bw:translate-x-1" />
