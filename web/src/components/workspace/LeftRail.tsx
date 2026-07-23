@@ -114,17 +114,17 @@ export const LeftRail: React.FC<LeftRailProps> = ({
   activeTab, setActiveTab, setResult, setError, billing, railToken, currentHistory, setTtsText, ttsEngine, voxLanguage, ttsText
 }) => {
   return (
-    <aside className="flex shrink-0 flex-col border-b border-[#e0e0e0] bg-[#f4f4f4] lg:h-full lg:w-[264px] lg:border-b-0 lg:border-r">
+    <aside className="flex shrink-0 flex-col border-b border-[#e0e0e0] bg-[#f4f4f4] lg:h-full lg:w-[240px] lg:border-b-0 lg:border-r">
       <div className="border-b border-[#e0e0e0] px-4 py-3 hidden lg:block">
         <div className="flex items-center gap-2">
           <WaveIcon className="h-4 w-4 text-arclogi-primary" />
           <span className="carbon-label text-arclogi-primary">Gunj Workspace</span>
         </div>
-        <p className="mt-1 text-xs text-[#525252]">Nepali speech studio · ASR + TTS</p>
+        <p className="mt-1 text-xs text-[#525252]">Nepali speech studio</p>
       </div>
 
-      <div className="px-4 pb-1 pt-3 hidden lg:block">
-        <span className="carbon-label">Studio</span>
+      <div className="sticky top-0 z-20 border-b border-[#e0e0e0] bg-[#f4f4f4] px-3 py-2 hidden lg:block">
+        <span className="carbon-label text-[#525252]">Navigation</span>
       </div>
       
       {/* Mobile top tabs (flex-row), desktop side tabs (flex-col) */}
@@ -153,8 +153,8 @@ export const LeftRail: React.FC<LeftRailProps> = ({
         <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
           {currentHistory.length > 0 && (
             <>
-              <div className="flex items-center justify-between px-4 pb-1.5 pt-3">
-                <span className="carbon-label">Recent · {activeTab.toUpperCase()}</span>
+              <div className="sticky top-0 z-20 flex items-center justify-between border-b border-[#e0e0e0] bg-[#f4f4f4] px-3 py-2">
+                <span className="carbon-label text-[#525252]">Recent Sessions</span>
                 <span className="font-mono text-[11px] tabular-nums text-[#525252]">{currentHistory.length}</span>
               </div>
               {currentHistory.map((item) => (
@@ -186,8 +186,8 @@ export const LeftRail: React.FC<LeftRailProps> = ({
 
           {activeTab === 'tts' && (
             <>
-              <div className="px-4 pb-1.5 pt-3">
-                <span className="carbon-label">Try a sample</span>
+              <div className="sticky top-0 z-20 mb-1 border-b border-[#e0e0e0] bg-[#f4f4f4] px-3 py-2">
+                <span className="carbon-label text-[#525252]">Presets</span>
               </div>
               <div className="space-y-0.5 px-2 pb-3">
                 {ttsEngine === 'voxcpm' ? (

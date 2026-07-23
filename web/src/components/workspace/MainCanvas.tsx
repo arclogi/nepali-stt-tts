@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import { Upload, Play, Pause, Loader2, AlertCircle, Download, Copy, Check, Square, ArrowRight, X } from 'lucide-react';
 import { AsrIcon, TtsIcon, WaveIcon, ShieldAlertIcon } from '../../components/icons';
 import { NeuralGrid, MagneticButton } from '../../components/VisualElements';
-import type { SystemSettings } from '../../types';
+import type { SystemSettings, BillingSnapshot } from '../../types';
 
 interface DashboardResult {
   transcription: string;
@@ -23,6 +23,7 @@ interface QueueItem {
 interface MainCanvasProps {
   activeTab: 'asr' | 'tts';
   settings: SystemSettings | null;
+  billing: BillingSnapshot | null;
   isLoading: boolean;
   error: string | null;
   result: DashboardResult | null;
@@ -87,7 +88,7 @@ const MaintenanceView = ({ type }: { type: 'ASR' | 'TTS' }) => (
 );
 
 export const MainCanvas: React.FC<MainCanvasProps> = ({
-  activeTab, settings, isLoading, error, result, file, handleFileChange,
+  activeTab, settings, billing, isLoading, error, result, file, handleFileChange,
   isRecording, startRecording, stopRecording, processingFileName, audioQueue, setAudioQueue,
   handleTranscribe, isCopied, copyToClipboard, ttsText, setTtsText, ttsEngine,
   ttsOverLimit, ttsMaxChars, ttsMaxWords, ttsWordCount,
@@ -96,8 +97,44 @@ export const MainCanvas: React.FC<MainCanvasProps> = ({
 }) => {
   return (
     <main className="flex min-w-0 flex-1 flex-col bg-white lg:h-full lg:overflow-hidden">
-      <div className="flex items-center justify-between gap-3 border-b border-[#e0e0e0] bg-white px-5 py-3.5">
-        <div className="min-w-0">
+      <div className="flex flex-col border-b border-[#e0e0e0] bg-white">
+        <div className="flex items-center gap-4 border-b border-[#e0e0e0] bg-[#f4f4f4] px-5 py-2 text-[11px] font-semibold uppercase tracking-[0.32px] text-[#525252]">
+          <div className="flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+            System Ready
+          </div>
+          <div className="h-3 w-px bg-[#d8d8d8]" />
+          <div className="flex items-center gap-1.5">
+            Engine: {activeTab === 'asr' ? 'Wav2Vec2 MMS-300M' : (ttsEngine === 'vits' ? 'VITS Native' : 'VoxCPM2')}
+          </div>
+          {activeTab === 'asr' && audioQueue.length > 0 && (
+            <>
+              <div className="h-3 w-px bg-[#d8d8d8]" />
+              <div className="flex items-center gap-1.5 text-arclogi-primary">
+                Queue: {audioQueue.length}
+              </div>
+            </>
+          )}
+          {billing && (
+            <>
+              <div className="h-3 w-px bg-[#d8d8d8]" />
+              <div className="flex items-center gap-1.5 text-arclogi-primary">
+                Credits: {billing.credits_balance}
+              </div>
+            </>
+          )}
+          {isLoading && (
+            <>
+              <div className="h-3 w-px bg-[#d8d8d8]" />
+              <span className="flex items-center gap-1.5 text-arclogi-primary">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                {activeTab === 'asr' ? 'Transcribing' : 'Generating'}
+              </span>
+            </>
+          )}
+        </div>
+
+        <div className="px-5 py-3.5">
           <h1 className="truncate font-sans text-xl font-semibold text-[#161616]">
             {activeTab === 'asr' ? 'Speech to text' : 'Text to speech'}
           </h1>
@@ -107,21 +144,19 @@ export const MainCanvas: React.FC<MainCanvasProps> = ({
               : 'Generate natural speech from text — Nepali and 30+ languages.'}
           </p>
         </div>
-        {isLoading && (
-          <span className="hidden flex-shrink-0 items-center gap-1.5 border border-arclogi-primary/40 bg-[#edf5ff] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.32px] text-arclogi-primary sm:inline-flex">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-arclogi-primary" />
-            {activeTab === 'asr' ? 'Transcribing' : 'Generating'}
-          </span>
-        )}
       </div>
 
-      <div className="custom-scrollbar flex-1 overflow-y-auto p-5">
+      <div className="custom-scrollbar flex-1 overflow-y-auto p-5 relative">
         <AnimatePresence mode="wait">
           {activeTab === 'asr' ? (
             settings && settings.asr_enabled === false ? (
               <MaintenanceView key="asr-m" type="ASR" />
             ) : (
               <motion.div key="asr" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }} className="flex h-full flex-col gap-4">
+                
+                <div className="sticky -top-5 z-20 mb-1 border-b border-[#e0e0e0] bg-white pt-5 pb-2">
+                  <span className="carbon-label text-[#525252]">Workspace</span>
+                </div>
                 
                 <div className="flex flex-col lg:flex-row gap-3 shrink-0">
                   <div className="grid grid-cols-2 gap-3 flex-1">
@@ -234,6 +269,10 @@ export const MainCanvas: React.FC<MainCanvasProps> = ({
                   </div>
                 )}
 
+                <div className="sticky -top-5 z-20 mt-2 mb-1 border-b border-[#e0e0e0] bg-white pt-5 pb-2">
+                  <span className="carbon-label text-[#525252]">Output</span>
+                </div>
+
                 <motion.div layout transition={{ layout: { duration: 0.35, ease: [0.4, 0, 0.2, 1] } }} className="carbon-dark-panel flex min-h-[200px] flex-1 flex-col p-5 text-white">
                   {!result && !isLoading && (
                     <div className="flex-1 flex flex-col items-center justify-center opacity-30 select-none">
@@ -291,6 +330,9 @@ export const MainCanvas: React.FC<MainCanvasProps> = ({
               <MaintenanceView key="tts-m" type="TTS" />
             ) : (
               <motion.div key="tts" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }} className="flex h-full flex-col gap-4">
+                <div className="sticky -top-5 z-20 mb-1 border-b border-[#e0e0e0] bg-white pt-5 pb-2">
+                  <span className="carbon-label text-[#525252]">Workspace</span>
+                </div>
                 <textarea
                   value={ttsText}
                   onChange={e => setTtsText(e.target.value)}
@@ -302,7 +344,11 @@ export const MainCanvas: React.FC<MainCanvasProps> = ({
                 />
 
                 {result?.audioBlob && (
-                  <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="carbon-dark-panel p-4 text-white">
+                  <>
+                    <div className="sticky -top-5 z-20 mt-2 mb-1 border-b border-[#e0e0e0] bg-white pt-5 pb-2">
+                      <span className="carbon-label text-[#525252]">Output</span>
+                    </div>
+                    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="carbon-dark-panel p-4 text-white">
                     <div className="flex items-center justify-between mb-3 pb-3 border-b border-white/10">
                       <div className="flex items-center gap-2.5">
                         <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center bg-arclogi-primary/20 border border-arclogi-primary/30">
@@ -362,6 +408,7 @@ export const MainCanvas: React.FC<MainCanvasProps> = ({
                       </div>
                     </div>
                   </motion.div>
+                  </>
                 )}
 
                 {error && (

@@ -848,6 +848,7 @@ const Dashboard = () => {
           <MainCanvas
             activeTab={activeTab}
             settings={settings}
+            billing={billing}
             isLoading={isLoading}
             error={error}
             result={result}

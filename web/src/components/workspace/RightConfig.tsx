@@ -138,7 +138,11 @@ export const RightConfig: React.FC<RightConfigProps> = ({
   const asrMaxDurationSec = Number(settings?.asr_max_duration_seconds ?? 180);
 
   return (
-    <aside className="custom-scrollbar shrink-0 border-t border-[#e0e0e0] bg-[#f4f4f4] lg:h-full lg:w-[360px] lg:overflow-y-auto lg:border-l lg:border-t-0">
+    <aside className="custom-scrollbar shrink-0 border-t border-[#e0e0e0] bg-[#f4f4f4] lg:h-full lg:w-[320px] lg:overflow-y-auto lg:border-l lg:border-t-0">
+      <div className="sticky top-0 z-20 border-b border-[#e0e0e0] bg-[#f4f4f4] px-4 py-3">
+        <span className="carbon-label text-[#525252]">Engine Settings</span>
+      </div>
+      
       {activeTab === 'asr' ? (
         <>
           <div className="border-b border-[#e0e0e0] p-4">
@@ -151,30 +155,33 @@ export const RightConfig: React.FC<RightConfigProps> = ({
                 <div className="text-xs text-[#525252]">Nepali recognition · v1.4.0</div>
               </div>
             </div>
-            <p className="text-xs leading-relaxed text-[#525252]">
-              A 300M-parameter acoustic model decoded with a 4-gram KenLM language model — tuned for accurate Nepali transcription.
-            </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-px border-b border-[#e0e0e0] bg-[#e0e0e0]">
-            <div className="bg-[#f4f4f4] p-4">
-              <div className="font-mono text-2xl font-semibold leading-none text-arclogi-primary">9.01%</div>
-              <div className="carbon-label mt-2">Word error</div>
-              <div className="text-[11px] text-[#525252]">held-out test set</div>
+          <details className="group border-b border-[#e0e0e0]">
+            <summary className="cursor-pointer list-none bg-white p-4 text-xs font-semibold uppercase tracking-[0.32px] text-[#161616] hover:bg-[#f4f4f4]">
+              Advanced Settings & Specs
+            </summary>
+            <div className="border-t border-[#e0e0e0]">
+              <div className="grid grid-cols-2 gap-px border-b border-[#e0e0e0] bg-[#e0e0e0]">
+                <div className="bg-[#f4f4f4] p-4">
+                  <div className="font-mono text-2xl font-semibold leading-none text-arclogi-primary">9.01%</div>
+                  <div className="carbon-label mt-2">Word error</div>
+                  <div className="text-[11px] text-[#525252]">held-out test set</div>
+                </div>
+                <div className="bg-[#f4f4f4] p-4">
+                  <div className="font-mono text-2xl font-semibold leading-none text-arclogi-primary">2.35%</div>
+                  <div className="carbon-label mt-2">Char error</div>
+                  <div className="text-[11px] text-[#525252]">held-out test set</div>
+                </div>
+              </div>
+              <div className="bg-[#f4f4f4] p-4">
+                <SpecRow label="Max file size" value={`${asrMaxFileMb} MB`} />
+                <SpecRow label="Max duration" value={`${Math.round(asrMaxDurationSec / 60)} min`} />
+                <SpecRow label="Input rate" value="16 kHz" sub="Mono" />
+                <SpecRow label="Decoder" value="CTC + KenLM" sub="4-gram unpruned" />
+              </div>
             </div>
-            <div className="bg-[#f4f4f4] p-4">
-              <div className="font-mono text-2xl font-semibold leading-none text-arclogi-primary">2.35%</div>
-              <div className="carbon-label mt-2">Char error</div>
-              <div className="text-[11px] text-[#525252]">held-out test set</div>
-            </div>
-          </div>
-
-          <ConfigSection title="Limits">
-            <SpecRow label="Max file size" value={`${asrMaxFileMb} MB`} />
-            <SpecRow label="Max duration" value={`${Math.round(asrMaxDurationSec / 60)} min`} />
-            <SpecRow label="Input rate" value="16 kHz" sub="Mono" />
-            <SpecRow label="Decoder" value="CTC + KenLM" sub="4-gram unpruned" />
-          </ConfigSection>
+          </details>
         </>
       ) : (
         <>
@@ -200,18 +207,6 @@ export const RightConfig: React.FC<RightConfigProps> = ({
                 );
               })}
             </div>
-            {ttsEngine === 'voxcpm' && voxStatus && !voxStatus.ready && (
-              <div className="mt-3 flex items-center gap-2 border border-[#f1c21b] bg-[#fcf4d6] px-3 py-2 text-xs font-semibold text-[#684e1a]">
-                <Loader2 className="h-3.5 w-3.5 flex-shrink-0 animate-spin" />
-                {voxStatus.error ? `Offline — ${voxStatus.error}` : 'Warming up the 2B model. Nepali voices remain available.'}
-              </div>
-            )}
-            {ttsEngine === 'voxcpm' && voxStatus?.ready && (
-              <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-[#0e6027]">
-                <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
-                VoxCPM2 ready{voxStatus.device ? ` · ${voxStatus.device}` : ''}
-              </div>
-            )}
           </ConfigSection>
 
           {ttsEngine === 'vits' ? (
@@ -231,14 +226,19 @@ export const RightConfig: React.FC<RightConfigProps> = ({
                   ))}
                 </div>
               </ConfigSection>
-              <ConfigSection title="Model">
-                <SpecRow label="Architecture" value="VITS" sub="Multi-speaker" />
-                <SpecRow label="Parameters" value="86M" />
-                <SpecRow label="Output rate" value="22.05 kHz" />
-                <SpecRow label="Synthesis" value="Per-sentence" sub="Natural prosody" />
-                <SpecRow label="Speakers" value="4 voices" sub="Sita · Gita · Bibek · Prakash" />
-                <SpecRow label="Inference" value="CPU" sub="2 workers" />
-              </ConfigSection>
+              <details className="group border-b border-[#e0e0e0]">
+                <summary className="cursor-pointer list-none bg-white p-4 text-xs font-semibold uppercase tracking-[0.32px] text-[#161616] hover:bg-[#f4f4f4]">
+                  Advanced Settings & Specs
+                </summary>
+                <div className="border-t border-[#e0e0e0] bg-[#f4f4f4] p-4">
+                  <SpecRow label="Architecture" value="VITS" sub="Multi-speaker" />
+                  <SpecRow label="Parameters" value="86M" />
+                  <SpecRow label="Output rate" value="22.05 kHz" />
+                  <SpecRow label="Synthesis" value="Per-sentence" sub="Natural prosody" />
+                  <SpecRow label="Speakers" value="4 voices" sub="Sita · Gita · Bibek · Prakash" />
+                  <SpecRow label="Inference" value="CPU" sub="2 workers" />
+                </div>
+              </details>
             </>
           ) : (
             <>
@@ -320,48 +320,65 @@ export const RightConfig: React.FC<RightConfigProps> = ({
                     </button>
                   </div>
 
-                        {voxRefName && !voxRecording && (
-                          <button
-                            type="button"
-                            onClick={() => { setVoxRefB64(null); setVoxRefName(null); }}
-                            className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#a2191f] hover:underline"
-                          >
-                             Clear ({voxRefName})
-                          </button>
-                        )}
-                        {voxRecording && <p className="mt-1 text-xs font-semibold text-[#a2191f]">● Recording — speak now, then stop.</p>}
+                  {voxRefName && !voxRecording && (
+                    <button
+                      type="button"
+                      onClick={() => { setVoxRefB64(null); setVoxRefName(null); }}
+                      className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#a2191f] hover:underline"
+                    >
+                       Clear ({voxRefName})
+                    </button>
+                  )}
+                  {voxRecording && <p className="mt-1 text-xs font-semibold text-[#a2191f]">● Recording — speak now, then stop.</p>}
 
-                        {voxMode === 'clone' && (
-                          <div className="mt-3">
-                            <label className="carbon-label mb-1 block text-[#525252]">Style</label>
-                            <input
-                              value={voxStyle}
-                              onChange={(e) => setVoxStyle(e.target.value)}
-                              placeholder="slightly faster, cheerful tone"
-                              className="w-full border border-[#c6c6c6] bg-white px-3 py-2 text-sm text-[#161616] placeholder:text-[#6f6f6f] focus:border-arclogi-primary focus:outline-none"
-                            />
-                            <p className="mt-1 text-xs text-[#525252]">Steers delivery — <strong>not spoken</strong>.</p>
-                          </div>
-                        )}
-                        {voxMode === 'ultimate' && (
-                          <div className="mt-3">
-                            <label className="carbon-label mb-1 block text-[#525252]">Reference transcript</label>
-                            <input
-                              value={voxRefText}
-                              onChange={(e) => setVoxRefText(e.target.value)}
-                              placeholder="Exact words spoken in the reference clip"
-                              className="w-full border border-[#c6c6c6] bg-white px-3 py-2 text-sm text-[#161616] placeholder:text-[#6f6f6f] focus:border-arclogi-primary focus:outline-none"
-                            />
-                          </div>
-                        )}
-                      </ConfigSection>
-                    )}
+                  {voxMode === 'clone' && (
+                    <div className="mt-3">
+                      <label className="carbon-label mb-1 block text-[#525252]">Style</label>
+                      <input
+                        value={voxStyle}
+                        onChange={(e) => setVoxStyle(e.target.value)}
+                        placeholder="slightly faster, cheerful tone"
+                        className="w-full border border-[#c6c6c6] bg-white px-3 py-2 text-sm text-[#161616] placeholder:text-[#6f6f6f] focus:border-arclogi-primary focus:outline-none"
+                      />
+                      <p className="mt-1 text-xs text-[#525252]">Steers delivery — <strong>not spoken</strong>.</p>
+                    </div>
+                  )}
+                  {voxMode === 'ultimate' && (
+                    <div className="mt-3">
+                      <label className="carbon-label mb-1 block text-[#525252]">Reference transcript</label>
+                      <input
+                        value={voxRefText}
+                        onChange={(e) => setVoxRefText(e.target.value)}
+                        placeholder="Exact words spoken in the reference clip"
+                        className="w-full border border-[#c6c6c6] bg-white px-3 py-2 text-sm text-[#161616] placeholder:text-[#6f6f6f] focus:border-arclogi-primary focus:outline-none"
+                      />
+                    </div>
+                  )}
+                </ConfigSection>
+              )}
 
-                    <ConfigSection title="Advanced">
-                      <SliderRow label="Expressiveness (cfg)" value={voxCfg} valueLabel={voxCfg.toFixed(1)} min={1} max={4} step={0.1} onChange={(v) => setVoxCfg(v)} />
-                      <SliderRow label="Quality (steps)" value={voxSteps} valueLabel={`${voxSteps}`} min={4} max={30} step={1} onChange={(v) => setVoxSteps(Math.round(v))} />
-                    </ConfigSection>
-
+              <details className="group border-b border-[#e0e0e0]">
+                <summary className="cursor-pointer list-none bg-white p-4 text-xs font-semibold uppercase tracking-[0.32px] text-[#161616] hover:bg-[#f4f4f4]">
+                  Advanced Settings & Specs
+                </summary>
+                <div className="border-t border-[#e0e0e0] bg-[#f4f4f4] p-4">
+                  <SliderRow label="Expressiveness (cfg)" value={voxCfg} valueLabel={voxCfg.toFixed(1)} min={1} max={4} step={0.1} onChange={(v) => setVoxCfg(v)} />
+                  <SliderRow label="Quality (steps)" value={voxSteps} valueLabel={`${voxSteps}`} min={4} max={30} step={1} onChange={(v) => setVoxSteps(Math.round(v))} />
+                  
+                  {voxStatus && !voxStatus.ready && (
+                    <div className="mt-4 flex items-center gap-2 border border-[#f1c21b] bg-[#fcf4d6] px-3 py-2 text-xs font-semibold text-[#684e1a]">
+                      <Loader2 className="h-3.5 w-3.5 flex-shrink-0 animate-spin" />
+                      {voxStatus.error ? `Offline — ${voxStatus.error}` : 'Warming up the 2B model...'}
+                    </div>
+                  )}
+                  {voxStatus?.ready && (
+                    <div className="mt-4 flex items-center gap-2 text-xs font-semibold text-[#0e6027]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
+                      VoxCPM2 ready{voxStatus.device ? ` · ${voxStatus.device}` : ''}
+                    </div>
+                  )}
+                </div>
+              </details>
             </>
           )}
         </>
