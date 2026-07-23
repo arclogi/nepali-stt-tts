@@ -1,9 +1,14 @@
 const getApiHost = () => {
+  // Explicit override (e.g. VITE_API_HOST=api.example.com npm run build)
   if (import.meta.env?.VITE_API_HOST) return import.meta.env.VITE_API_HOST;
-  if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+  // Local dev: direct connection to FastAPI
+  if (typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
     return `${window.location.hostname}:8000`;
   }
-  return import.meta.env?.DEV ? "localhost:8000" : "judgment-luis-aims-agenda.trycloudflare.com";
+  // Production: frontend is served from the same origin as the API (FastAPI StaticFiles).
+  // window.location.host is always correct — no hardcoded pod IDs or tunnel URLs.
+  return typeof window !== 'undefined' ? window.location.host : '';
 };
 const API_HOST = getApiHost();
 const API_PROTOCOL = typeof window !== 'undefined' ? window.location.protocol.replace(':', '') : 'http';

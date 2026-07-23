@@ -2,6 +2,7 @@ import asyncio
 import contextlib
 import logging
 import json
+import pathlib
 import time
 import os
 import redis
@@ -496,11 +497,34 @@ async def api_version_redirect(request: Request, call_next):
 
 
 @app.get("/", include_in_schema=False)
-async def root(request: Request):
-    # If we are in production (Docker/Nginx), FRONTEND_URL is http://localhost:80
-    # If the request is coming to the backend port directly, we redirect to frontend.
-    # If we are ALREADY at the frontend (proxied), we shouldn't be hitting this unless it's a direct API call to root.
-    if settings.FRONTEND_URL in ("http://localhost:80", "/", ""):
-         # Avoid infinite self-redirect; point to API docs instead
-         return RedirectResponse(url="/api/docs")
-    return RedirectResponse(url=settings.FRONTEND_URL)
+async def root():
+    """Serve the React SPA index if dist exists, otherwise redirect to API docs."""
+    _dist = pathlib.Path(__file__).parent.parent / "web" / "dist"
+    if (_dist / "index.html").exists():
+        from fastapi.responses import FileResponse
+        return FileResponse(str(_dist / "index.html"))
+    return RedirectResponse(url="/api/docs")
+
+
+# ---------------------------------------------------------------------------
+# SPA static asset serving — mounted last so all /api/... routes take priority.
+# Activated only when the React build output (web/dist) is present on disk.
+# On RunPod: upload web/dist to /workspace/nepali-stt-tts/web/dist after build.
+# ---------------------------------------------------------------------------
+_frontend_dist = pathlib.Path(__file__).parent.parent / "web" / "dist"
+if _frontend_dist.exists():
+    from fastapi.staticfiles import StaticFiles as _SF
+    # Mount named asset sub-directories first so they resolve before the catch-all.
+    _assets_dir = _frontend_dist / "assets"
+    if _assets_dir.exists():
+        app.mount("/assets", _SF(directory=str(_assets_dir)), name="frontend-assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def _spa_fallback(full_path: str):
+        """Return the SPA shell for any path not matched by an API route."""
+        candidate = _frontend_dist / full_path
+        if candidate.is_file():
+            from fastapi.responses import FileResponse
+            return FileResponse(str(candidate))
+        from fastapi.responses import FileResponse
+        return FileResponse(str(_frontend_dist / "index.html"))
