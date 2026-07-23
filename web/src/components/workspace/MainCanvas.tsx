@@ -119,7 +119,7 @@ export const MainCanvas: React.FC<MainCanvasProps> = ({
             <>
               <div className="h-3 w-px bg-[#d8d8d8]" />
               <div className="flex items-center gap-1.5 text-arclogi-primary">
-                Credits: {billing.credits_balance}
+                Credits: {billing[activeTab].remaining}
               </div>
             </>
           )}
