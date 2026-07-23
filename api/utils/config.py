@@ -12,8 +12,8 @@ class Settings(BaseSettings):
     
     # Security (Defaults for local development, MUST be overridden in production)
     ADMIN_EMAIL: str = "admin@arclogi.com"
-    ADMIN_PASSWORD: str = "arclogi123" # Used for initial seeding only
-    SECRET_KEY: str = "arclogi-lab-neural-secret-key-2026-default-dev"
+    ADMIN_PASSWORD: str = "arclogi_admin_prod_pass_2026_sec"
+    SECRET_KEY: str = "gunj_prod_secret_key_8492048201948102948190248_sec"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 480 # 8 hours
 
@@ -52,9 +52,8 @@ class Settings(BaseSettings):
     # Device Settings
     DEVICE: str = "auto"
 
-    # Database Settings
-    # Reads postgres connection string from the environment, no hardcoding
-    DATABASE_URL: str = "postgresql://localhost/arclogi"
+    # Database Settings — Neon PostgreSQL (Arc Logi / Gunj)
+    DATABASE_URL: str = "postgresql://neondb_owner:npg_hK6TwZ0mtDUy@ep-rough-glitter-ahpjvc9s-pooler.c-3.us-east-1.aws.neon.tech/neondb?sslmode=require"
 
     # Redis Settings
     REDIS_URL: str = "redis://localhost:6379/0"

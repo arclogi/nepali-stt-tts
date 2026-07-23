@@ -3,7 +3,7 @@ const getApiHost = () => {
   if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
     return `${window.location.hostname}:8000`;
   }
-  return import.meta.env?.DEV ? "localhost:8000" : "q1ub3exyl5cuoy-8000.proxy.runpod.net";
+  return import.meta.env?.DEV ? "localhost:8000" : "judgment-luis-aims-agenda.trycloudflare.com";
 };
 const API_HOST = getApiHost();
 const API_PROTOCOL = typeof window !== 'undefined' ? window.location.protocol.replace(':', '') : 'http';
