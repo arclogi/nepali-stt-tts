@@ -177,22 +177,28 @@ const Contact = () => {
 
                 {/* Quick actions */}
                 <div className="grid grid-cols-3 divide-x divide-[#e0e0e0]">
-                  <a href="mailto:info@arclogi.com" className="px-4 py-3 transition-colors hover:bg-[#f4f4f4]">
-                    <div className="carbon-label">Email</div>
-                    <div className="mt-1 font-mono text-xs font-medium text-arclogi-primary">send</div>
+                  <a href="mailto:info@arclogi.com" className="group flex flex-col items-start px-4 py-3.5 transition-colors hover:bg-[#f4f4f4]">
+                    <div className="carbon-label mb-auto">Email</div>
+                    <div className="mt-2.5 inline-flex items-center justify-center border border-arclogi-primary bg-transparent px-3 py-1 font-mono text-xs font-medium text-arclogi-primary transition-colors group-hover:bg-arclogi-primary group-hover:text-white">
+                      send
+                    </div>
                   </a>
-                  <a href="tel:+9779818916544" className="px-4 py-3 transition-colors hover:bg-[#f4f4f4]">
-                    <div className="carbon-label">Call</div>
-                    <div className="mt-1 font-mono text-xs font-medium text-arclogi-primary">dial</div>
+                  <a href="tel:+9779818916544" className="group flex flex-col items-start px-4 py-3.5 transition-colors hover:bg-[#f4f4f4]">
+                    <div className="carbon-label mb-auto">Call</div>
+                    <div className="mt-2.5 inline-flex items-center justify-center border border-arclogi-primary bg-transparent px-3 py-1 font-mono text-xs font-medium text-arclogi-primary transition-colors group-hover:bg-arclogi-primary group-hover:text-white">
+                      dial
+                    </div>
                   </a>
                   <a
                     href="https://maps.app.goo.gl/D2gTm8eNQvzDuMZh9"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-4 py-3 transition-colors hover:bg-[#f4f4f4]"
+                    className="group flex flex-col items-start px-4 py-3.5 transition-colors hover:bg-[#f4f4f4]"
                   >
-                    <div className="carbon-label">Maps</div>
-                    <div className="mt-1 font-mono text-xs font-medium text-arclogi-primary">open</div>
+                    <div className="carbon-label mb-auto">Maps</div>
+                    <div className="mt-2.5 inline-flex items-center justify-center border border-arclogi-primary bg-transparent px-3 py-1 font-mono text-xs font-medium text-arclogi-primary transition-colors group-hover:bg-arclogi-primary group-hover:text-white">
+                      open
+                    </div>
                   </a>
                 </div>
               </div>
