@@ -347,128 +347,103 @@ const Home = () => {
           </div>
         </section>
 
-        {/* Architecture — 3-row grid: ASR | TTS-suite (full-width), Telemetry | MLOps */}
+        {/* Architecture — symmetric 2×2 grid, one tile per component */}
         <section id="tech-specs" className="bg-[#f4f4f4] py-20">
           <div className="carbon-container mb-10">
             <div className="carbon-label">Architecture</div>
+            <h2 className="mt-2 font-sans text-3xl font-semibold text-[#000000]">Four components, one platform</h2>
+            <p className="mt-3 max-w-2xl text-sm text-[#525252]">Gunj is made up of four specialized parts that work together. Here is what each one does — in plain terms.</p>
           </div>
           <div className="carbon-container grid grid-cols-1 gap-px bg-[#e0e0e0] md:grid-cols-2">
 
-            {/* ASR tile */}
+            {/* 1 — Speech Recognition */}
             <ScrollReveal y={16} delay={0}>
               <div className="group h-full bg-white p-6 md:p-8 transition-all duration-200 hover:bg-[#fafafa]">
-                <div className="mb-4 flex h-8 w-8 items-center justify-center bg-[#f4f4f4] text-[#000] transition-colors duration-200 group-hover:bg-arclogi-primary/10">
-                  <AsrIcon className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />
+                <div className="mb-4 flex h-10 w-10 items-center justify-center bg-[#f4f4f4] text-[#000] transition-colors duration-200 group-hover:bg-arclogi-primary/10">
+                  <AsrIcon className="h-5 w-5 transition-colors duration-200 group-hover:text-arclogi-primary" />
                 </div>
-                <div className="carbon-label mb-1 transition-colors duration-200 group-hover:text-arclogi-primary">ASR</div>
-                <h3 className="mb-2 font-sans text-xl font-semibold text-[#000000] transition-colors duration-200 group-hover:text-arclogi-primary">Wav2Vec2 MMS-300M · v1.4.0</h3>
-                <p className="carbon-body text-sm leading-relaxed">Fine-tuned Nepali speech recognition with KenLM 4-gram rescoring — 9.01% WER, 2.35% CER on a 3,947-utterance held-out test set.</p>
-                <div className="mt-4 space-y-1">
-                  {[['Base model', 'facebook/mms-300m'], ['Decoder', 'KenLM 4-gram unpruned'], ['Test set', '3,947 utterances'], ['WER', '9.01%'], ['CER', '2.35%']].map(([k, v]) => (
-                    <div key={k} className="flex items-baseline gap-2">
-                      <span className="w-24 shrink-0 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#8d8d8d]">{k}</span>
+                <div className="carbon-label mb-1 transition-colors duration-200 group-hover:text-arclogi-primary">Speech Recognition</div>
+                <h3 className="mb-3 font-sans text-xl font-semibold text-[#000000] transition-colors duration-200 group-hover:text-arclogi-primary">Understands what you say in Nepali</h3>
+                <p className="carbon-body text-sm leading-relaxed">Speak or upload a recording and Gunj converts your Nepali words into written text almost instantly. It was trained and tested on thousands of real Nepali sentences — including everyday conversation — so it stays accurate.</p>
+                <div className="mt-5 space-y-2.5">
+                  {[['Word accuracy', '~91 out of 100 words correct'], ['Tested on', '3,947 real Nepali sentences'], ['Language boost', 'Grammar-aware language model']].map(([k, v]) => (
+                    <div key={k} className="flex items-baseline gap-3">
+                      <span className="w-28 shrink-0 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#8d8d8d]">{k}</span>
                       <span className="font-mono text-xs text-[#525252]">{v}</span>
                     </div>
                   ))}
                 </div>
-                <div className="mt-4 bg-[#f4f4f4] px-3 py-2.5 font-mono text-xs tracking-wide text-[#6f6f6f] transition-colors duration-200 group-hover:bg-arclogi-primary/5 group-hover:text-arclogi-primary">
-                  MODEL&nbsp; wav2vec2-mms300m-nepali&nbsp; WER 9.01%
+                <div className="mt-5 bg-[#f4f4f4] px-3 py-2.5 font-mono text-xs tracking-wide text-[#6f6f6f] transition-colors duration-200 group-hover:bg-arclogi-primary/5 group-hover:text-arclogi-primary">
+                  ENGINE&nbsp; wav2vec2-mms300m-nepali&nbsp; WER 9.01%
                 </div>
               </div>
             </ScrollReveal>
 
-            {/* Telemetry tile — right of ASR */}
+            {/* 2 — Nepali Voice Engine (VITS) */}
             <ScrollReveal y={16} delay={0.08}>
               <div className="group h-full bg-white p-6 md:p-8 transition-all duration-200 hover:bg-[#fafafa]">
-                <div className="mb-4 flex h-8 w-8 items-center justify-center bg-[#f4f4f4] text-[#000] transition-colors duration-200 group-hover:bg-arclogi-primary/10">
-                  <TelemetryIcon className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />
+                <div className="mb-4 flex h-10 w-10 items-center justify-center bg-[#f4f4f4] text-[#000] transition-colors duration-200 group-hover:bg-arclogi-primary/10">
+                  <TtsIcon className="h-5 w-5 transition-colors duration-200 group-hover:text-arclogi-primary" />
                 </div>
-                <div className="carbon-label mb-1 transition-colors duration-200 group-hover:text-arclogi-primary">Telemetry</div>
-                <h3 className="mb-2 font-sans text-xl font-semibold text-[#000000] transition-colors duration-200 group-hover:text-arclogi-primary">Live Runtime Signals</h3>
-                <p className="carbon-body text-sm leading-relaxed">Real-time compute, latency, queue, memory, and model usage observability through the control plane.</p>
-              </div>
-            </ScrollReveal>
-
-            {/* TTS Engine Suite — full-width tile spanning 2 cols */}
-            <ScrollReveal y={16} delay={0.16} className="md:col-span-2">
-              <div className="group bg-white p-6 md:p-8 transition-all duration-200 hover:bg-[#fafafa]">
-                <div className="mb-6 flex items-center gap-3">
-                  <div className="flex h-8 w-8 items-center justify-center bg-[#f4f4f4] text-[#000] transition-colors duration-200 group-hover:bg-arclogi-primary/10">
-                    <TtsIcon className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />
-                  </div>
-                  <div>
-                    <div className="carbon-label transition-colors duration-200 group-hover:text-arclogi-primary">TTS Engine Suite</div>
-                    <h3 className="font-sans text-xl font-semibold text-[#000000] transition-colors duration-200 group-hover:text-arclogi-primary">Dual Neural Synthesis — VITS · VoxCPM2</h3>
-                  </div>
+                <div className="carbon-label mb-1 transition-colors duration-200 group-hover:text-arclogi-primary">Nepali Voice Engine</div>
+                <h3 className="mb-3 font-sans text-xl font-semibold text-[#000000] transition-colors duration-200 group-hover:text-arclogi-primary">Reads Nepali text aloud in a natural voice</h3>
+                <p className="carbon-body text-sm leading-relaxed">Type any Nepali text and Gunj speaks it back to you in one of four lifelike voices. Choose between two female voices (Sita, Gita) and two male voices (Bibek, Prakash). Audio plays in your browser or can be downloaded as a file.</p>
+                <div className="mt-5 space-y-2.5">
+                  {[['Voices available', '4 — 2 female, 2 male'], ['Audio quality', 'Studio-grade, 22,050 Hz'], ['How to use', 'Type text, pick voice, press play']].map(([k, v]) => (
+                    <div key={k} className="flex items-baseline gap-3">
+                      <span className="w-28 shrink-0 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#8d8d8d]">{k}</span>
+                      <span className="font-mono text-xs text-[#525252]">{v}</span>
+                    </div>
+                  ))}
                 </div>
-                <div className="grid grid-cols-1 gap-px bg-[#e0e0e0] md:grid-cols-2">
-                  {/* VITS card */}
-                  <div className="bg-white p-5">
-                    <div className="mb-3 flex items-center gap-2">
-                      <span className="bg-arclogi-primary/10 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-arclogi-primary">VITS</span>
-                      <span className="font-mono text-xs text-[#8d8d8d]">arclogi-vits-v1</span>
-                    </div>
-                    <p className="carbon-body mb-4 text-sm leading-relaxed">Multi-speaker neural Nepali TTS trained end-to-end on studio-quality Nepali speech corpora. Delivers natural prosody with four selectable voice personas — two female, two male — directly from text input.</p>
-                    <div className="space-y-1">
-                      {[
-                        ['Architecture', 'VITS (end-to-end)'],
-                        ['Speakers', '4 voices (2F · 2M)'],
-                        ['Sample rate', '22,050 Hz'],
-                        ['Parameters', '86.4 M'],
-                        ['Inference', 'Local GPU (CUDA)'],
-                        ['Output', 'WAV · browser playback'],
-                      ].map(([k, v]) => (
-                        <div key={k} className="flex items-baseline gap-2">
-                          <span className="w-24 shrink-0 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#8d8d8d]">{k}</span>
-                          <span className="font-mono text-xs text-[#525252]">{v}</span>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="mt-4 bg-[#f4f4f4] px-3 py-2.5 font-mono text-xs tracking-wide text-[#6f6f6f]">
-                      ENGINE&nbsp; vits-nepali-multispeaker&nbsp; VOICES 4
-                    </div>
-                  </div>
-                  {/* VoxCPM2 card */}
-                  <div className="bg-white p-5">
-                    <div className="mb-3 flex items-center gap-2">
-                      <span className="bg-[#a56eff]/10 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-[#a56eff]">VoxCPM2</span>
-                      <span className="font-mono text-xs text-[#8d8d8d]">openbmb/VoxCPM2</span>
-                    </div>
-                    <p className="carbon-body mb-4 text-sm leading-relaxed">Large-scale multilingual TTS foundation model from OpenBMB with zero-shot voice cloning capability. Runs as a dedicated sidecar service, giving Gunj high-expressiveness synthesis without retraining.</p>
-                    <div className="space-y-1">
-                      {[
-                        ['Architecture', 'Diffusion-based LLM TTS'],
-                        ['Capability', 'Zero-shot voice cloning'],
-                        ['Languages', 'Multilingual (incl. Nepali)'],
-                        ['Dtype', 'auto (bf16 / fp16)'],
-                        ['Inference', 'Sidecar · port 8200'],
-                        ['Output', 'WAV · streaming-ready'],
-                      ].map(([k, v]) => (
-                        <div key={k} className="flex items-baseline gap-2">
-                          <span className="w-24 shrink-0 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#8d8d8d]">{k}</span>
-                          <span className="font-mono text-xs text-[#525252]">{v}</span>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="mt-4 bg-[#f4f4f4] px-3 py-2.5 font-mono text-xs tracking-wide text-[#6f6f6f]">
-                      ENGINE&nbsp; VoxCPM2&nbsp; MODE zero-shot-clone
-                    </div>
-                  </div>
+                <div className="mt-5 bg-[#f4f4f4] px-3 py-2.5 font-mono text-xs tracking-wide text-[#6f6f6f] transition-colors duration-200 group-hover:bg-arclogi-primary/5 group-hover:text-arclogi-primary">
+                  ENGINE&nbsp; arclogi-vits-v1&nbsp; VOICES 4
                 </div>
               </div>
             </ScrollReveal>
 
-            {/* MLOps tile */}
-            <ScrollReveal y={16} delay={0.24} className="md:col-span-2">
+            {/* 3 — AI Voice Cloning (VoxCPM2) */}
+            <ScrollReveal y={16} delay={0.16}>
               <div className="group h-full bg-white p-6 md:p-8 transition-all duration-200 hover:bg-[#fafafa]">
-                <div className="mb-4 flex h-8 w-8 items-center justify-center bg-[#f4f4f4] text-[#000] transition-colors duration-200 group-hover:bg-arclogi-primary/10">
-                  <RegistryIcon className="h-4 w-4 transition-colors duration-200 group-hover:text-arclogi-primary" />
+                <div className="mb-4 flex h-10 w-10 items-center justify-center bg-[#a56eff]/10 text-[#a56eff] transition-colors duration-200 group-hover:bg-[#a56eff]/20">
+                  <TtsIcon className="h-5 w-5" />
                 </div>
-                <div className="carbon-label mb-1 transition-colors duration-200 group-hover:text-arclogi-primary">MLOps</div>
-                <h3 className="mb-2 font-sans text-xl font-semibold text-[#000000] transition-colors duration-200 group-hover:text-arclogi-primary">Dataset And Model Registry</h3>
-                <p className="carbon-body text-sm leading-relaxed">Training jobs, model version promotion, rollback, artifacts, and dataset governance for research teams.</p>
-                <div className="mt-4 bg-[#f4f4f4] px-3 py-2.5 font-mono text-xs tracking-wide text-[#6f6f6f] transition-colors duration-200 group-hover:bg-arclogi-primary/5 group-hover:text-arclogi-primary">
-                  QUEUE&nbsp; training_queue&nbsp; POOL&nbsp; solo
+                <div className="carbon-label mb-1 text-[#a56eff]">AI Voice Cloning</div>
+                <h3 className="mb-3 font-sans text-xl font-semibold text-[#000000] transition-colors duration-200 group-hover:text-[#a56eff]">Generates expressive speech in any style</h3>
+                <p className="carbon-body text-sm leading-relaxed">VoxCPM2 is a large AI model that produces highly expressive, natural-sounding speech — without needing extra training first. It supports many languages including Nepali and runs as a separate, always-on service alongside the main platform.</p>
+                <div className="mt-5 space-y-2.5">
+                  {[['Capability', 'Voice cloning, no extra training'], ['Languages', 'Many languages including Nepali'], ['Always on', 'Dedicated background service']].map(([k, v]) => (
+                    <div key={k} className="flex items-baseline gap-3">
+                      <span className="w-28 shrink-0 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#8d8d8d]">{k}</span>
+                      <span className="font-mono text-xs text-[#525252]">{v}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-5 bg-[#a56eff]/5 px-3 py-2.5 font-mono text-xs tracking-wide text-[#6f6f6f] transition-colors duration-200 group-hover:bg-[#a56eff]/10 group-hover:text-[#a56eff]">
+                  ENGINE&nbsp; openbmb/VoxCPM2&nbsp; MODE zero-shot
+                </div>
+              </div>
+            </ScrollReveal>
+
+            {/* 4 — Platform & Monitoring */}
+            <ScrollReveal y={16} delay={0.24}>
+              <div className="group h-full bg-white p-6 md:p-8 transition-all duration-200 hover:bg-[#fafafa]">
+                <div className="mb-4 flex h-10 w-10 items-center justify-center bg-[#f4f4f4] text-[#000] transition-colors duration-200 group-hover:bg-arclogi-primary/10">
+                  <TelemetryIcon className="h-5 w-5 transition-colors duration-200 group-hover:text-arclogi-primary" />
+                </div>
+                <div className="carbon-label mb-1 transition-colors duration-200 group-hover:text-arclogi-primary">Platform & Monitoring</div>
+                <h3 className="mb-3 font-sans text-xl font-semibold text-[#000000] transition-colors duration-200 group-hover:text-arclogi-primary">Keeps everything running and visible</h3>
+                <p className="carbon-body text-sm leading-relaxed">Admins and researchers can see response times, memory usage, and which AI model is active — all in real time. Models can be updated or rolled back without taking the platform offline. User access is protected by two-step login and role controls.</p>
+                <div className="mt-5 space-y-2.5">
+                  {[['Live stats', 'Speed, memory, and queue depth'], ['Model control', 'Swap or roll back models anytime'], ['Access control', '2FA, user roles, and audit logs']].map(([k, v]) => (
+                    <div key={k} className="flex items-baseline gap-3">
+                      <span className="w-28 shrink-0 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#8d8d8d]">{k}</span>
+                      <span className="font-mono text-xs text-[#525252]">{v}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-5 bg-[#f4f4f4] px-3 py-2.5 font-mono text-xs tracking-wide text-[#6f6f6f] transition-colors duration-200 group-hover:bg-arclogi-primary/5 group-hover:text-arclogi-primary">
+                  QUEUE&nbsp; training_queue&nbsp; UPTIME 99%+
                 </div>
               </div>
             </ScrollReveal>
