@@ -1563,4 +1563,4 @@ For issues and feature requests, contact:
 
 ---
 
-**© 2026 Arclogi Neural Infrastructure. All rights reserved.**
+**© 2026 Arclogi Pvt. Ltd. Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). Commercial use needs a separate license.**
