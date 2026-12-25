@@ -1,6 +1,7 @@
 {
   "name": "nepali-stt-tts-root",
   "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
   "scripts": {
     "build": "cd web && npm install && npm run build && cd .. && mkdir -p dist && cp -r web/dist/* dist/ && rm -f dist/_worker.js",
     "deploy:prod": "npm run build && npx wrangler deploy",

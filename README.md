@@ -370,7 +370,13 @@ run.sh                                 # Local dev bootstrap
 
 ## License & ownership
 
-Internal project. Owner: Arclogi Pvt.Ltd
+Copyright 2026 Arclogi Pvt. Ltd. The source code is available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md).
+
+- **Noncommercial use is free.** You may use, change and share the code for any noncommercial purpose, under the license terms.
+- **Commercial use needs a separate license.** Contact info@arclogi.com.
+- **Some material has its own terms.** The speech dataset, fonts and base models are not covered by this license. See [NOTICE.md](NOTICE.md).
+
+This is a source-available license, not an OSI-approved open source license, because it restricts commercial use.
 
 
 ---
