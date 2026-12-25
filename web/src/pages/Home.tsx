@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { NeuralGrid, NoiseTexture, PageTransition, ScrollReveal } from '../components/VisualElements';
 import { CoinsIcon } from '../components/CoinsIcon';
-import { AsrIcon, TtsIcon, TelemetryIcon, RegistryIcon, GlobeIcon, WaveIcon, ShieldIcon, CpuIcon, FileTextIcon } from '../components/icons';
+import { AsrIcon, TtsIcon, TelemetryIcon, GlobeIcon, WaveIcon, ShieldIcon, CpuIcon, FileTextIcon } from '../components/icons';
 import { API_BASE_URL } from '../utils/config';
 
 
