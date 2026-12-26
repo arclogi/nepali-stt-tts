@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "gunj-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+
+  // Connects the live site to this backend. Leave this out until the
+  // workers.dev address has been checked; see "Go live" in README.md.
+  // "routes": [
+  //   { "pattern": "gunj.arclogi.com/api/*", "zone_name": "arclogi.com" },
+  //   { "pattern": "gunj.arclogi.com/ws/*", "zone_name": "arclogi.com" }
+  // ],
+
+  "vars": {
+    "ALLOWED_ORIGINS": "https://gunj.arclogi.com",
+    "FRONTEND_URL": "https://gunj.arclogi.com",
+    "GOOGLE_REDIRECT_URI": "https://gunj.arclogi.com/api/v1/auth/google/callback"
+  },
+  "secrets": { "required": ["DATABASE_URL", "SECRET_KEY"] },
+
+  "containers": [
+    {
+      "class_name": "GunjBackend",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "backend": { "dockerfile": "./Dockerfile", "build_context": ".." }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "BACKEND", "class_name": "GunjBackend" }]
+  },
+  "exports": {
+    "GunjBackend": { "type": "durable-object", "storage": "sqlite" }
+  }
+}

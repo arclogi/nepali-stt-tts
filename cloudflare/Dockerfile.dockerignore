@@ -1,0 +1,16 @@
+# Allow-list: anything not named here never reaches the image.
+*
+!api
+!asr/__init__.py
+!asr/inference
+!asr/model
+!tts/model
+!scripts
+!cloudflare
+!backend-requirements.txt
+cloudflare/node_modules
+cloudflare/.wrangler
+cloudflare/.dev.vars*
+**/__pycache__
+**/*.bak
+**/.env*

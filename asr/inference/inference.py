@@ -259,7 +259,10 @@ class ASR:
                 torch.backends.quantized.engine = "fbgemm"
             elif "qnnpack" in engines:
                 torch.backends.quantized.engine = "qnnpack"
-            model = torch.quantization.quantize_dynamic(model, {torch.nn.Linear}, dtype=torch.qint8)
+            # in place: a copy would hold the ~1.2 GB fp32 weights twice.
+            torch.quantization.quantize_dynamic(
+                model, {torch.nn.Linear}, dtype=torch.qint8, inplace=True
+            )
 
         lm_decoder = None
         if lm_binary is not None and Path(lm_binary).exists():
