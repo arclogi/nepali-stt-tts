@@ -525,8 +525,8 @@ if _frontend_dist.exists():
         from fastapi.responses import FileResponse
         # `full_path` may hold `..` segments or an absolute path (`//etc/passwd`),
         # so only serve files that resolve to somewhere inside the build output.
-        root = _frontend_dist.resolve()
-        candidate = (root / full_path).resolve()
-        if candidate.is_relative_to(root) and candidate.is_file():
-            return FileResponse(str(candidate))
-        return FileResponse(str(root / "index.html"))
+        root = os.path.realpath(_frontend_dist)
+        candidate = os.path.realpath(os.path.join(root, full_path))
+        if candidate.startswith(root + os.sep) and os.path.isfile(candidate):
+            return FileResponse(candidate)
+        return FileResponse(os.path.join(root, "index.html"))
