@@ -522,9 +522,11 @@ if _frontend_dist.exists():
     @app.get("/{full_path:path}", include_in_schema=False)
     async def _spa_fallback(full_path: str):
         """Return the SPA shell for any path not matched by an API route."""
-        candidate = _frontend_dist / full_path
-        if candidate.is_file():
-            from fastapi.responses import FileResponse
-            return FileResponse(str(candidate))
         from fastapi.responses import FileResponse
-        return FileResponse(str(_frontend_dist / "index.html"))
+        # `full_path` may hold `..` segments or an absolute path (`//etc/passwd`),
+        # so only serve files that resolve to somewhere inside the build output.
+        root = _frontend_dist.resolve()
+        candidate = (root / full_path).resolve()
+        if candidate.is_relative_to(root) and candidate.is_file():
+            return FileResponse(str(candidate))
+        return FileResponse(str(root / "index.html"))

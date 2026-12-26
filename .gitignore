@@ -61,3 +61,7 @@ CLAUDE.md
 .wrangler/
 *.log
 
+
+# Cloudflare backend (cloudflare/)
+cloudflare/node_modules/
+cloudflare/.dev.vars*
